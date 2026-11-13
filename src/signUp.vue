@@ -48,38 +48,32 @@ function clearErrors() {
 async function signUp() {
   clearErrors()
 
-  // First name validation
   if (!firstName.value.trim()) {
     errors.value.firstName = 'Please enter your first name.'
   }
 
-  // Last name validation
   if (!lastName.value.trim()) {
     errors.value.lastName = 'Please enter your last name.'
   }
 
-  // Email validation
   if (!email.value.trim()) {
     errors.value.email = 'Please enter your email address.'
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
     errors.value.email = 'Please enter a valid email address.'
   }
 
-  // Password validation
   if (!password.value) {
     errors.value.password = 'Please enter a password.'
   } else if (password.value.length < 8) {
     errors.value.password = 'Your password must be at least 8 characters long.'
   }
 
-  // Confirm password validation
   if (!confirmPassword.value) {
     errors.value.confirmPassword = 'Please confirm your password.'
   } else if (password.value !== confirmPassword.value) {
     errors.value.confirmPassword = 'Your passwords do not match.'
   }
 
-  // Focus the first invalid field
   const firstInvalidField = (
       [
         ['firstName', firstNameInput],
@@ -120,12 +114,11 @@ async function signUp() {
 
 <template>
   <div class="signup-page">
+
     <!-- Navigation -->
     <header class="navbar">
       <div class="navbar-content">
-        <a href="/" class="brand">
-          KanBan Board
-        </a>
+        <a href="/" class="brand">KanBan Board</a>
 
         <p class="navbar-login">
           Already a member?
@@ -137,6 +130,8 @@ async function signUp() {
     <!-- Signup form -->
     <main class="signup-main">
       <section class="signup-card">
+
+        <!-- Heading -->
         <div class="signup-heading">
           <h1>
             KanBan Board:
@@ -151,8 +146,10 @@ async function signUp() {
             @submit.prevent="signUp"
             novalidate
         >
+
           <!-- First and last name -->
           <div class="name-fields">
+
             <div class="form-group">
               <label for="firstName">First name</label>
 
@@ -164,7 +161,7 @@ async function signUp() {
                   placeholder="First name"
                   autocomplete="given-name"
                   :aria-invalid="!!errors.firstName"
-                  aria-describedby="firstName-error"
+                  :aria-describedby="errors.firstName ? 'firstName-error' : undefined"
               />
 
               <div class="field-error-container">
@@ -191,7 +188,7 @@ async function signUp() {
                   placeholder="Last name"
                   autocomplete="family-name"
                   :aria-invalid="!!errors.lastName"
-                  aria-describedby="lastName-error"
+                  :aria-describedby="errors.lastName ? 'lastName-error' : undefined"
               />
 
               <div class="field-error-container">
@@ -206,6 +203,7 @@ async function signUp() {
                 </p>
               </div>
             </div>
+
           </div>
 
           <!-- Email -->
@@ -220,7 +218,7 @@ async function signUp() {
                 placeholder="Enter your email"
                 autocomplete="email"
                 :aria-invalid="!!errors.email"
-                aria-describedby="email-error"
+                :aria-describedby="errors.email ? 'email-error' : undefined"
             />
 
             <div class="field-error-container">
@@ -249,7 +247,7 @@ async function signUp() {
                   placeholder="At least 8 characters"
                   autocomplete="new-password"
                   :aria-invalid="!!errors.password"
-                  aria-describedby="password-error"
+                  :aria-describedby="errors.password ? 'password-error' : undefined"
               />
 
               <button
@@ -288,17 +286,13 @@ async function signUp() {
                   placeholder="Confirm your password"
                   autocomplete="new-password"
                   :aria-invalid="!!errors.confirmPassword"
-                  aria-describedby="confirmPassword-error"
+                  :aria-describedby="errors.confirmPassword ? 'confirmPassword-error' : undefined"
               />
 
               <button
                   type="button"
                   class="password-toggle"
-                  :aria-label="
-                  showConfirmPassword
-                    ? 'Hide confirm password'
-                    : 'Show confirm password'
-                "
+                  :aria-label="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
                   @click="showConfirmPassword = !showConfirmPassword"
               >
                 {{ showConfirmPassword ? 'Hide' : 'Show' }}
@@ -340,6 +334,7 @@ async function signUp() {
           <button type="submit" class="signup-button">
             Create account
           </button>
+
         </form>
 
         <!-- Terms -->
@@ -350,19 +345,25 @@ async function signUp() {
           <a href="/privacy">Privacy Policy</a>.
         </p>
 
+        <!-- Footer -->
         <div class="card-footer">
           <p>
             Already have an account?
             <a href="/login">Log in</a>
           </p>
         </div>
+
       </section>
     </main>
   </div>
 </template>
 
 <style scoped>
-/* Page */
+
+/* =========================
+   PAGE
+========================= */
+
 .signup-page {
   min-height: 100vh;
   background: #f3f5f7;
@@ -370,7 +371,10 @@ async function signUp() {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Navigation */
+/* =========================
+   NAVIGATION
+========================= */
+
 .navbar {
   width: 100%;
   height: 64px;
@@ -415,38 +419,47 @@ async function signUp() {
   text-decoration: underline;
 }
 
-/* Main layout */
+/* =========================
+   MAIN LAYOUT
+========================= */
+
 .signup-main {
   min-height: calc(100vh - 64px);
   box-sizing: border-box;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 48px 20px;
+  padding: 40px 20px;
 }
 
-/* Signup card */
+/* =========================
+   SIGNUP CARD
+========================= */
+
 .signup-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 560px;
   box-sizing: border-box;
-  padding: 32px;
+  padding: 32px 38px;
   background: #ffffff;
   border: 1px solid #e1e5e9;
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
 }
 
-/* Heading */
+/* =========================
+   HEADING
+========================= */
+
 .signup-heading {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .signup-heading h1 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   color: #202938;
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 700;
 }
 
@@ -461,34 +474,51 @@ async function signUp() {
   line-height: 1.5;
 }
 
-/* Form */
+/* =========================
+   FORM LAYOUT
+========================= */
+
 .signup-form {
   display: flex;
   flex-direction: column;
   gap: 0;
 }
 
+/* First and last name side by side */
 .name-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  column-gap: 16px;
+
+  /* Space for the name validation messages */
+  margin-bottom: 52px;
 }
 
+/* Individual fields */
 .form-group {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  margin-bottom: 4px;
+}
+
+/* Reserve room below each standalone field for its error */
+.signup-form > .form-group {
+  margin-bottom: 52px;
 }
 
 .form-group label {
-  margin-bottom: 7px;
+  display: block;
+  margin-bottom: 6px;
   color: #344054;
   font-size: 13px;
   font-weight: 600;
 }
 
-/* Inputs */
+/* =========================
+   INPUTS
+========================= */
+
 .form-group input {
   display: block;
   width: 100%;
@@ -523,7 +553,10 @@ async function signUp() {
   border: 2px solid #b42318;
 }
 
-/* Password input */
+/* =========================
+   PASSWORD INPUTS
+========================= */
+
 .password-wrapper {
   position: relative;
   display: flex;
@@ -559,41 +592,58 @@ async function signUp() {
   border-radius: 2px;
 }
 
-/* Validation message space */
+/* =========================
+   VALIDATION MESSAGES
+========================= */
+
+/*
+   Messages sit below their input without affecting
+   the form's layout or changing the card height.
+*/
+
 .field-error-container {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
   width: 100%;
-  height: 54px;
-  box-sizing: border-box;
-  padding-top: 7px;
+  height: 0;
+  pointer-events: none;
 }
 
-/* Validation messages */
+/* Individual error message */
 .field-error {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
+  min-height: 27px;
   box-sizing: border-box;
   margin: 0;
-  padding: 7px 9px;
+  padding: 5px 9px;
   border: 1px solid #d92d20;
   border-left: 3px solid #b42318;
   border-radius: 4px;
   background: #fff1f0;
   color: #912018;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .field-error span {
-  margin-right: 3px;
+  flex-shrink: 0;
 }
 
-/* General form messages */
+/* =========================
+   GENERAL MESSAGES
+========================= */
+
 .form-message {
   box-sizing: border-box;
   width: 100%;
-  margin: 4px 0 12px;
+  margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 5px;
   font-size: 13px;
@@ -612,11 +662,14 @@ async function signUp() {
   color: #17663a;
 }
 
-/* Submit button */
+/* =========================
+   SUBMIT BUTTON
+========================= */
+
 .signup-button {
   width: 100%;
   min-height: 44px;
-  margin-top: 4px;
+  margin-top: 0;
   padding: 10px 16px;
   border: none;
   border-radius: 5px;
@@ -638,9 +691,12 @@ async function signUp() {
   outline-offset: 3px;
 }
 
-/* Terms */
+/* =========================
+   TERMS
+========================= */
+
 .terms-text {
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   color: #667085;
   font-size: 11px;
   line-height: 1.6;
@@ -651,10 +707,13 @@ async function signUp() {
   font-weight: 600;
 }
 
-/* Footer */
+/* =========================
+   FOOTER
+========================= */
+
 .card-footer {
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid #e5e7eb;
   text-align: center;
 }
@@ -669,8 +728,11 @@ async function signUp() {
   font-weight: 700;
 }
 
-/* Responsive layout */
-@media (max-width: 480px) {
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 540px) {
   .navbar-content {
     width: calc(100% - 32px);
   }
@@ -681,18 +743,22 @@ async function signUp() {
   }
 
   .signup-card {
-    padding: 26px 20px;
+    padding: 26px 22px;
   }
 
   .name-fields {
-    gap: 10px;
+    column-gap: 12px;
+    margin-bottom: 52px;
   }
 }
 
-@media (max-width: 340px) {
+/* Stack name fields on very narrow screens */
+@media (max-width: 360px) {
   .name-fields {
     grid-template-columns: 1fr;
-    gap: 0;
+    row-gap: 52px;
+    margin-bottom: 52px;
   }
 }
+
 </style>
