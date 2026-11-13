@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { useSignUp } from './useSignUp'
 
@@ -13,14 +12,15 @@ const {
   message,
   successMessage,
   errors,
-  firstNameInput,
-  lastNameInput,
-  emailInput,
-  passwordInput,
-  confirmPasswordInput,
+  // firstNameInput,
+  // lastNameInput,
+  // emailInput,
+  // passwordInput,
+  // confirmPasswordInput,
   signUp
 } = useSignUp()
 </script>
+
 
 
 
