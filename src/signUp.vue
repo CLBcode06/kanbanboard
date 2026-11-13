@@ -213,6 +213,17 @@ async function signUp() {
    GENERAL PAGE
 ========================= */
 
+:global(*) {
+  box-sizing: border-box;
+}
+
+:global(html),
+:global(body),
+:global(#app) {
+  margin: 0;
+  min-height: 100%;
+}
+
 .signup-page {
   min-height: 100vh;
   background: #2c3031;
@@ -225,18 +236,18 @@ async function signUp() {
 ========================= */
 
 .navbar {
-  height: 65px;
+  height: 85px;
   background: #25292a;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 6%;
-  box-sizing: border-box;
+  padding: 0 7%;
+  border-bottom: 1px solid #414546;
 }
 
 .brand {
   color: #ff793e;
-  font-size: 18px;
+  font-size: 23px;
   font-weight: bold;
   text-decoration: none;
 }
@@ -244,8 +255,8 @@ async function signUp() {
 .nav-login {
   display: flex;
   align-items: center;
-  gap: 22px;
-  font-size: 13px;
+  gap: 25px;
+  font-size: 15px;
 }
 
 .login-link,
@@ -261,19 +272,18 @@ async function signUp() {
 ========================= */
 
 .signup-container {
-  min-height: calc(100vh - 65px);
+  min-height: calc(100vh - 85px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 35px 24px 55px;
-  box-sizing: border-box;
+  padding: 30px 24px;
 }
 
 .page-title {
   font-size: 38px;
   font-weight: bold;
-  margin: 0 0 32px;
+  margin: 0 0 25px;
   text-align: center;
 }
 
@@ -291,8 +301,7 @@ async function signUp() {
   background: #f8f7f4;
   color: #171717;
   border-radius: 20px;
-  padding: 36px 40px;
-  box-sizing: border-box;
+  padding: 30px 40px;
 }
 
 .card-header h2 {
@@ -303,7 +312,7 @@ async function signUp() {
 .card-header p {
   color: #73798b;
   font-size: 14px;
-  margin: 0 0 25px;
+  margin: 0 0 20px;
 }
 
 /* =========================
@@ -319,24 +328,23 @@ async function signUp() {
 .form-group {
   display: flex;
   flex-direction: column;
-  margin-bottom: 20px;
+  margin-bottom: 15px;
   min-width: 0;
 }
 
 .form-group label {
   font-size: 13px;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
 
 .form-group input {
   width: 100%;
-  height: 46px;
-  box-sizing: border-box;
+  height: 43px;
   border: 1px solid #b9b9b9;
   border-radius: 9px;
   background: #ffffff;
   padding: 0 13px;
-  font-size: 14px;
+  font-size: 13px;
   outline: none;
   color: #222222;
 }
@@ -353,7 +361,7 @@ async function signUp() {
 .form-group small {
   color: #73798b;
   font-size: 11px;
-  margin-top: 7px;
+  margin-top: 5px;
 }
 
 /* =========================
@@ -386,7 +394,7 @@ async function signUp() {
 
 .create-button {
   width: 100%;
-  height: 48px;
+  height: 45px;
   border: none;
   border-radius: 9px;
   background: #ff793e;
@@ -394,7 +402,6 @@ async function signUp() {
   font-size: 14px;
   font-weight: bold;
   cursor: pointer;
-  margin-top: 4px;
   transition: background 0.2s;
 }
 
@@ -408,12 +415,12 @@ async function signUp() {
 
 .error-message {
   color: #c62828;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .success-message {
   color: #247a42;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 /* =========================
@@ -422,10 +429,10 @@ async function signUp() {
 
 .terms {
   color: #74798a;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.5;
   text-align: center;
-  margin: 18px 0 22px;
+  margin: 15px 0 18px;
 }
 
 .terms a {
@@ -433,7 +440,7 @@ async function signUp() {
 }
 
 .bottom-login {
-  font-size: 13px;
+  font-size: 12px;
   text-align: center;
   margin: 0;
 }
@@ -443,10 +450,179 @@ async function signUp() {
 }
 
 /* =========================
+   DESKTOP FULL SCREEN
+========================= */
+
+@media (min-width: 768px) {
+
+  .signup-page {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .navbar {
+    height: 85px;
+    padding: 0 7%;
+  }
+
+  .brand {
+    font-size: 23px;
+  }
+
+  .nav-login {
+    font-size: 15px;
+    gap: 25px;
+  }
+
+  .signup-container {
+    height: calc(100% - 85px);
+    min-height: 0;
+    justify-content: center;
+    padding: 12px 20px;
+    overflow: hidden;
+  }
+
+  .page-title {
+    font-size: clamp(27px, 3vw, 38px);
+    margin-bottom: clamp(12px, 2vh, 24px);
+  }
+
+  .signup-card {
+    max-width: 440px;
+    padding: clamp(17px, 2.5vh, 27px) 35px;
+    border-radius: 18px;
+  }
+
+  .card-header h2 {
+    font-size: 21px;
+  }
+
+  .card-header p {
+    font-size: 12px;
+    margin-bottom: 15px;
+  }
+
+  .name-fields {
+    gap: 14px;
+  }
+
+  .form-group {
+    margin-bottom: 11px;
+  }
+
+  .form-group label {
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+
+  .form-group input {
+    height: 38px;
+    font-size: 12px;
+  }
+
+  .form-group small {
+    font-size: 10px;
+    margin-top: 4px;
+  }
+
+  .eye-button {
+    font-size: 11px;
+  }
+
+  .create-button {
+    height: 41px;
+    font-size: 13px;
+    margin-top: 2px;
+  }
+
+  .terms {
+    font-size: 10px;
+    margin: 12px 0 14px;
+  }
+
+  .bottom-login {
+    font-size: 11px;
+  }
+
+  .error-message,
+  .success-message {
+    font-size: 11px;
+    margin: 5px 0;
+  }
+}
+
+/* =========================
+   EXTRA LARGE DESKTOP
+========================= */
+
+@media (min-width: 1200px) {
+
+  .signup-card {
+    max-width: 460px;
+    padding: clamp(20px, 2.5vh, 30px) 40px;
+  }
+
+  .page-title {
+    font-size: 42px;
+  }
+
+  .navbar {
+    padding: 0 8%;
+  }
+}
+
+/* =========================
+   SHORT DESKTOP SCREENS
+========================= */
+
+@media (min-width: 768px) and (max-height: 650px) {
+
+  .signup-page {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .signup-container {
+    height: auto;
+    min-height: calc(100vh - 85px);
+    overflow: visible;
+    padding: 15px 20px;
+  }
+
+  .page-title {
+    font-size: 27px;
+    margin-bottom: 12px;
+  }
+
+  .signup-card {
+    padding: 16px 30px;
+  }
+
+  .form-group {
+    margin-bottom: 9px;
+  }
+
+  .form-group input {
+    height: 35px;
+  }
+
+  .terms {
+    margin: 9px 0 11px;
+  }
+}
+
+/* =========================
    TABLET AND MOBILE
 ========================= */
 
 @media (max-width: 767px) {
+
+  .signup-page {
+    min-height: 100vh;
+  }
 
   .navbar {
     height: 55px;
@@ -543,27 +719,6 @@ async function signUp() {
 
   .nav-login {
     gap: 8px;
-  }
-}
-
-/* =========================
-   EXTRA LARGE DESKTOP
-========================= */
-
-@media (min-width: 1200px) {
-
-  .signup-card {
-    max-width: 460px;
-    padding: 40px 45px;
-  }
-
-  .page-title {
-    font-size: 42px;
-  }
-
-  .signup-container {
-    padding-top: 45px;
-    padding-bottom: 60px;
   }
 }
 
