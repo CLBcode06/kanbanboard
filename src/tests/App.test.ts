@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
-import type { UserWithPosts } from '../server/db/schema'
-import App from './App.vue'
-import { api } from './api'
+import type { UserWithPosts } from '../../server/db/schema'
+import App from '../App.vue'
+import { api } from '../api.ts'
 
 // Replace every API call with a fake: these tests are about the page, not the server
-vi.mock('./api', () => ({
+vi.mock('../api', () => ({
   api: {
     getUsers: vi.fn(),
     createUser: vi.fn(),

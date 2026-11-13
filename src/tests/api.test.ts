@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from './api'
+import { api } from '../api.ts'
 
 // Replace the browser's fetch with a fake so we can see exactly what api.ts sends
 const fetchMock = vi.fn()
