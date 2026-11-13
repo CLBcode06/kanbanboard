@@ -1,14 +1,14 @@
-import { Router } from 'express'
-import { eq } from 'drizzle-orm'
-import { db } from '../db/index.ts'
-import { columns } from '../db/schema/index.ts'
+import { Router } from 'express';
+import { eq } from 'drizzle-orm';
+import { db } from '../db/index.ts';
+import { columns } from '../db/schema/index.ts';
 
-export const columnsRouter = Router()
+export const columnsRouter = Router();
 
 columnsRouter.get('/:projectId', async (req, res) => {
-  const projectId = String(req.query.projectId);
+  const { projectId } = req.params;
 
-  if (Number.isNaN(projectId)) {
+  if (!projectId) {
     return res.status(400).json({ error: 'Invalid projectId' });
   }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useKanbanBoard } from './components/kanbanBoard';
+import { useKanbanBoard } from './components/kanbanBoard.ts';
 
 const { sortedColumns, isLoading, error, fetchColumns, addColumn, deleteColumn } = useKanbanBoard();
 const newColumnTitle = ref('');
@@ -16,3 +16,19 @@ const handleCreateColumn = async () => {
 };
 
 </script>
+<template>
+  <div class="kanban-board">
+    <div v-if="isLoading">Loading...</div>
+    <div v-else-if="error">{{ error }}</div>
+    <div v-else>
+      <div class="columns">
+        <div v-for="column in sortedColumns" :key="column.id" class="column">
+            <header>
+              <h2>{{ column.title }}</h2>
+              <button @click="handleCreateIssue(column.id)">+</button>
+            </header>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
