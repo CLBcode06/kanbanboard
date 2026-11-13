@@ -1,10 +1,65 @@
+
 <script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
+
 import SignUp from './views/signUp.vue'
+import TermsOfService from './views/TermsOfServices.vue'
+
+// Determine which page to display when the application loads.
+const currentPage = ref(
+    window.location.pathname === '/terms' ? 'terms' : 'signup'
+)
+
+// Navigate between pages without reloading the application.
+function navigateTo(path: string) {
+  window.history.pushState({}, '', path)
+
+  updatePage()
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  })
+}
+
+// Update the displayed component based on the current URL.
+function updatePage() {
+  const path = window.location.pathname
+
+  if (path === '/terms') {
+    currentPage.value = 'terms'
+  } else {
+    currentPage.value = 'signup'
+  }
+}
+
+// Handle browser back and forward buttons.
+function handlePopState() {
+  updatePage()
+}
+
+// Register and clean up browser event listeners.
+onMounted(() => {
+  window.addEventListener('popstate', handlePopState)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('popstate', handlePopState)
+})
 </script>
 
 <template>
-  <SignUp />
+  <TermsOfService
+      v-if="currentPage === 'terms'"
+      @navigate="navigateTo"
+  />
+
+  <SignUp
+      v-else
+      @navigate="navigateTo"
+  />
 </template>
+
 
 
 <!--<script setup lang="ts">-->

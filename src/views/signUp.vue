@@ -21,11 +21,9 @@ const {
 } = useSignUp()
 </script>
 
-
-
-
 <template>
   <div class="signup-page">
+
     <!-- Navigation -->
     <header class="navbar">
       <a href="/" class="logo">KanBan Board</a>
@@ -39,6 +37,7 @@ const {
     <!-- Signup form -->
     <main class="signup-container">
       <section class="signup-card">
+
         <!-- Heading -->
         <div class="card-heading">
           <h1>
@@ -54,6 +53,7 @@ const {
             @submit.prevent="signUp"
             novalidate
         >
+
           <!-- First and last name -->
           <div class="name-fields">
             <div class="form-group">
