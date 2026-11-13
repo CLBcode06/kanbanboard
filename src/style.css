@@ -3,6 +3,7 @@
 /* Your own theme values — use them as e.g. bg-brand, text-brand */
 @theme {
   --color-brand: #2563eb;
+  --background: #ffffff;
 }
 
 /* Small reusable classes built from Tailwind utilities */
