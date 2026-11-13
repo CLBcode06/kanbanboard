@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api } from './api'
 import type { UserWithPosts } from '../server/db/schema'
+import SignUp from './SignUp.vue'
 
 const users = ref<UserWithPosts[]>([])
 const error = ref('')
