@@ -27,7 +27,7 @@ async function run(action: () => Promise<unknown>) {
 }
 
 function addUser() {
-  run(async () => {
+  void run(async () => {
     await api.createUser({ ...newUser })
     newUser.name = ''
     newUser.email = ''
@@ -35,7 +35,7 @@ function addUser() {
 }
 
 function addPost() {
-  run(async () => {
+  void run(async () => {
     await api.createPost({ ...newPost })
     newPost.title = ''
     newPost.body = ''
