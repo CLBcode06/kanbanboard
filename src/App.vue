@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SignUp from './signUp.vue'
+import SignUp from './views/signUp.vue'
 </script>
 
 <template>

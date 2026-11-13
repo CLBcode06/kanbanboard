@@ -1,116 +1,28 @@
 
 <script setup lang="ts">
-import { ref, nextTick } from 'vue'
-import { api } from './api'
+import { useSignUp } from './useSignUp'
 
-type FieldName =
-    | 'firstName'
-    | 'lastName'
-    | 'email'
-    | 'password'
-    | 'confirmPassword'
-
-const firstName = ref('')
-const lastName = ref('')
-const email = ref('')
-const password = ref('')
-const confirmPassword = ref('')
-
-const showPassword = ref(false)
-const showConfirmPassword = ref(false)
-
-const message = ref('')
-const successMessage = ref('')
-
-const errors = ref<Record<FieldName, string>>({
-  firstName: '',
-  lastName: '',
-  email: '',
-  password: '',
-  confirmPassword: ''
-})
-
-const firstNameInput = ref<HTMLInputElement | null>(null)
-const lastNameInput = ref<HTMLInputElement | null>(null)
-const emailInput = ref<HTMLInputElement | null>(null)
-const passwordInput = ref<HTMLInputElement | null>(null)
-const confirmPasswordInput = ref<HTMLInputElement | null>(null)
-
-function clearErrors() {
-  for (const field of Object.keys(errors.value) as FieldName[]) {
-    errors.value[field] = ''
-  }
-
-  message.value = ''
-  successMessage.value = ''
-}
-
-async function signUp() {
-  clearErrors()
-
-  if (!firstName.value.trim()) {
-    errors.value.firstName = 'Please enter your first name.'
-  }
-
-  if (!lastName.value.trim()) {
-    errors.value.lastName = 'Please enter your last name.'
-  }
-
-  if (!email.value.trim()) {
-    errors.value.email = 'Please enter your email address.'
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-    errors.value.email = 'Please enter a valid email address.'
-  }
-
-  if (!password.value) {
-    errors.value.password = 'Please enter a password.'
-  } else if (password.value.length < 8) {
-    errors.value.password = 'Your password must be at least 8 characters long.'
-  }
-
-  if (!confirmPassword.value) {
-    errors.value.confirmPassword = 'Please confirm your password.'
-  } else if (password.value !== confirmPassword.value) {
-    errors.value.confirmPassword = 'Your passwords do not match.'
-  }
-
-  const firstInvalidField = (
-      [
-        ['firstName', firstNameInput],
-        ['lastName', lastNameInput],
-        ['email', emailInput],
-        ['password', passwordInput],
-        ['confirmPassword', confirmPasswordInput]
-      ] as const
-  ).find(([field]) => errors.value[field])
-
-  if (firstInvalidField) {
-    await nextTick()
-    firstInvalidField[1].value?.focus()
-    return
-  }
-
-  try {
-    await api.createUser({
-      name: `${firstName.value.trim()} ${lastName.value.trim()}`,
-      email: email.value.trim()
-    })
-
-    successMessage.value = 'Your account has been created successfully!'
-
-    firstName.value = ''
-    lastName.value = ''
-    email.value = ''
-    password.value = ''
-    confirmPassword.value = ''
-  } catch (error) {
-    message.value =
-        error instanceof Error
-            ? error.message
-            : 'Something went wrong. Please try again.'
-  }
-}
+const {
+  firstName,
+  lastName,
+  email,
+  password,
+  confirmPassword,
+  showPassword,
+  showConfirmPassword,
+  message,
+  successMessage,
+  errors,
+  firstNameInput,
+  lastNameInput,
+  emailInput,
+  passwordInput,
+  confirmPasswordInput,
+  signUp
+} = useSignUp()
 </script>
+
+
 
 <template>
   <div class="signup-page">
