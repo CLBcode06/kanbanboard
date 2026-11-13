@@ -1,14 +1,10 @@
 // src/components/kanbanBoard.ts
-import { ref, computed } from 'vue';
-import * as api from '../api';
+import { ref, computed, toValue } from 'vue';
+import { api } from '../api';
+import type { Column } from '../../server/db/schema/columns';
 
-export interface Column {
-  id: number;
-  title: string;
-  position?: number;
-}
 
-export function useKanbanBoard() {
+export function useKanbanBoard(projectId: string | (() => string)) {
   const columns = ref<Column[]>([]);
   const isLoading = ref(false);
   const error = ref<string | null>(null);
@@ -18,49 +14,17 @@ export function useKanbanBoard() {
   );
 
   const fetchColumns = async () => {
+    const currentProjectId = toValue(projectId);
+    if (!currentProjectId) return;
+
     isLoading.value = true;
     error.value = null;
     try {
-    //   columns.value = await api.getColumns();
+      columns.value = await api.getColumns(currentProjectId);
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to load columns';
     } finally {
       isLoading.value = false;
-    }
-  };
-
-  const addColumn = async (title: string) => {
-    if (!title.trim()) return;
-    try {
-    //   const created = await api.createColumn({ title: title.trim() });
-    //   columns.value.push(created);
-    } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Failed to add column';
-    }
-  };
-
-  const renameColumn = async (id: number, title: string) => {
-    const col = columns.value.find((c) => c.id === id);
-    if (!col || !title.trim()) return;
-
-    const oldTitle = col.title;
-    col.title = title.trim();
-    try {
-    //   await api.updateColumn(id, { title: col.title });
-    } catch (err) {
-      col.title = oldTitle;
-      error.value = err instanceof Error ? err.message : 'Failed to rename column';
-    }
-  };
-
-  const deleteColumn = async (id: number) => {
-    const previous = [...columns.value];
-    columns.value = columns.value.filter((c) => c.id !== id);
-    try {
-    //   await api.deleteColumn(id);
-    } catch (err) {
-      columns.value = previous;
-      error.value = err instanceof Error ? err.message : 'Failed to delete column';
     }
   };
 
@@ -69,8 +33,5 @@ export function useKanbanBoard() {
     isLoading,
     error,
     fetchColumns,
-    addColumn,
-    renameColumn,
-    deleteColumn,
   };
 }

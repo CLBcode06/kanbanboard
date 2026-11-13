@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { useKanbanBoard } from './components/kanbanBoard.ts';
+import { onMounted } from 'vue';
+import { useKanbanBoard } from '../components/kanbanBoard';
 
-const { sortedColumns, isLoading, error, fetchColumns, addColumn, deleteColumn } = useKanbanBoard();
-const newColumnTitle = ref('');
+const props = defineProps<{
+  projectId: string;
+}>();
+
+const { sortedColumns, isLoading, error, fetchColumns } = useKanbanBoard(() => props.projectId);
 
 onMounted(() => {
   fetchColumns();
 });
 
-const handleCreateColumn = async () => {
-  if (!newColumnTitle.value.trim()) return;
-  await addColumn(newColumnTitle.value);
-  newColumnTitle.value = '';
+const handleCreateIssue = (columnId: string) => {
+  // TODO Implement the logic to create a new issue in the specified column
+  console.log(`Creating a new issue in column with ID: ${columnId}`);
 };
 
 </script>
@@ -24,7 +26,7 @@ const handleCreateColumn = async () => {
       <div class="columns">
         <div v-for="column in sortedColumns" :key="column.id" class="column">
             <header>
-              <h2>{{ column.title }}</h2>
+              <h2>{{ column.name }}</h2>
               <button @click="handleCreateIssue(column.id)">+</button>
             </header>
         </div>

@@ -1,5 +1,5 @@
 // Typed wrapper around the API. Types come straight from the DB models.
-import type { NewPost, NewUser, Post, User, UserWithPosts } from '../server/db/schema'
+import type { NewPost, NewUser, Post, User, UserWithPosts, Column } from '../server/db/schema'
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
@@ -24,4 +24,8 @@ export const api = {
   setPublished: (id: number, published: boolean) =>
     request<Post>(`/api/posts/${id}`, { method: 'PATCH', body: JSON.stringify({ published }) }),
   deletePost: (id: number) => request<void>(`/api/posts/${id}`, { method: 'DELETE' }),
+
+  getColumns: (projectId: string) =>
+    request<Column[]>(`/api/columns/${projectId}`),
 }
+
