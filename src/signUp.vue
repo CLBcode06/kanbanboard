@@ -114,28 +114,24 @@ async function signUp() {
 
 <template>
   <div class="signup-page">
-
     <!-- Navigation -->
     <header class="navbar">
-      <div class="navbar-content">
-        <a href="/" class="brand">KanBan Board</a>
+      <a href="/" class="logo">KanBan Board</a>
 
-        <p class="navbar-login">
-          Already a member?
-          <a href="/login">Log in</a>
-        </p>
-      </div>
+      <p class="nav-login">
+        Already a member?
+        <a href="/login">Log in</a>
+      </p>
     </header>
 
     <!-- Signup form -->
-    <main class="signup-main">
+    <main class="signup-container">
       <section class="signup-card">
-
         <!-- Heading -->
-        <div class="signup-heading">
+        <div class="card-heading">
           <h1>
             KanBan Board:
-            <span>Sign Up</span>
+            <span class="orange-text">Sign Up</span>
           </h1>
 
           <p>Create an account to get started.</p>
@@ -146,10 +142,8 @@ async function signUp() {
             @submit.prevent="signUp"
             novalidate
         >
-
           <!-- First and last name -->
           <div class="name-fields">
-
             <div class="form-group">
               <label for="firstName">First name</label>
 
@@ -203,7 +197,6 @@ async function signUp() {
                 </p>
               </div>
             </div>
-
           </div>
 
           <!-- Email -->
@@ -252,7 +245,7 @@ async function signUp() {
 
               <button
                   type="button"
-                  class="password-toggle"
+                  class="toggle-password"
                   :aria-label="showPassword ? 'Hide password' : 'Show password'"
                   @click="showPassword = !showPassword"
               >
@@ -291,7 +284,7 @@ async function signUp() {
 
               <button
                   type="button"
-                  class="password-toggle"
+                  class="toggle-password"
                   :aria-label="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
                   @click="showConfirmPassword = !showConfirmPassword"
               >
@@ -315,7 +308,7 @@ async function signUp() {
           <!-- General error -->
           <p
               v-if="message"
-              class="form-message error-message"
+              class="feedback error"
               role="alert"
           >
             {{ message }}
@@ -324,21 +317,20 @@ async function signUp() {
           <!-- Success message -->
           <p
               v-if="successMessage"
-              class="form-message success-message"
+              class="feedback success"
               role="status"
           >
             {{ successMessage }}
           </p>
 
           <!-- Submit -->
-          <button type="submit" class="signup-button">
+          <button type="submit" class="create-account">
             Create account
           </button>
-
         </form>
 
         <!-- Terms -->
-        <p class="terms-text">
+        <p class="terms">
           By creating an account, you agree to our
           <a href="/terms">Terms of Service</a>
           and
@@ -346,419 +338,13 @@ async function signUp() {
         </p>
 
         <!-- Footer -->
-        <div class="card-footer">
+        <div class="bottom-login">
           <p>
             Already have an account?
             <a href="/login">Log in</a>
           </p>
         </div>
-
       </section>
     </main>
   </div>
 </template>
-
-<style scoped>
-
-/* =========================
-   PAGE
-========================= */
-
-.signup-page {
-  min-height: 100vh;
-  background: #f3f5f7;
-  color: #202938;
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-/* =========================
-   NAVIGATION
-========================= */
-
-.navbar {
-  width: 100%;
-  height: 64px;
-  background: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
-}
-
-.navbar-content {
-  width: min(100% - 48px, 1200px);
-  height: 100%;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.brand {
-  color: #202938;
-  font-size: 18px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.navbar-login {
-  color: #475467;
-  font-size: 12px;
-}
-
-.navbar-login a,
-.signup-heading span,
-.terms-text a,
-.card-footer a {
-  color: #c94b00;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.navbar-login a:hover,
-.terms-text a:hover,
-.card-footer a:hover {
-  text-decoration: underline;
-}
-
-/* =========================
-   MAIN LAYOUT
-========================= */
-
-.signup-main {
-  min-height: calc(100vh - 64px);
-  box-sizing: border-box;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 40px 20px;
-}
-
-/* =========================
-   SIGNUP CARD
-========================= */
-
-.signup-card {
-  width: 100%;
-  max-width: 560px;
-  box-sizing: border-box;
-  padding: 32px 38px;
-  background: #ffffff;
-  border: 1px solid #e1e5e9;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-}
-
-/* =========================
-   HEADING
-========================= */
-
-.signup-heading {
-  text-align: center;
-  margin-bottom: 24px;
-}
-
-.signup-heading h1 {
-  margin: 0 0 8px;
-  color: #202938;
-  font-size: 21px;
-  font-weight: 700;
-}
-
-.signup-heading span {
-  color: #c94b00;
-}
-
-.signup-heading p {
-  margin: 0;
-  color: #667085;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-/* =========================
-   FORM LAYOUT
-========================= */
-
-.signup-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-/* First and last name side by side */
-.name-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
-
-  /* Space for the name validation messages */
-  margin-bottom: 52px;
-}
-
-/* Individual fields */
-.form-group {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* Reserve room below each standalone field for its error */
-.signup-form > .form-group {
-  margin-bottom: 52px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 6px;
-  color: #344054;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* =========================
-   INPUTS
-========================= */
-
-.form-group input {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: 42px;
-  box-sizing: border-box;
-  padding: 0 12px;
-  border: 1px solid #98a2b3;
-  border-radius: 5px;
-  background: #ffffff;
-  color: #202938;
-  font-family: inherit;
-  font-size: 13px;
-  transition: border-color 0.15s ease;
-}
-
-.form-group input::placeholder {
-  color: #8490a3;
-  opacity: 1;
-}
-
-.form-group input:hover {
-  border-color: #667085;
-}
-
-.form-group input:focus {
-  outline: 3px solid #2457a7;
-  outline-offset: 2px;
-}
-
-.form-group input[aria-invalid="true"] {
-  border: 2px solid #b42318;
-}
-
-/* =========================
-   PASSWORD INPUTS
-========================= */
-
-.password-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-
-.password-wrapper input {
-  padding-right: 62px;
-}
-
-.password-toggle {
-  position: absolute;
-  right: 10px;
-  padding: 5px 0;
-  border: none;
-  background: transparent;
-  color: #c94b00;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.password-toggle:hover {
-  color: #963900;
-  text-decoration: underline;
-}
-
-.password-toggle:focus-visible {
-  outline: 2px solid #2457a7;
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
-/* =========================
-   VALIDATION MESSAGES
-========================= */
-
-/*
-   Messages sit below their input without affecting
-   the form's layout or changing the card height.
-*/
-
-.field-error-container {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 5;
-  width: 100%;
-  height: 0;
-  pointer-events: none;
-}
-
-/* Individual error message */
-.field-error {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 27px;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 5px 9px;
-  border: 1px solid #d92d20;
-  border-left: 3px solid #b42318;
-  border-radius: 4px;
-  background: #fff1f0;
-  color: #912018;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.field-error span {
-  flex-shrink: 0;
-}
-
-/* =========================
-   GENERAL MESSAGES
-========================= */
-
-.form-message {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border-radius: 5px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.error-message {
-  border: 1px solid #d92d20;
-  background: #fff1f0;
-  color: #912018;
-}
-
-.success-message {
-  border: 1px solid #16804a;
-  background: #ecfdf3;
-  color: #17663a;
-}
-
-/* =========================
-   SUBMIT BUTTON
-========================= */
-
-.signup-button {
-  width: 100%;
-  min-height: 44px;
-  margin-top: 0;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 5px;
-  background: #c94b00;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.signup-button:hover {
-  background: #a83e00;
-}
-
-.signup-button:focus-visible {
-  outline: 3px solid #2457a7;
-  outline-offset: 3px;
-}
-
-/* =========================
-   TERMS
-========================= */
-
-.terms-text {
-  margin: 16px 0 0;
-  color: #667085;
-  font-size: 11px;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.terms-text a {
-  font-weight: 600;
-}
-
-/* =========================
-   FOOTER
-========================= */
-
-.card-footer {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid #e5e7eb;
-  text-align: center;
-}
-
-.card-footer p {
-  margin: 0;
-  color: #667085;
-  font-size: 12px;
-}
-
-.card-footer a {
-  font-weight: 700;
-}
-
-/* =========================
-   RESPONSIVE
-========================= */
-
-@media (max-width: 540px) {
-  .navbar-content {
-    width: calc(100% - 32px);
-  }
-
-  .signup-main {
-    padding: 28px 16px;
-    align-items: flex-start;
-  }
-
-  .signup-card {
-    padding: 26px 22px;
-  }
-
-  .name-fields {
-    column-gap: 12px;
-    margin-bottom: 52px;
-  }
-}
-
-/* Stack name fields on very narrow screens */
-@media (max-width: 360px) {
-  .name-fields {
-    grid-template-columns: 1fr;
-    row-gap: 52px;
-    margin-bottom: 52px;
-  }
-}
-
-</style>
