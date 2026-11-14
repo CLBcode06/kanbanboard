@@ -24,7 +24,7 @@ export async function addUserToTeam(
   actingUserId: string,
   teamId: string,
   userId: string,
-  role: Role,
+  role: Role = ROLE.DEVELOPER,
 ) {
   const [actor] = await db
     .select({ role: teamMembers.role })
