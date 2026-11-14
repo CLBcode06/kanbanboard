@@ -12,10 +12,13 @@ usersRouter.get('/', async (_req, res) => {
 })
 
 usersRouter.post('/', async (req, res) => {
-  const { name, email } = req.body as NewUser
-  if (!name || !email) return res.status(400).json({ error: 'name and email are required' })
+  const { firstName, lastName, email, password } = req.body as NewUser
+  if (!firstName || !email) return res.status(400).json({ error: 'name and email are required' })
   try {
-    const [user] = await db.insert(users).values({ name, email }).returning()
+    const [user] = await db
+      .insert(users)
+      .values({ firstName, lastName, email, password })
+      .returning()
     res.status(201).json(user)
   } catch {
     res.status(409).json({ error: 'That email is already in use' })
@@ -23,6 +26,6 @@ usersRouter.post('/', async (req, res) => {
 })
 
 usersRouter.delete('/:id', async (req, res) => {
-  await db.delete(users).where(eq(users.id, Number(req.params.id)))
+  await db.delete(users).where(eq(users.id, req.params.id))
   res.status(204).end()
 })

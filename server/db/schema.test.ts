@@ -10,7 +10,7 @@ import { posts, users } from './schema/index.ts'
 beforeEach(() => resetDb())
 
 async function addUser(email = 'ada@example.com') {
-  const [user] = await db.insert(users).values({ name: 'Ada', email }).returning()
+  const [user] = await db.insert(users).values({ firstName: 'Ada', email }).returning()
   return user
 }
 
