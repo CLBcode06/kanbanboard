@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { and, eq } from 'drizzle-orm'
+import { db } from '../testDb.ts'                 // NOT '../../db/index.ts'
+import { resetTeamsDb } from '../teamsDb.ts'
+import { users } from '../../db/schema/users.ts'
+import { teams } from '../../db/schema/teams.ts'
+import { teamMembers, ROLE, type Role } from '../../db/schema/teamMembers.ts'
+import { addUserToTeam, insertTeamMember } from '../../services/teamMembers.ts'
+import {and, eq} from "drizzle-orm";
 
-vi.mock('../db/index.ts', () => import('../testDb.ts'))
+vi.mock('../../db/index.ts', () => import('../testDb.ts'))
 
 beforeEach(() => {
     resetTeamsDb()
 })
 
-import { db } from '../../db/index.ts'
-import { users } from '../../db/schema/users.ts'
-import { teams } from '../../db/schema/teams.ts'
-import { teamMembers, ROLE, type Role } from '../../db/schema/teamMembers.ts'
-import { addUserToTeam, insertTeamMember } from '../../services/teamMembers.ts'
-import {resetTeamsDb} from "../teamsDb.ts";
 
 async function makeUser(email: string) {
     const [user] = await db

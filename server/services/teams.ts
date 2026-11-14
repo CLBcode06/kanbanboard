@@ -13,6 +13,7 @@ export async function createTeam(ownerId: string, input: { title: string; descri
     if (!team) throw new Error('Failed to create team')
 
     insertTeamMember(tx, team.id, ownerId, ROLE.ADMIN).all()
+
     return team
   })
 }
