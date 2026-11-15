@@ -13,13 +13,13 @@ const DEFAULT_COLUMNS = [
 
 export const projectsRouter = Router();
 
-// GET /api/projects - List all projects (e.g., for a sidebar or dashboard)
+// List all projects (will need to add user filtering later)
 projectsRouter.get('/', async (_req, res) => {
   const allProjects = await db.query.projects.findMany();
   res.json(allProjects);
 });
 
-// GET /api/projects/:projectId - Get a single project + its sorted columns (for the Kanban board)
+// Get a single project and its sorted columns for the Kanban board
 projectsRouter.get('/:projectId', async (req, res) => {
   const { projectId } = req.params;
 

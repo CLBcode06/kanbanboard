@@ -1,20 +1,11 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue';
 import { useKanbanBoard } from '../components/kanbanBoard';
 
 const props = defineProps<{
   projectId: string;
 }>();
 
-const { sortedColumns, isLoading, error, fetchColumns } = useKanbanBoard(() => props.projectId);
-
-onMounted(() => {
-  fetchColumns();
-});
-
-watch(() => props.projectId, () => {
-  fetchColumns();
-});
+const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.projectId);
 
 const handleCreateIssue = (columnId: string) => {
   // TODO Implement the logic to create a new issue in the specified column
@@ -27,6 +18,9 @@ const handleCreateIssue = (columnId: string) => {
     <div v-if="isLoading">Loading...</div>
     <div v-else-if="error">{{ error }}</div>
     <div v-else>
+
+      <h1  class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
+
       <div class="columns">
         <div v-for="column in sortedColumns" :key="column.id" class="flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5">
             <header>

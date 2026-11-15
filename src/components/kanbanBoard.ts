@@ -1,10 +1,10 @@
 // src/components/kanbanBoard.ts
-import { ref, computed, toValue } from 'vue';
-import { api } from '../api';
+import { ref, computed, toValue, watch, type MaybeRefOrGetter } from 'vue';import { api } from '../api';
 import type { Column } from '../../server/db/schema/columns';
-
+import type { Project } from '../../server/db/schema/projects';
 
 export function useKanbanBoard(projectId: string | (() => string)) {
+  const project = ref<Project | null>(null);
   const columns = ref<Column[]>([]);
   const isLoading = ref(false);
   const error = ref<string | null>(null);
@@ -20,7 +20,9 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     isLoading.value = true;
     error.value = null;
     try {
-      columns.value = await api.getColumns(currentProjectId);
+      const data = await api.getProject(currentProjectId);
+      project.value = data;
+      columns.value = data.columns ?? [];
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to load columns';
     } finally {
@@ -28,25 +30,17 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     }
   };
 
-  const fetchIssues = async () => {
-    const currentColumnId = toValue(projectId);
-    if (!currentProjectId) return;
+//   const fetchIssues = async () => {
+//     
+//   };
 
-    isLoading.value = true;
-    error.value = null;
-    try {
-      columns.value = await api.getColumns(currentProjectId);
-    } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Failed to load columns';
-    } finally {
-      isLoading.value = false;
-    }
-  };
+  watch(() => toValue(projectId), fetchColumns, { immediate: true });
 
   return {
     sortedColumns,
     isLoading,
     error,
     fetchColumns,
+    project,
   };
 }
