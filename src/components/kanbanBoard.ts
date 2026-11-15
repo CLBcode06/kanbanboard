@@ -28,6 +28,21 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     }
   };
 
+  const fetchIssues = async () => {
+    const currentColumnId = toValue(projectId);
+    if (!currentProjectId) return;
+
+    isLoading.value = true;
+    error.value = null;
+    try {
+      columns.value = await api.getColumns(currentProjectId);
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : 'Failed to load columns';
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
   return {
     sortedColumns,
     isLoading,

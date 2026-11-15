@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, watch } from 'vue';
 import { useKanbanBoard } from '../components/kanbanBoard';
 
 const props = defineProps<{
@@ -9,6 +9,10 @@ const props = defineProps<{
 const { sortedColumns, isLoading, error, fetchColumns } = useKanbanBoard(() => props.projectId);
 
 onMounted(() => {
+  fetchColumns();
+});
+
+watch(() => props.projectId, () => {
   fetchColumns();
 });
 
@@ -24,11 +28,18 @@ const handleCreateIssue = (columnId: string) => {
     <div v-else-if="error">{{ error }}</div>
     <div v-else>
       <div class="columns">
-        <div v-for="column in sortedColumns" :key="column.id" class="column">
+        <div v-for="column in sortedColumns" :key="column.id" class="flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5">
             <header>
-              <h2>{{ column.name }}</h2>
-              <button @click="handleCreateIssue(column.id)">+</button>
+              <h2 class="text-sm font-semibold">{{ column.name }}</h2>
+              <button class="btn !px-2.5 !py-1 text-xs" 
+              title="add_issue" 
+              @click="handleCreateIssue(column.id)"
+              >+</button>
             </header>
+
+            <!-- <div class="issues mt-2" v-for="issue in issues.filter(i => i.columnId === column.id)"> -->
+              <!-- Render issues here -->
+            <!-- </div> -->
         </div>
       </div>
     </div>
