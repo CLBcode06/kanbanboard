@@ -25,8 +25,13 @@ export const api = {
     request<Post>(`/api/posts/${id}`, { method: 'PATCH', body: JSON.stringify({ published }) }),
   deletePost: (id: number) => request<void>(`/api/posts/${id}`, { method: 'DELETE' }),
 
+  getUserSettings: (userId: string) => request<UserSettings>(`/api/userSettings/${userId}`),
   createUserSettings: (data: Pick<NewUserSettings, "userId" | "settings">) =>
       request<UserSettings>("/api/userSettings", { method: 'POST', body: JSON.stringify(data) }),
-  updateUserSettings: (userId: string, settings: string) =>
-      request<Post>(`/api/userSettings/${userId}`, { method: 'PATCH', body: JSON.stringify({ settings }) }),
+
+  updateUserSettings: (userId: string, settings: Record<string, any>) =>
+    request<Record<string, any>>(
+        `/api/userSettings/${userId}`,
+        { method: 'PATCH', body: JSON.stringify({ settings }) }
+    ).catch(e => { console.error('request failed:', e); throw e })
 }

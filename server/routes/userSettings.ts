@@ -1,24 +1,41 @@
 import { Router } from 'express'
-import { eq } from 'drizzle-orm'
-import { db } from '../db/index.ts'
-import { userSettings, type NewUserSettings } from '../db/schema/index.ts'
+import {eq, sql} from 'drizzle-orm'
+import { db } from '../db'
+import {userSettings, type NewUserSettings, DEFAULT_USER_SETTINGS} from '../db/schema'
 
 export const userSettingsRouter = Router()
 
-userSettingsRouter.post('/', async (req, res) => {
+userSettingsRouter.get('/:userId', async (req: Request, res: Response) => {
+    const row = await db.query.userSettings.findFirst({
+        where: eq(userSettings.userId, req.params.userId)
+    })
+
+    await res.json({...DEFAULT_USER_SETTINGS, ...row?.settings})
+})
+
+userSettingsRouter.post('/', async (req: Request, res: Response) => {
     const { userId, settings } = req.body as NewUserSettings
     if (!userId || !settings) return res.status(400).json({ error: 'userId and settings are required' })
+
     const [userSetting] = await db.insert(userSettings).values({ userId, settings }).returning()
+
     res.status(201).json(userSetting)
 })
 
-userSettingsRouter.patch('/:userId', async (req, res) => {
-    const { settings } = req.body as { settings: string }
-    const [userSetting] = await db
-        .update(userSettings)
-        .set({ settings })
-        .where(eq(userSettings.id, Text(req.params.userId)))
-        .returning()
-    if (!userSetting) return res.status(404).json({ error: 'Post not found' })
-    res.json(post)
+userSettingsRouter.patch('/:userId', async (req: Request, res: Response) => {
+    const { settings: reqSettings } = req.body as { settings: Record<string, any> }
+    const userId = req.params.userId
+
+    const existing = await db.query.userSettings.findFirst({
+        where: eq(userSettings.userId, userId)
+    })
+    let settings = { ...DEFAULT_USER_SETTINGS, ...existing?.settings }
+    settings = { ...settings, ...reqSettings }
+
+    await db.insert(userSettings).values({ userId, settings }).onConflictDoUpdate({
+        target: userSettings.userId,
+        set: { settings: settings, updatedAt: sql`CURRENT_TIMESTAMP` },
+    })
+
+    await res.json(settings)
 })

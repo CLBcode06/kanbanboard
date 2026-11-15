@@ -18,3 +18,15 @@ export const userSettings = sqliteTable('userSettings', {
 
 export type UserSettings = typeof userSettings.$inferSelect
 export type NewUserSettings = typeof userSettings.$inferInsert
+
+export const USER_SETTINGS = {
+    darkMode: {
+        label: 'Dark mode',
+        type: 'boolean',
+        value: false
+    },
+} as const satisfies Record<string, FieldDef>
+
+export const DEFAULT_USER_SETTINGS = Object.fromEntries(
+    Object.entries(USER_SETTINGS).map(([key, def]) => [key, def.value])
+)
