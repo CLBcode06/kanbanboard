@@ -8,4 +8,4 @@ export const apiRouter = Router()
 
 apiRouter.use('/users', usersRouter)
 apiRouter.use('/posts', postsRouter)
-apiRouter.use('/userSettings', userSettingsRouter)
+apiRouter.use('/user-settings', userSettingsRouter)
