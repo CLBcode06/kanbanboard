@@ -28,6 +28,16 @@ const {
 
   signUp
 } = useSignUp()
+
+// Explicitly mark template input references as used.
+// These references allow useSignUp() to focus the first invalid field.
+void [
+  firstNameInput,
+  lastNameInput,
+  emailInput,
+  passwordInput,
+  confirmPasswordInput,
+]
 </script>
 
 <template>
