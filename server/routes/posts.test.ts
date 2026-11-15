@@ -1,3 +1,4 @@
+
 import { randomUUID } from 'node:crypto'
 import {
   afterAll,
@@ -37,9 +38,9 @@ beforeEach(async () => {
   })
 
   expect(response.status).toBe(201)
-  expect(response.json.id).toEqual(expect.any(String))
+  expect(response.json.user.id).toEqual(expect.any(String))
 
-  authorId = response.json.id
+  authorId = response.json.user.id
 })
 
 async function createPost(data: Record<string, unknown> = {}) {
@@ -60,6 +61,7 @@ describe('POST /api/posts', () => {
       body: 'First post',
       authorId,
     })
+
     expect(response.json.id).toEqual(expect.any(Number))
     expect(response.json.createdAt).toEqual(expect.any(String))
   })
@@ -199,9 +201,9 @@ describe('DELETE /api/posts/:id', () => {
 
     const [user] = (await api.get('/api/users')).json
 
-    expect(user.posts.map((post: { id: number }) => post.id)).toEqual([
-      keep.id,
-    ])
+    expect(
+        user.posts.map((post: { id: number }) => post.id),
+    ).toEqual([keep.id])
   })
 
   it('returns 404 when the post does not exist', async () => {

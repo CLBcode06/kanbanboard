@@ -18,11 +18,14 @@ const {
   message,
   successMessage,
   errors,
-  // firstNameInput,
-  // lastNameInput,
-  // emailInput,
-  // passwordInput,
-  // confirmPasswordInput,
+
+  // Input references used to focus the first invalid field.
+  firstNameInput,
+  lastNameInput,
+  emailInput,
+  passwordInput,
+  confirmPasswordInput,
+
   signUp
 } = useSignUp()
 </script>

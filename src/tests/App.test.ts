@@ -1,10 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
-import type { UserWithPosts } from '../../server/db/schema'
-import App from '../App.vue'
-import { api } from '../api.ts'
 
-// Replace every API call with a fake: these tests are about the page, not the server
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import App from '../App.vue'
+import { api } from '../api'
+
 vi.mock('../api', () => ({
   api: {
     getUsers: vi.fn(),
@@ -18,258 +17,241 @@ vi.mock('../api', () => ({
 
 const mocked = vi.mocked(api)
 
-const ada: UserWithPosts = {
-  id: 1,
-  name: 'Ada',
-  email: 'ada@example.com',
-  createdAt: '2026-01-01 00:00:00',
-  posts: [
-    {
-      id: 10,
-      title: 'Draft post',
-      body: 'Work in progress',
-      published: false,
-      authorId: 1,
-      createdAt: '2026-01-01 00:00:00',
-    },
-    {
-      id: 11,
-      title: 'Live post',
-      body: '',
-      published: true,
-      authorId: 1,
-      createdAt: '2026-01-01 00:00:00',
-    },
-  ],
-}
-const grace: UserWithPosts = {
-  id: 2,
-  name: 'Grace',
-  email: 'grace@example.com',
-  createdAt: '2026-01-01 00:00:00',
-  posts: [],
-}
+async function mountApp(path = '/') {
+  window.history.replaceState({}, '', path)
 
-/** Pick an author in the "Add post" dropdown by their name */
-async function pickAuthor(form: VueWrapper | DOMWrapper<Element>, name: string) {
-  const select = form.find<HTMLSelectElement>('select')
-  const option = select.findAll('option').find((o) => o.text() === name)!
-  ;(option.element as HTMLOptionElement).selected = true
-  await select.trigger('change')
-}
-
-async function mountApp(users: UserWithPosts[] = [ada, grace]) {
-  mocked.getUsers.mockResolvedValue(users)
   const wrapper = mount(App)
-  await flushPromises() // wait for the onMounted load()
+  await flushPromises()
+
   return wrapper
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
-  mocked.deleteUser.mockResolvedValue(undefined)
-  mocked.deletePost.mockResolvedValue(undefined)
+  window.history.replaceState({}, '', '/')
 })
 
-describe('loading', () => {
-  it('loads users when the page opens', async () => {
-    await mountApp()
-    expect(mocked.getUsers).toHaveBeenCalledTimes(1)
+describe('sign-up page', () => {
+  it('displays the sign-up form when opening the home page', async () => {
+    const wrapper = await mountApp('/')
+
+    expect(wrapper.text()).toContain('Sign Up')
+    expect(wrapper.text()).toContain('First name')
+    expect(wrapper.text()).toContain('Last name')
+    expect(wrapper.text()).toContain('Email address')
+    expect(wrapper.text()).toContain('Password')
+    expect(wrapper.text()).toContain('Confirm password')
   })
 
-  it('shows every user with their email', async () => {
+  it('does not submit when required fields are empty', async () => {
     const wrapper = await mountApp()
 
-    expect(wrapper.text()).toContain('Ada')
-    expect(wrapper.text()).toContain('ada@example.com')
-    expect(wrapper.text()).toContain('Grace')
-    expect(wrapper.text()).toContain('grace@example.com')
-  })
-
-  it("shows each user's posts, and 'No posts yet' for users without any", async () => {
-    const wrapper = await mountApp()
-    const cards = wrapper.findAll('section.card')
-    // [0] = add user form, [1] = add post form, [2] = Ada, [3] = Grace
-    const adaCard = cards[2]
-    const graceCard = cards[3]
-
-    expect(adaCard.text()).toContain('Draft post')
-    expect(adaCard.text()).toContain('Live post')
-    expect(adaCard.text()).toContain('Work in progress')
-    expect(adaCard.text()).not.toContain('No posts yet')
-    expect(graceCard.text()).toContain('No posts yet')
-  })
-
-  it('shows a "published" badge only on published posts', async () => {
-    const wrapper = await mountApp()
-    const items = wrapper.findAll('li').filter((li) => li.text().includes('post'))
-    const draft = items.find((li) => li.text().includes('Draft post'))!
-    const live = items.find((li) => li.text().includes('Live post'))!
-
-    expect(draft.text()).not.toContain('published')
-    expect(live.text()).toContain('published')
-  })
-
-  it('ticks the checkbox for published posts only', async () => {
-    const wrapper = await mountApp()
-    const boxes = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
-
-    expect(boxes.map((b) => b.element.checked)).toEqual([false, true])
-  })
-
-  it('hides the "Add post" form until at least one user exists', async () => {
-    const wrapper = await mountApp([])
-
-    expect(wrapper.text()).toContain('Add user')
-    expect(wrapper.text()).not.toContain('Add post')
-  })
-
-  it('shows an error message when loading fails', async () => {
-    mocked.getUsers.mockRejectedValue(new Error('Request failed (500)'))
-    const wrapper = mount(App)
+    await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Request failed (500)')
-  })
-})
+    expect(wrapper.text()).toContain('Please enter your first name.')
+    expect(wrapper.text()).toContain('Please enter your last name.')
+    expect(wrapper.text()).toContain('Please enter your email address.')
+    expect(wrapper.text()).toContain('Please enter a password.')
+    expect(wrapper.text()).toContain('Please confirm your password.')
 
-describe('adding a user', () => {
-  async function fillAndSubmit(wrapper: Awaited<ReturnType<typeof mountApp>>) {
-    const form = wrapper.findAll('form')[0]
-    await form.find('input[placeholder="Name"]').setValue('Linus')
-    await form.find('input[placeholder="Email"]').setValue('linus@example.com')
-    await form.trigger('submit')
+    expect(mocked.createUser).not.toHaveBeenCalled()
+  })
+
+  it('rejects an invalid email address', async () => {
+    const wrapper = await mountApp()
+
+    await wrapper.find('#firstName').setValue('Ada')
+    await wrapper.find('#lastName').setValue('Lovelace')
+    await wrapper.find('#email').setValue('not-an-email')
+    await wrapper.find('#password').setValue('password123')
+    await wrapper.find('#confirmPassword').setValue('password123')
+
+    await wrapper.find('form').trigger('submit')
     await flushPromises()
-  }
 
-  it('sends the name and email to the API', async () => {
-    mocked.createUser.mockResolvedValue({ ...grace, id: 3 })
-    const wrapper = await mountApp()
-
-    await fillAndSubmit(wrapper)
-
-    expect(mocked.createUser).toHaveBeenCalledWith({ name: 'Linus', email: 'linus@example.com' })
+    expect(wrapper.text()).toContain('Please enter a valid email address.')
+    expect(mocked.createUser).not.toHaveBeenCalled()
   })
 
-  it('clears the form and reloads the list afterwards', async () => {
-    mocked.createUser.mockResolvedValue({ ...grace, id: 3 })
+  it('rejects passwords shorter than eight characters', async () => {
     const wrapper = await mountApp()
 
-    await fillAndSubmit(wrapper)
+    await wrapper.find('#firstName').setValue('Ada')
+    await wrapper.find('#lastName').setValue('Lovelace')
+    await wrapper.find('#email').setValue('ada@example.com')
+    await wrapper.find('#password').setValue('short')
+    await wrapper.find('#confirmPassword').setValue('short')
 
-    const form = wrapper.findAll('form')[0]
-    expect(form.find<HTMLInputElement>('input[placeholder="Name"]').element.value).toBe('')
-    expect(form.find<HTMLInputElement>('input[placeholder="Email"]').element.value).toBe('')
-    expect(mocked.getUsers).toHaveBeenCalledTimes(2) // on mount + after adding
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(
+        'Your password must be at least 8 characters long.',
+    )
+    expect(mocked.createUser).not.toHaveBeenCalled()
   })
 
-  it("shows the API's error (e.g. duplicate email) and keeps what was typed", async () => {
-    mocked.createUser.mockRejectedValue(new Error('That email is already in use'))
+  it('rejects passwords that do not match', async () => {
     const wrapper = await mountApp()
 
-    await fillAndSubmit(wrapper)
+    await wrapper.find('#firstName').setValue('Ada')
+    await wrapper.find('#lastName').setValue('Lovelace')
+    await wrapper.find('#email').setValue('ada@example.com')
+    await wrapper.find('#password').setValue('password123')
+    await wrapper.find('#confirmPassword').setValue('different123')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Your passwords do not match.')
+    expect(mocked.createUser).not.toHaveBeenCalled()
+  })
+
+  it('sends the correct user details to the API', async () => {
+    mocked.createUser.mockResolvedValue({} as Awaited<
+        ReturnType<typeof api.createUser>
+    >)
+
+    const wrapper = await mountApp()
+
+    await wrapper.find('#firstName').setValue('Ada')
+    await wrapper.find('#lastName').setValue('Lovelace')
+    await wrapper.find('#email').setValue('ada@example.com')
+    await wrapper.find('#password').setValue('password123')
+    await wrapper.find('#confirmPassword').setValue('password123')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mocked.createUser).toHaveBeenCalledWith({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
+  })
+
+  it('clears the form and displays success after registration', async () => {
+    mocked.createUser.mockResolvedValue({} as Awaited<
+        ReturnType<typeof api.createUser>
+    >)
+
+    const wrapper = await mountApp()
+
+    await wrapper.find('#firstName').setValue('Ada')
+    await wrapper.find('#lastName').setValue('Lovelace')
+    await wrapper.find('#email').setValue('ada@example.com')
+    await wrapper.find('#password').setValue('password123')
+    await wrapper.find('#confirmPassword').setValue('password123')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(
+        'Your account has been created successfully!',
+    )
+
+    expect((wrapper.find('#firstName').element as HTMLInputElement).value).toBe('')
+    expect((wrapper.find('#lastName').element as HTMLInputElement).value).toBe('')
+    expect((wrapper.find('#email').element as HTMLInputElement).value).toBe('')
+    expect((wrapper.find('#password').element as HTMLInputElement).value).toBe('')
+    expect(
+        (wrapper.find('#confirmPassword').element as HTMLInputElement).value,
+    ).toBe('')
+  })
+
+  it('displays the API error and preserves entered details', async () => {
+    mocked.createUser.mockRejectedValue(
+        new Error('That email is already in use'),
+    )
+
+    const wrapper = await mountApp()
+
+    await wrapper.find('#firstName').setValue('Ada')
+    await wrapper.find('#lastName').setValue('Lovelace')
+    await wrapper.find('#email').setValue('ada@example.com')
+    await wrapper.find('#password').setValue('password123')
+    await wrapper.find('#confirmPassword').setValue('password123')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
 
     expect(wrapper.text()).toContain('That email is already in use')
-    const form = wrapper.findAll('form')[0]
-    expect(form.find<HTMLInputElement>('input[placeholder="Email"]').element.value).toBe(
-      'linus@example.com',
-    )
+
+    expect(
+        (wrapper.find('#email').element as HTMLInputElement).value,
+    ).toBe('ada@example.com')
+  })
+
+  it('toggles password visibility', async () => {
+    const wrapper = await mountApp()
+
+    const password = wrapper.find('#password')
+    expect(password.attributes('type')).toBe('password')
+
+    await wrapper.find('button[aria-label="Show password"]').trigger('click')
+
+    expect(password.attributes('type')).toBe('text')
+  })
+
+  it('toggles confirm password visibility', async () => {
+    const wrapper = await mountApp()
+
+    const password = wrapper.find('#confirmPassword')
+    expect(password.attributes('type')).toBe('password')
+
+    await wrapper
+        .find('button[aria-label="Show confirm password"]')
+        .trigger('click')
+
+    expect(password.attributes('type')).toBe('text')
   })
 })
 
-describe('adding a post', () => {
-  it('disables the Add button until an author is picked', async () => {
-    const wrapper = await mountApp()
-    const form = wrapper.findAll('form')[1]
-    const button = form.find('button')
+describe('page navigation', () => {
+  it('navigates from sign-up to Terms of Service', async () => {
+    const wrapper = await mountApp('/')
 
-    expect(button.attributes('disabled')).toBeDefined()
-
-    await pickAuthor(form, 'Grace')
-
-    expect(button.attributes('disabled')).toBeUndefined()
-  })
-
-  it('lists every user as a possible author', async () => {
-    const wrapper = await mountApp()
-    const options = wrapper.findAll('form')[1].findAll('option')
-
-    expect(options.map((o) => o.text())).toEqual(['Author…', 'Ada', 'Grace'])
-  })
-
-  it('sends author (as a number), title and body to the API, then clears title and body', async () => {
-    mocked.createPost.mockResolvedValue(ada.posts[0])
-    const wrapper = await mountApp()
-    const form = wrapper.findAll('form')[1]
-
-    await pickAuthor(form, 'Grace')
-    await form.find('input[placeholder="Title"]').setValue('New post')
-    await form.find('input[placeholder="Body"]').setValue('Some text')
-    await form.trigger('submit')
+    await wrapper.find('a[href="/terms"]').trigger('click')
     await flushPromises()
 
-    expect(mocked.createPost).toHaveBeenCalledWith({
-      authorId: 2,
-      title: 'New post',
-      body: 'Some text',
-    })
-    expect(form.find<HTMLInputElement>('input[placeholder="Title"]').element.value).toBe('')
-    expect(form.find<HTMLInputElement>('input[placeholder="Body"]').element.value).toBe('')
-    expect(mocked.getUsers).toHaveBeenCalledTimes(2)
-  })
-})
-
-describe('changing and deleting', () => {
-  it('publishes a draft when its checkbox is ticked', async () => {
-    mocked.setPublished.mockResolvedValue({ ...ada.posts[0], published: true })
-    const wrapper = await mountApp()
-
-    await wrapper.findAll('input[type="checkbox"]')[0].trigger('change')
-    await flushPromises()
-
-    expect(mocked.setPublished).toHaveBeenCalledWith(10, true)
-    expect(mocked.getUsers).toHaveBeenCalledTimes(2)
+    expect(window.location.pathname).toBe('/terms')
+    expect(wrapper.text()).not.toContain('Create an account to get started.')
   })
 
-  it('unpublishes a live post when its checkbox is unticked', async () => {
-    mocked.setPublished.mockResolvedValue({ ...ada.posts[1], published: false })
-    const wrapper = await mountApp()
+  it('navigates from sign-up to Privacy Policy', async () => {
+    const wrapper = await mountApp('/')
 
-    await wrapper.findAll('input[type="checkbox"]')[1].trigger('change')
+    await wrapper.find('a[href="/privacy"]').trigger('click')
     await flushPromises()
 
-    expect(mocked.setPublished).toHaveBeenCalledWith(11, false)
+    expect(window.location.pathname).toBe('/privacy')
+    expect(wrapper.text()).not.toContain('Create an account to get started.')
   })
 
-  it('deletes a post with the × button', async () => {
-    const wrapper = await mountApp()
+  it('opens Terms of Service directly from its URL', async () => {
+    const wrapper = await mountApp('/terms')
 
-    await wrapper.findAll('button[aria-label="Delete post"]')[0].trigger('click')
-    await flushPromises()
-
-    expect(mocked.deletePost).toHaveBeenCalledWith(10)
-    expect(mocked.getUsers).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).not.toContain('Create an account to get started.')
   })
 
-  it('deletes a user with the delete button', async () => {
-    const wrapper = await mountApp()
-    const deleteButtons = wrapper.findAll('button').filter((b) => b.text() === 'delete')
+  it('opens Privacy Policy directly from its URL', async () => {
+    const wrapper = await mountApp('/privacy')
 
-    await deleteButtons[1].trigger('click') // Grace
-    await flushPromises()
-
-    expect(mocked.deleteUser).toHaveBeenCalledWith(2)
-    expect(mocked.getUsers).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).not.toContain('Create an account to get started.')
   })
 
-  it('shows the error and does not reload when a delete fails', async () => {
-    mocked.deletePost.mockRejectedValue(new Error('Request failed (500)'))
-    const wrapper = await mountApp()
+  it('returns to the sign-up page when browser back is used', async () => {
+    const wrapper = await mountApp('/')
 
-    await wrapper.findAll('button[aria-label="Delete post"]')[0].trigger('click')
+    await wrapper.find('a[href="/terms"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Request failed (500)')
-    expect(mocked.getUsers).toHaveBeenCalledTimes(1)
+    window.history.back()
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Create an account to get started.')
   })
 })

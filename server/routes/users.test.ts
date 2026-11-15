@@ -1,3 +1,4 @@
+
 import {
   afterAll,
   beforeAll,
@@ -57,9 +58,11 @@ describe('GET /api/users', () => {
     expect(adaResponse.status).toBe(201)
     expect(graceResponse.status).toBe(201)
 
+    const adaId = adaResponse.json.user.id
+
     await api.post('/api/posts', {
       title: 'Hello',
-      authorId: adaResponse.json.id,
+      authorId: adaId,
     })
 
     const response = await api.get('/api/users')
@@ -78,7 +81,7 @@ describe('GET /api/users', () => {
     expect(adaResult.posts).toHaveLength(1)
     expect(adaResult.posts[0]).toMatchObject({
       title: 'Hello',
-      authorId: adaResponse.json.id,
+      authorId: adaId,
     })
 
     expect(graceResult.posts).toEqual([])
@@ -95,14 +98,17 @@ describe('POST /api/users', () => {
 
     expect(response.status).toBe(201)
     expect(response.json).toMatchObject({
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-      email: 'ada@example.com',
+      message: 'Account created successfully',
+      user: {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        email: 'ada@example.com',
+      },
     })
 
-    expect(response.json.id).toEqual(expect.any(String))
-    expect(response.json.createdAt).toEqual(expect.any(String))
-    expect(response.json).not.toHaveProperty('password')
+    expect(response.json.user.id).toEqual(expect.any(String))
+    expect(response.json.user.createdAt).toEqual(expect.any(String))
+    expect(response.json.user).not.toHaveProperty('password')
   })
 
   it('generates a different UUID for each new user', async () => {
@@ -112,9 +118,9 @@ describe('POST /api/users', () => {
     expect(first.status).toBe(201)
     expect(second.status).toBe(201)
 
-    expect(first.json.id).toEqual(expect.any(String))
-    expect(second.json.id).toEqual(expect.any(String))
-    expect(second.json.id).not.toBe(first.json.id)
+    expect(first.json.user.id).toEqual(expect.any(String))
+    expect(second.json.user.id).toEqual(expect.any(String))
+    expect(second.json.user.id).not.toBe(first.json.user.id)
   })
 
   it('normalises email addresses to lowercase', async () => {
@@ -124,7 +130,7 @@ describe('POST /api/users', () => {
     })
 
     expect(response.status).toBe(201)
-    expect(response.json.email).toBe('ada@example.com')
+    expect(response.json.user.email).toBe('ada@example.com')
   })
 
   it.each([
@@ -200,9 +206,9 @@ describe('DELETE /api/users/:id', () => {
 
     expect(created.status).toBe(201)
 
-    const response = await api.delete(
-        `/api/users/${created.json.id}`,
-    )
+    const userId = created.json.user.id
+
+    const response = await api.delete(`/api/users/${userId}`)
 
     expect(response.status).toBe(204)
     expect(response.json).toBeUndefined()
@@ -215,17 +221,20 @@ describe('DELETE /api/users/:id', () => {
     const adaResponse = await api.post('/api/users', ada)
     const graceResponse = await api.post('/api/users', grace)
 
+    const adaId = adaResponse.json.user.id
+    const graceId = graceResponse.json.user.id
+
     await api.post('/api/posts', {
       title: 'Ada post',
-      authorId: adaResponse.json.id,
+      authorId: adaId,
     })
 
     await api.post('/api/posts', {
       title: 'Grace post',
-      authorId: graceResponse.json.id,
+      authorId: graceId,
     })
 
-    await api.delete(`/api/users/${adaResponse.json.id}`)
+    await api.delete(`/api/users/${adaId}`)
 
     const remaining = (await api.get('/api/users')).json
 

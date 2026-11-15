@@ -1,3 +1,4 @@
+
 import { ref, nextTick } from 'vue'
 import { api } from '../api'
 
@@ -9,7 +10,6 @@ type FieldName =
     | 'confirmPassword'
 
 export function useSignUp() {
-
     // Form fields
     const firstName = ref('')
     const lastName = ref('')
@@ -31,7 +31,7 @@ export function useSignUp() {
         lastName: '',
         email: '',
         password: '',
-        confirmPassword: ''
+        confirmPassword: '',
     })
 
     // Input references
@@ -41,7 +41,7 @@ export function useSignUp() {
     const passwordInput = ref<HTMLInputElement | null>(null)
     const confirmPasswordInput = ref<HTMLInputElement | null>(null)
 
-    // Clear all validation and feedback messages
+    // Clear validation and feedback messages.
     function clearErrors() {
         for (const field of Object.keys(errors.value) as FieldName[]) {
             errors.value[field] = ''
@@ -53,7 +53,6 @@ export function useSignUp() {
 
     // Sign-up function
     async function signUp() {
-
         clearErrors()
 
         // First name validation
@@ -88,43 +87,43 @@ export function useSignUp() {
             errors.value.confirmPassword = 'Your passwords do not match.'
         }
 
-        // Find the first invalid field
+        // Find the first invalid field.
         const firstInvalidField = (
             [
                 ['firstName', firstNameInput],
                 ['lastName', lastNameInput],
                 ['email', emailInput],
                 ['password', passwordInput],
-                ['confirmPassword', confirmPasswordInput]
+                ['confirmPassword', confirmPasswordInput],
             ] as const
         ).find(([field]) => errors.value[field])
 
-        // Focus the first invalid input
+        // Focus the first invalid input.
         if (firstInvalidField) {
             await nextTick()
             firstInvalidField[1].value?.focus()
             return
         }
 
-        // Create account
+        // Create account.
         try {
             await api.createUser({
-                name: `${firstName.value.trim()} ${lastName.value.trim()}`,
-                email: email.value.trim()
+                firstName: firstName.value.trim(),
+                lastName: lastName.value.trim(),
+                email: email.value.trim(),
+                password: password.value,
             })
 
             successMessage.value =
                 'Your account has been created successfully!'
 
-            // Reset form fields
+            // Reset form fields.
             firstName.value = ''
             lastName.value = ''
             email.value = ''
             password.value = ''
             confirmPassword.value = ''
-
         } catch (error) {
-
             message.value =
                 error instanceof Error
                     ? error.message
@@ -132,7 +131,6 @@ export function useSignUp() {
         }
     }
 
-    // Return values for SignUp.vue
     return {
         // Form fields
         firstName,
@@ -160,6 +158,6 @@ export function useSignUp() {
         confirmPasswordInput,
 
         // Functions
-        signUp
+        signUp,
     }
 }
