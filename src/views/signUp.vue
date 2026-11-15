@@ -1,5 +1,11 @@
+
 <script setup lang="ts">
 import { useSignUp } from './useSignUp'
+
+// Emit navigation events to App.vue.
+const emit = defineEmits<{
+  navigate: [path: string]
+}>()
 
 const {
   firstName,
@@ -26,7 +32,13 @@ const {
 
     <!-- Navigation -->
     <header class="navbar">
-      <a href="/" class="logo">KanBan Board</a>
+      <a
+          href="/"
+          class="logo"
+          @click.prevent="emit('navigate', '/')"
+      >
+        KanBan Board
+      </a>
 
       <p class="nav-login">
         Already a member?
@@ -56,6 +68,8 @@ const {
 
           <!-- First and last name -->
           <div class="name-fields">
+
+            <!-- First name -->
             <div class="form-group">
               <label for="firstName">First name</label>
 
@@ -83,6 +97,7 @@ const {
               </div>
             </div>
 
+            <!-- Last name -->
             <div class="form-group">
               <label for="lastName">Last name</label>
 
@@ -109,6 +124,7 @@ const {
                 </p>
               </div>
             </div>
+
           </div>
 
           <!-- Email -->
@@ -239,14 +255,28 @@ const {
           <button type="submit" class="create-account">
             Create account
           </button>
+
         </form>
 
-        <!-- Terms -->
+        <!-- Terms and privacy policy -->
         <p class="terms">
           By creating an account, you agree to our
-          <a href="/terms">Terms of Service</a>
+
+          <a
+              href="/terms"
+              @click.prevent="emit('navigate', '/terms')"
+          >
+            Terms of Service
+          </a>
+
           and
-          <a href="/privacy">Privacy Policy</a>.
+
+          <a
+              href="/privacy"
+              @click.prevent="emit('navigate', '/privacy')"
+          >
+            Privacy Policy
+          </a>.
         </p>
 
         <!-- Footer -->
@@ -256,6 +286,7 @@ const {
             <a href="/login">Log in</a>
           </p>
         </div>
+
       </section>
     </main>
   </div>

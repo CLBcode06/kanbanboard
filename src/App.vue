@@ -4,13 +4,20 @@ import { ref, onMounted, onUnmounted } from 'vue'
 
 import SignUp from './views/signUp.vue'
 import TermsOfService from './views/TermsOfServices.vue'
+import PrivacyPolicy from './views/PrivacyPolicy.vue'
 
-// Determine which page to display when the application loads.
-const currentPage = ref(
-    window.location.pathname === '/terms' ? 'terms' : 'signup'
-)
+// Determine which page to display.
+const currentPage = ref(getPageFromPath(window.location.pathname))
 
-// Navigate between pages without reloading the application.
+// Convert the URL into a page name.
+function getPageFromPath(path: string): string {
+  if (path === '/terms') return 'terms'
+  if (path === '/privacy') return 'privacy'
+
+  return 'signup'
+}
+
+// Navigate between pages without reloading.
 function navigateTo(path: string) {
   window.history.pushState({}, '', path)
 
@@ -22,15 +29,9 @@ function navigateTo(path: string) {
   })
 }
 
-// Update the displayed component based on the current URL.
+// Update the displayed page.
 function updatePage() {
-  const path = window.location.pathname
-
-  if (path === '/terms') {
-    currentPage.value = 'terms'
-  } else {
-    currentPage.value = 'signup'
-  }
+  currentPage.value = getPageFromPath(window.location.pathname)
 }
 
 // Handle browser back and forward buttons.
@@ -38,27 +39,34 @@ function handlePopState() {
   updatePage()
 }
 
-// Register and clean up browser event listeners.
+// Register browser event listener.
 onMounted(() => {
   window.addEventListener('popstate', handlePopState)
 })
 
+// Clean up browser event listener.
 onUnmounted(() => {
   window.removeEventListener('popstate', handlePopState)
 })
 </script>
 
 <template>
-  <TermsOfService
-      v-if="currentPage === 'terms'"
+  <SignUp
+      v-if="currentPage === 'signup'"
       @navigate="navigateTo"
   />
 
-  <SignUp
-      v-else
+  <TermsOfService
+      v-else-if="currentPage === 'terms'"
+      @navigate="navigateTo"
+  />
+
+  <PrivacyPolicy
+      v-else-if="currentPage === 'privacy'"
       @navigate="navigateTo"
   />
 </template>
+
 
 
 
