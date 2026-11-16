@@ -1,7 +1,4 @@
 
-// Starts the real API router on a random free port so tests can call it with fetch.
-// (server/index.ts can't be imported in tests because it starts listening on port 3001.)
-
 import type { AddressInfo } from 'node:net'
 
 import express from 'express'
@@ -29,12 +26,25 @@ export async function startTestServer() {
 
   /**
    * Send a request to the test server.
-   * Automatically sends stored cookies and saves
-   * cookies returned by the server.
+   *
+   * Requests use the configured frontend Origin by default.
+   * Pass null to omit the Origin header or another string
+   * to simulate a different request origin.
    */
-  async function call(method: string, url: string, body?: unknown) {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+  async function call(
+      method: string,
+      url: string,
+      body?: unknown,
+      origin: string | null = process.env.APP_ORIGIN ?? 'http://localhost:5173',
+  ) {
+    const headers: Record<string, string> = {}
+
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+    }
+
+    if (origin !== null) {
+      headers.Origin = origin
     }
 
     // Attach previously received cookies.
@@ -98,15 +108,18 @@ export async function startTestServer() {
   }
 
   return {
-    get: (url: string) => call('GET', url),
+    get: (url: string, origin?: string | null) =>
+        call('GET', url, undefined, origin),
 
-    post: (url: string, body?: unknown) => call('POST', url, body),
+    post: (url: string, body?: unknown, origin?: string | null) =>
+        call('POST', url, body, origin),
 
-    patch: (url: string, body?: unknown) => call('PATCH', url, body),
+    patch: (url: string, body?: unknown, origin?: string | null) =>
+        call('PATCH', url, body, origin),
 
-    delete: (url: string) => call('DELETE', url),
+    delete: (url: string, origin?: string | null) =>
+        call('DELETE', url, undefined, origin),
 
-    // Clear stored cookies between tests when required.
     clearCookies: () => cookies.clear(),
 
     close: () => new Promise<void>((resolve) => {
