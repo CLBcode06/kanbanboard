@@ -1,38 +1,38 @@
-import { Router } from 'express';
-import { asc, eq } from 'drizzle-orm';
-import { randomUUID } from 'node:crypto';
-import { db } from '../db/index.ts';
-import { columns } from '../db/schema/index.ts';
+import { Router } from 'express'
+import { asc, eq } from 'drizzle-orm'
+import { randomUUID } from 'node:crypto'
+import { db } from '../db/index.ts'
+import { columns } from '../db/schema/index.ts'
 
-export const columnsRouter = Router();
+export const columnsRouter = Router()
 
 // Get all columns for a project in order
 columnsRouter.get('/:projectId', async (req, res) => {
-  const { projectId } = req.params;
+  const { projectId } = req.params
 
   const result = await db.query.columns.findMany({
     where: eq(columns.projectId, projectId),
     orderBy: [asc(columns.position)],
-  });
+  })
 
-  res.json(result);
-});
+  res.json(result)
+})
 
 // Add a new column to a project
 columnsRouter.post('/', async (req, res) => {
-  const { name, projectId, position } = req.body;
+  const { name, projectId, position } = req.body
 
   if (!name?.trim() || !projectId) {
-    return res.status(400).json({ error: 'Name and projectId are required' });
+    return res.status(400).json({ error: 'Name and projectId are required' })
   }
 
   // If position isn't passed, place it at the end
-  let nextPosition = position;
+  let nextPosition = position
   if (nextPosition === undefined) {
     const existing = await db.query.columns.findMany({
       where: eq(columns.projectId, projectId),
-    });
-    nextPosition = existing.length;
+    })
+    nextPosition = existing.length
   }
 
   const [newColumn] = await db
@@ -43,14 +43,14 @@ columnsRouter.post('/', async (req, res) => {
       projectId,
       position: nextPosition,
     })
-    .returning();
+    .returning()
 
-  res.status(201).json(newColumn);
-});
+  res.status(201).json(newColumn)
+})
 
 columnsRouter.patch('/:columnId', async (req, res) => {
-  const { columnId } = req.params;
-  const { name, position } = req.body;
+  const { columnId } = req.params
+  const { name, position } = req.body
 
   const [updated] = await db
     .update(columns)
@@ -59,17 +59,17 @@ columnsRouter.patch('/:columnId', async (req, res) => {
       ...(position !== undefined && { position }),
     })
     .where(eq(columns.id, columnId))
-    .returning();
+    .returning()
 
   if (!updated) {
-    return res.status(404).json({ error: 'Column not found' });
+    return res.status(404).json({ error: 'Column not found' })
   }
 
-  res.json(updated);
-});
+  res.json(updated)
+})
 
 columnsRouter.delete('/:columnId', async (req, res) => {
-  const { columnId } = req.params;
-  await db.delete(columns).where(eq(columns.id, columnId));
-  res.status(204).send();
-});
+  const { columnId } = req.params
+  await db.delete(columns).where(eq(columns.id, columnId))
+  res.status(204).send()
+})

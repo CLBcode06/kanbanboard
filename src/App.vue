@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api } from './api'
 import type { UserWithPosts } from '../server/db/schema'
+import KanbanBoard from './components/KanbanBoard.vue'
 
 const users = ref<UserWithPosts[]>([])
 const error = ref('')
@@ -47,6 +48,7 @@ onMounted(load)
 
 <template>
   <main class="mx-auto my-8 max-w-2xl space-y-4 px-4">
+    <KanbanBoard project-id="" />
     <h1 class="text-2xl font-bold">Vue + Vite + SQLite</h1>
     <p v-if="error" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
 

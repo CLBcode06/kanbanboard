@@ -10,7 +10,7 @@ export const projects = sqliteTable('projects', {
   updatedAt: text('updated_at')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
-  ownerId: text('owner_id').notNull()
+  ownerId: text('owner_id').notNull(),
 })
 
 export type Project = typeof projects.$inferSelect
