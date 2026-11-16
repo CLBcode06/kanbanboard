@@ -7,6 +7,9 @@ const emit = defineEmits<{
   navigate: [path: string]
 }>()
 
+// Change this path to redirect users somewhere else after signup.
+const successDestination = '/test'
+
 const {
   firstName,
   lastName,
@@ -24,7 +27,9 @@ const {
   passwordInput,
   confirmPasswordInput,
   signUp
-} = useSignUp()
+} = useSignUp(() => {
+  emit('navigate', successDestination)
+})
 
 // Keep input references available for Vue's template.
 void [
@@ -200,9 +205,7 @@ void [
         </div>
       </div>
 
-      <!-- Shared message area:
-           Confirm-password error and success message
-           occupy the same reserved space. -->
+      <!-- Shared message area -->
       <div class="form-feedback-container">
 
         <!-- Confirm-password validation -->

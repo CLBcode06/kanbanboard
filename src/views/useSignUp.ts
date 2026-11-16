@@ -9,7 +9,7 @@ type FieldName =
     | 'password'
     | 'confirmPassword'
 
-export function useSignUp() {
+export function useSignUp(onSuccess?: () => void) {
     // Form fields
     const firstName = ref('')
     const lastName = ref('')
@@ -123,6 +123,9 @@ export function useSignUp() {
             email.value = ''
             password.value = ''
             confirmPassword.value = ''
+
+            // Navigate only after successful account creation.
+            onSuccess?.()
         } catch (error) {
             message.value =
                 error instanceof Error
