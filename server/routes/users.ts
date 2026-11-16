@@ -16,6 +16,7 @@ import {
 } from '../utils/session.ts'
 
 import { SESSION_COOKIE_NAME } from '../middleware/requireAuth.ts'
+import { requireTrustedOrigin } from '../middleware/requireTrustedOrigin.ts'
 
 export const usersRouter = Router()
 
@@ -49,7 +50,7 @@ usersRouter.get('/', (_req, res) => {
 // ========================================
 
 // Public registration endpoint.
-usersRouter.post('/', async (req, res) => {
+usersRouter.post('/', requireTrustedOrigin, async (req, res) => {
   const body: unknown = req.body
 
   // Ensure the request body is a valid object.
@@ -184,7 +185,7 @@ usersRouter.post('/', async (req, res) => {
 // ========================================
 
 // Authenticate a user and create a session.
-usersRouter.post('/login', async (req, res) => {
+usersRouter.post('/login', requireTrustedOrigin, async (req, res) => {
   const body: unknown = req.body
 
   // Ensure the request body is a valid object.
@@ -236,60 +237,56 @@ usersRouter.post('/login', async (req, res) => {
     })
   }
 
-  try {
-    // Look up the account using the normalised email.
-    const user = await db.query.users.findFirst({
-      where: eq(users.email, cleanEmail),
+  // Look up the account using the normalised email.
+  const user = await db.query.users.findFirst({
+    where: eq(users.email, cleanEmail),
+  })
+
+  // Use the same response for an unknown email and
+  // an incorrect password to avoid revealing accounts.
+  if (!user) {
+    return res.status(401).json({
+      error: 'Invalid email or password',
     })
-
-    // Use the same response for an unknown email and
-    // an incorrect password to avoid revealing accounts.
-    if (!user) {
-      return res.status(401).json({
-        error: 'Invalid email or password',
-      })
-    }
-
-    // Verify the submitted password against its stored hash.
-    const passwordIsValid = await verifyPassword(
-        password,
-        user.password,
-    )
-
-    if (!passwordIsValid) {
-      return res.status(401).json({
-        error: 'Invalid email or password',
-      })
-    }
-
-    // Create a new server-side session.
-    const session = createSession(db, user.id)
-
-    // Send the original token to the browser as an
-    // HttpOnly cookie. Only its hash is stored in SQLite.
-    res.cookie(
-        SESSION_COOKIE_NAME,
-        session.token,
-        {
-          ...getSessionCookieOptions(),
-          expires: new Date(session.expiresAt),
-        },
-    )
-
-    // Never return the password or session token in JSON.
-    return res.status(200).json({
-      message: 'Login successful',
-      user: {
-        id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        createdAt: user.createdAt,
-      },
-    })
-  } catch (error) {
-    throw error
   }
+
+  // Verify the submitted password against its stored hash.
+  const passwordIsValid = await verifyPassword(
+      password,
+      user.password,
+  )
+
+  if (!passwordIsValid) {
+    return res.status(401).json({
+      error: 'Invalid email or password',
+    })
+  }
+
+  // Create a new server-side session.
+  const session = createSession(db, user.id)
+
+  // Send the original token to the browser as an
+  // HttpOnly cookie. Only its hash is stored in SQLite.
+  res.cookie(
+      SESSION_COOKIE_NAME,
+      session.token,
+      {
+        ...getSessionCookieOptions(),
+        expires: new Date(session.expiresAt),
+      },
+  )
+
+  // Never return the password or session token in JSON.
+  return res.status(200).json({
+    message: 'Login successful',
+    user: {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      createdAt: user.createdAt,
+    },
+  })
 })
 
 // ========================================
@@ -297,7 +294,7 @@ usersRouter.post('/login', async (req, res) => {
 // ========================================
 
 // Revoke the current session and clear its browser cookie.
-usersRouter.post('/logout', (req, res) => {
+usersRouter.post('/logout', requireTrustedOrigin, (req, res) => {
   const token = req.cookies?.[SESSION_COOKIE_NAME]
 
   // Revoke the session if a valid string token exists.
@@ -323,7 +320,7 @@ usersRouter.post('/logout', (req, res) => {
 // ========================================
 
 // Disabled until authentication and ownership checks exist.
-usersRouter.delete('/:id', (_req, res) => {
+usersRouter.delete('/:id', requireTrustedOrigin, (_req, res) => {
   return res.status(403).json({
     error: 'Account deletion is unavailable until authentication is implemented',
   })

@@ -7,6 +7,9 @@ import cookieParser from 'cookie-parser'
 import { apiRouter } from '../routes/index.ts'
 
 export async function startTestServer() {
+  // Ensure the test environment has a trusted frontend origin.
+  process.env.APP_ORIGIN ??= 'http://localhost:5173'
+
   const app = express()
 
   app.use(express.json())
@@ -122,8 +125,9 @@ export async function startTestServer() {
 
     clearCookies: () => cookies.clear(),
 
-    close: () => new Promise<void>((resolve) => {
-      server.close(() => resolve())
-    }),
+    close: () =>
+        new Promise<void>((resolve) => {
+          server.close(() => resolve())
+        }),
   }
 }

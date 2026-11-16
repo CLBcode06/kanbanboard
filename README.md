@@ -256,3 +256,6 @@ Stop the server, delete `data/app.db*`, and start it again. The tables will be r
 
 **Port already in use**
 Something is already running on 3001 or 5173. Close the other terminal, or change `PORT` in `server/index.ts` and the proxy target in `vite.config.ts`.
+
+$env:APP_ORIGIN = "http://localhost:5173" 
+This will tell the backend which frontend port to trust
