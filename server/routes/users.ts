@@ -1,28 +1,12 @@
 
 import { Router } from 'express'
 import { eq } from 'drizzle-orm'
-import { randomBytes, scrypt as scryptCallback } from 'node:crypto'
-import { promisify } from 'node:util'
 
 import { db } from '../db/index.ts'
 import { users } from '../db/schema/index.ts'
-
-const scrypt = promisify(scryptCallback)
+import { hashPassword } from '../utils/password.ts'
 
 export const usersRouter = Router()
-
-// Hash passwords using Node.js scrypt.
-async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString('hex')
-
-  const derivedKey = (await scrypt(
-      password,
-      salt,
-      64,
-  )) as Buffer
-
-  return `scrypt:${salt}:${derivedKey.toString('hex')}`
-}
 
 // GET /api/users
 // Disabled because user information must not be publicly accessible.
@@ -37,6 +21,7 @@ usersRouter.get('/', (_req, res) => {
 usersRouter.post('/', async (req, res) => {
   const body: unknown = req.body
 
+  // Ensure the request body is a valid object.
   if (
       !body ||
       typeof body !== 'object' ||
@@ -123,7 +108,7 @@ usersRouter.post('/', async (req, res) => {
       })
     }
 
-    // Hash password before storing it.
+    // Hash password using the shared password utility.
     const hashedPassword = await hashPassword(password)
 
     // Create the user.

@@ -9,8 +9,9 @@ import {
   vi,
 } from 'vitest'
 
-import { resetDb } from '../test/testDb.ts'
+import { db, resetDb } from '../test/testDb.ts'
 import { startTestServer } from '../test/testApp.ts'
+import { users } from '../db/schema/index.ts'
 
 // Use the in-memory database instead of the real database file.
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
@@ -44,51 +45,13 @@ const grace = {
 }
 
 describe('GET /api/users', () => {
-  it('returns an empty list when there are no users', async () => {
+  it('rejects public access to the user list', async () => {
     const response = await api.get('/api/users')
 
-    expect(response.status).toBe(200)
-    expect(response.json).toEqual([])
-  })
-
-  it('returns each user with their posts nested inside', async () => {
-    const adaResponse = await api.post('/api/users', ada)
-    const graceResponse = await api.post('/api/users', grace)
-
-    expect(adaResponse.status).toBe(201)
-    expect(graceResponse.status).toBe(201)
-
-    const adaId = adaResponse.json.user.id
-
-    await api.post('/api/posts', {
-      title: 'Hello',
-      authorId: adaId,
+    expect(response.status).toBe(403)
+    expect(response.json).toEqual({
+      error: 'Access to the user list is not permitted',
     })
-
-    const response = await api.get('/api/users')
-
-    expect(response.status).toBe(200)
-    expect(response.json).toHaveLength(2)
-
-    const adaResult = response.json.find(
-        (user: { email: string }) => user.email === ada.email,
-    )
-
-    const graceResult = response.json.find(
-        (user: { email: string }) => user.email === grace.email,
-    )
-
-    expect(adaResult.posts).toHaveLength(1)
-    expect(adaResult.posts[0]).toMatchObject({
-      title: 'Hello',
-      authorId: adaId,
-    })
-
-    expect(graceResult.posts).toEqual([])
-
-    // Password hashes must not be exposed by the GET endpoint.
-    expect(adaResult).not.toHaveProperty('password')
-    expect(graceResult).not.toHaveProperty('password')
   })
 })
 
@@ -131,6 +94,22 @@ describe('POST /api/users', () => {
 
     expect(response.status).toBe(201)
     expect(response.json.user.email).toBe('ada@example.com')
+  })
+
+  it('stores a scrypt password hash instead of the original password', async () => {
+    const response = await api.post('/api/users', ada)
+
+    expect(response.status).toBe(201)
+
+    const [storedUser] = await db
+        .select({
+          password: users.password,
+        })
+        .from(users)
+
+    expect(storedUser.password).toMatch(/^scrypt:[a-f0-9]+:[a-f0-9]+$/)
+    expect(storedUser.password).not.toBe(ada.password)
+    expect(response.json.user).not.toHaveProperty('password')
   })
 
   it.each([
@@ -177,9 +156,9 @@ describe('POST /api/users', () => {
     expect(response.status).toBe(400)
     expect(response.json.error).toEqual(expect.any(String))
 
-    // Invalid input must not create a user.
-    const users = await api.get('/api/users')
-    expect(users.json).toEqual([])
+    // Verify directly against the test database.
+    const storedUsers = await db.select().from(users)
+    expect(storedUsers).toHaveLength(0)
   })
 
   it('returns 409 when the email is already in use', async () => {
@@ -195,13 +174,24 @@ describe('POST /api/users', () => {
     expect(second.status).toBe(409)
     expect(second.json.error).toEqual(expect.any(String))
 
-    const users = await api.get('/api/users')
-    expect(users.json).toHaveLength(1)
+    const storedUsers = await db.select().from(users)
+    expect(storedUsers).toHaveLength(1)
   })
 })
 
 describe('DELETE /api/users/:id', () => {
-  it('deletes a user and returns 204 with no body', async () => {
+  it('rejects account deletion without authentication', async () => {
+    const response = await api.delete(
+        '/api/users/00000000-0000-0000-0000-000000000000',
+    )
+
+    expect(response.status).toBe(403)
+    expect(response.json).toEqual({
+      error: 'Account deletion is unavailable until authentication is implemented',
+    })
+  })
+
+  it('does not delete an existing user', async () => {
     const created = await api.post('/api/users', ada)
 
     expect(created.status).toBe(201)
@@ -210,43 +200,11 @@ describe('DELETE /api/users/:id', () => {
 
     const response = await api.delete(`/api/users/${userId}`)
 
-    expect(response.status).toBe(204)
-    expect(response.json).toBeUndefined()
+    expect(response.status).toBe(403)
 
-    const users = await api.get('/api/users')
-    expect(users.json).toEqual([])
-  })
+    const storedUsers = await db.select().from(users)
 
-  it('deletes the user and their posts through cascade deletion', async () => {
-    const adaResponse = await api.post('/api/users', ada)
-    const graceResponse = await api.post('/api/users', grace)
-
-    const adaId = adaResponse.json.user.id
-    const graceId = graceResponse.json.user.id
-
-    await api.post('/api/posts', {
-      title: 'Ada post',
-      authorId: adaId,
-    })
-
-    await api.post('/api/posts', {
-      title: 'Grace post',
-      authorId: graceId,
-    })
-
-    await api.delete(`/api/users/${adaId}`)
-
-    const remaining = (await api.get('/api/users')).json
-
-    expect(remaining).toHaveLength(1)
-    expect(remaining[0]).toMatchObject({
-      firstName: 'Grace',
-      lastName: 'Hopper',
-      email: 'grace@example.com',
-    })
-
-    expect(
-        remaining[0].posts.map((post: { title: string }) => post.title),
-    ).toEqual(['Grace post'])
+    expect(storedUsers).toHaveLength(1)
+    expect(storedUsers[0].id).toBe(userId)
   })
 })
