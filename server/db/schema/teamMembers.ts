@@ -12,7 +12,7 @@ export const ROLE = {
 
 export type Role = (typeof ROLE)[keyof typeof ROLE]
 
-const ROLE_VALUES = Object.values(ROLE) as [Role, ...Role[]]
+export const ROLE_VALUES = Object.values(ROLE) as [Role, ...Role[]]
 
 export const teamMembers = sqliteTable(
   'team_members',
