@@ -9,11 +9,11 @@ import {
   vi,
 } from 'vitest'
 
-import { resetDb } from '../test/testDb.ts'
-import { startTestServer } from '../test/testApp.ts'
-
 // Replace the real database with the in-memory test database.
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
+
+import { resetDb } from '../test/testDb.ts'
+import { startTestServer } from '../test/testApp.ts'
 
 let api: Awaited<ReturnType<typeof startTestServer>>
 
@@ -27,6 +27,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   resetDb()
+  api.clearCookies()
 })
 
 describe('POST /api/posts', () => {
@@ -76,6 +77,61 @@ describe('DELETE /api/posts/:id', () => {
     expect(response.status).toBe(403)
     expect(response.json).toEqual({
       error: 'Post deletion is unavailable until authentication is implemented',
+    })
+  })
+})
+
+// ========================================
+// TRUSTED ORIGIN VALIDATION
+// ========================================
+
+describe('Trusted Origin validation', () => {
+  it.each([
+    [
+      'creation',
+      () => api.post('/api/posts', {
+        title: 'Hello',
+        body: 'First post',
+      }, 'https://evil.example'),
+    ],
+    [
+      'updates',
+      () => api.patch('/api/posts/1', {
+        published: true,
+      }, 'https://evil.example'),
+    ],
+    [
+      'deletion',
+      () => api.delete('/api/posts/1', 'https://evil.example'),
+    ],
+  ])('rejects post %s requests from an untrusted origin', async (_label, makeRequest) => {
+    const response = await makeRequest()
+
+    expect(response.status).toBe(403)
+    expect(response.json).toEqual({
+      error: 'Request origin is not permitted',
+    })
+  })
+
+  it.each([
+    [
+      'creation',
+      () => api.post('/api/posts', {}, null),
+    ],
+    [
+      'updates',
+      () => api.patch('/api/posts/1', {}, null),
+    ],
+    [
+      'deletion',
+      () => api.delete('/api/posts/1', null),
+    ],
+  ])('rejects post %s requests without an Origin header', async (_label, makeRequest) => {
+    const response = await makeRequest()
+
+    expect(response.status).toBe(403)
+    expect(response.json).toEqual({
+      error: 'Request origin could not be verified',
     })
   })
 })

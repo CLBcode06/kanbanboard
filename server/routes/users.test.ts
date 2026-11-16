@@ -166,7 +166,6 @@ describe('POST /api/users', () => {
     expect(response.status).toBe(400)
     expect(response.json.error).toEqual(expect.any(String))
 
-    // Verify directly against the test database.
     const storedUsers = await db.select().from(users)
     expect(storedUsers).toHaveLength(0)
   })
@@ -431,5 +430,75 @@ describe('DELETE /api/users/:id', () => {
 
     expect(storedUsers).toHaveLength(1)
     expect(storedUsers[0].id).toBe(userId)
+  })
+})
+
+// ========================================
+// TRUSTED ORIGIN VALIDATION
+// ========================================
+
+describe('Trusted Origin validation', () => {
+  it.each([
+    [
+      'registration',
+      () => api.post('/api/users', ada, 'https://evil.example'),
+    ],
+    [
+      'login',
+      () => api.post('/api/users/login', {
+        email: ada.email,
+        password: ada.password,
+      }, 'https://evil.example'),
+    ],
+    [
+      'logout',
+      () => api.post('/api/users/logout', undefined, 'https://evil.example'),
+    ],
+    [
+      'account deletion',
+      () => api.delete(
+          '/api/users/00000000-0000-0000-0000-000000000000',
+          'https://evil.example',
+      ),
+    ],
+  ])('rejects %s requests from an untrusted origin', async (_label, makeRequest) => {
+    const response = await makeRequest()
+
+    expect(response.status).toBe(403)
+    expect(response.json).toEqual({
+      error: 'Request origin is not permitted',
+    })
+  })
+
+  it.each([
+    [
+      'registration',
+      () => api.post('/api/users', ada, null),
+    ],
+    [
+      'login',
+      () => api.post('/api/users/login', {
+        email: ada.email,
+        password: ada.password,
+      }, null),
+    ],
+    [
+      'logout',
+      () => api.post('/api/users/logout', undefined, null),
+    ],
+    [
+      'account deletion',
+      () => api.delete(
+          '/api/users/00000000-0000-0000-0000-000000000000',
+          null,
+      ),
+    ],
+  ])('rejects %s requests without an Origin header', async (_label, makeRequest) => {
+    const response = await makeRequest()
+
+    expect(response.status).toBe(403)
+    expect(response.json).toEqual({
+      error: 'Request origin could not be verified',
+    })
   })
 })
