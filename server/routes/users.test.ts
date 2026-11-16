@@ -9,12 +9,12 @@ import {
   vi,
 } from 'vitest'
 
-import { db, resetDb } from '../test/testDb.ts'
-import { startTestServer } from '../test/testApp.ts'
-import { users } from '../db/schema/index.ts'
-
 // Use the in-memory database instead of the real database file.
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
+
+import { db, resetDb } from '../test/testDb.ts'
+import { startTestServer } from '../test/testApp.ts'
+import { users, sessions } from '../db/schema/index.ts'
 
 let api: Awaited<ReturnType<typeof startTestServer>>
 
@@ -28,6 +28,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   resetDb()
+  api.clearCookies()
 })
 
 const ada = {
@@ -42,6 +43,15 @@ const grace = {
   lastName: 'Hopper',
   email: 'grace@example.com',
   password: 'Password456!',
+}
+
+// Register a test account for authentication tests.
+async function createTestAccount() {
+  const response = await api.post('/api/users', ada)
+
+  expect(response.status).toBe(201)
+
+  return response.json.user
 }
 
 describe('GET /api/users', () => {
@@ -176,6 +186,221 @@ describe('POST /api/users', () => {
 
     const storedUsers = await db.select().from(users)
     expect(storedUsers).toHaveLength(1)
+  })
+})
+
+describe('POST /api/users/login', () => {
+  it('logs in a user with valid credentials', async () => {
+    const registeredUser = await createTestAccount()
+
+    const response = await api.post('/api/users/login', {
+      email: ada.email,
+      password: ada.password,
+    })
+
+    expect(response.status).toBe(200)
+
+    expect(response.json).toMatchObject({
+      message: 'Login successful',
+      user: {
+        id: registeredUser.id,
+        firstName: ada.firstName,
+        lastName: ada.lastName,
+        email: ada.email,
+      },
+    })
+
+    expect(response.json.user).not.toHaveProperty('password')
+    expect(response.json).not.toHaveProperty('token')
+  })
+
+  it('sets an HttpOnly session cookie after successful login', async () => {
+    await createTestAccount()
+
+    const response = await api.post('/api/users/login', {
+      email: ada.email,
+      password: ada.password,
+    })
+
+    expect(response.status).toBe(200)
+    expect(response.setCookie).toEqual(expect.any(String))
+
+    expect(response.setCookie).toMatch(/session=/i)
+    expect(response.setCookie).toMatch(/HttpOnly/i)
+    expect(response.setCookie).toMatch(/SameSite=Lax/i)
+    expect(response.setCookie).toMatch(/Path=\//i)
+    expect(response.setCookie).toMatch(/Expires=/i)
+  })
+
+  it('stores only the session token hash in the database', async () => {
+    await createTestAccount()
+
+    const response = await api.post('/api/users/login', {
+      email: ada.email,
+      password: ada.password,
+    })
+
+    expect(response.status).toBe(200)
+
+    const cookieMatch = response.setCookie?.match(/session=([^;]+)/)
+
+    expect(cookieMatch).not.toBeNull()
+
+    const sessionToken = cookieMatch![1]
+
+    const storedSessions = await db
+        .select()
+        .from(sessions)
+
+    expect(storedSessions).toHaveLength(1)
+
+    expect(storedSessions[0].tokenHash).not.toBe(sessionToken)
+    expect(storedSessions[0].tokenHash).toMatch(/^[a-f0-9]{64}$/)
+
+    // The session token must not be returned in the JSON response.
+    expect(JSON.stringify(response.json)).not.toContain(sessionToken)
+  })
+
+  it('rejects an incorrect password', async () => {
+    await createTestAccount()
+
+    const response = await api.post('/api/users/login', {
+      email: ada.email,
+      password: 'WrongPassword123!',
+    })
+
+    expect(response.status).toBe(401)
+
+    expect(response.json).toEqual({
+      error: 'Invalid email or password',
+    })
+
+    const storedSessions = await db.select().from(sessions)
+    expect(storedSessions).toHaveLength(0)
+  })
+
+  it('rejects an email address that does not exist', async () => {
+    const response = await api.post('/api/users/login', {
+      email: 'unknown@example.com',
+      password: 'Password123!',
+    })
+
+    expect(response.status).toBe(401)
+
+    expect(response.json).toEqual({
+      error: 'Invalid email or password',
+    })
+  })
+
+  it('uses the same error for unknown emails and incorrect passwords', async () => {
+    await createTestAccount()
+
+    const wrongPassword = await api.post('/api/users/login', {
+      email: ada.email,
+      password: 'WrongPassword123!',
+    })
+
+    const unknownEmail = await api.post('/api/users/login', {
+      email: 'unknown@example.com',
+      password: 'Password123!',
+    })
+
+    expect(wrongPassword.status).toBe(401)
+    expect(unknownEmail.status).toBe(401)
+
+    expect(wrongPassword.json).toEqual(unknownEmail.json)
+  })
+
+  it.each([
+    ['email is missing', {
+      password: 'Password123!',
+    }],
+    ['password is missing', {
+      email: 'ada@example.com',
+    }],
+    ['email is empty', {
+      email: '',
+      password: 'Password123!',
+    }],
+    ['password is empty', {
+      email: 'ada@example.com',
+      password: '',
+    }],
+    ['body is empty', {}],
+  ])('returns 400 when %s', async (_label, body) => {
+    const response = await api.post('/api/users/login', body)
+
+    expect(response.status).toBe(400)
+    expect(response.json.error).toEqual(expect.any(String))
+
+    const storedSessions = await db.select().from(sessions)
+    expect(storedSessions).toHaveLength(0)
+  })
+
+  it('normalises login email addresses to lowercase', async () => {
+    await createTestAccount()
+
+    const response = await api.post('/api/users/login', {
+      email: 'ADA@EXAMPLE.COM',
+      password: ada.password,
+    })
+
+    expect(response.status).toBe(200)
+    expect(response.json.user.email).toBe('ada@example.com')
+  })
+})
+
+describe('POST /api/users/logout', () => {
+  it('revokes the current session', async () => {
+    await createTestAccount()
+
+    const login = await api.post('/api/users/login', {
+      email: ada.email,
+      password: ada.password,
+    })
+
+    expect(login.status).toBe(200)
+
+    const sessionsBeforeLogout = await db.select().from(sessions)
+    expect(sessionsBeforeLogout).toHaveLength(1)
+
+    const logout = await api.post('/api/users/logout')
+
+    expect(logout.status).toBe(200)
+
+    expect(logout.json).toEqual({
+      message: 'Logout successful',
+    })
+
+    const sessionsAfterLogout = await db.select().from(sessions)
+    expect(sessionsAfterLogout).toHaveLength(0)
+  })
+
+  it('clears the session cookie when logging out', async () => {
+    await createTestAccount()
+
+    await api.post('/api/users/login', {
+      email: ada.email,
+      password: ada.password,
+    })
+
+    const logout = await api.post('/api/users/logout')
+
+    expect(logout.status).toBe(200)
+    expect(logout.setCookie).toEqual(expect.any(String))
+
+    expect(logout.setCookie).toMatch(/session=/i)
+    expect(logout.setCookie).toMatch(/Expires=/i)
+  })
+
+  it('allows logout when no session cookie is present', async () => {
+    const response = await api.post('/api/users/logout')
+
+    expect(response.status).toBe(200)
+
+    expect(response.json).toEqual({
+      message: 'Logout successful',
+    })
   })
 })
 
