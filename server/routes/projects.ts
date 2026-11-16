@@ -50,7 +50,7 @@ projectsRouter.post('/', (req, res) => {
   const created = db.transaction((tx) => {
     const [newProject] = tx
       .insert(projects)
-      .values({ id: projectId, name: name.trim(), ownerId: 'default-owner-id' }) // Replace with actual owner ID logic
+      .values({ id: projectId, name: name.trim(), ownerId: 1 }) // Replace with actual owner ID logic
       .returning()
       .all()
 
