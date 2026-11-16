@@ -3,8 +3,8 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 import SignUp from './views/signUp.vue'
-import TermsOfService from './views/TermsOfServices.vue'
-import PrivacyPolicy from './views/PrivacyPolicy.vue'
+import TermsOfServices from './views/termsOfServices.vue'
+import PrivacyPolicy from './views/privacyPolicy.vue'
 
 // Determine which page to display.
 const currentPage = ref(getPageFromPath(window.location.pathname))
@@ -56,7 +56,7 @@ onUnmounted(() => {
       @navigate="navigateTo"
   />
 
-  <TermsOfService
+  <TermsOfServices
       v-else-if="currentPage === 'terms'"
       @navigate="navigateTo"
   />
