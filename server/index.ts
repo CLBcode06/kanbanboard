@@ -22,7 +22,7 @@ app.use(express.json({ limit: '10kb' }))
 // SIGNUP RATE LIMITING
 // ========================================
 
-// Allow a maximum of 5 signup requests per IP
+// Maximum of 5 signup requests per IP
 // within a 15-minute window.
 const signupLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -34,8 +34,7 @@ const signupLimiter = rateLimit({
   },
 })
 
-// Apply rate limiting only to POST requests
-// made to the signup endpoint.
+// Apply rate limiting only to signup requests.
 app.use('/api/users', (req, res, next) => {
   if (req.method === 'POST') {
     return signupLimiter(req, res, next)
@@ -45,19 +44,9 @@ app.use('/api/users', (req, res, next) => {
 })
 
 // ========================================
-// FRONTEND PATH CONFIGURATION
-// ========================================
-
-// Resolve the frontend build directory.
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-const distPath = path.resolve(__dirname, '../dist')
-
-// ========================================
 // API ROUTES
 // ========================================
 
-// Register API routes.
 app.use('/api', apiRouter)
 
 // Unknown API routes should return JSON 404 responses.
@@ -68,24 +57,30 @@ app.use('/api', (_req, res) => {
 })
 
 // ========================================
-// FRONTEND SERVING
+// PRODUCTION FRONTEND SERVING
 // ========================================
 
-// Serve the built Vue application.
-app.use(express.static(distPath))
+if (process.env.NODE_ENV === 'production') {
+  const __filename = fileURLToPath(import.meta.url)
+  const __dirname = path.dirname(__filename)
+  const distPath = path.resolve(__dirname, '../dist')
 
-// Frontend fallback: serve index.html for Vue application routes.
-app.use((req, res, next) => {
-  if (req.method !== 'GET') {
-    return next()
-  }
+  // Serve the built Vue application.
+  app.use(express.static(distPath))
 
-  res.sendFile(path.join(distPath, 'index.html'), (err) => {
-    if (err) {
-      next(err)
+  // Frontend fallback for Vue application routes.
+  app.use((req, res, next) => {
+    if (req.method !== 'GET') {
+      return next()
     }
+
+    res.sendFile(path.join(distPath, 'index.html'), (err) => {
+      if (err) {
+        next(err)
+      }
+    })
   })
-})
+}
 
 // ========================================
 // GLOBAL ERROR HANDLING
@@ -104,14 +99,13 @@ const errorHandler: ErrorRequestHandler = (
     })
   }
 
-  // Handle request bodies exceeding the 10 KB limit.
+  // Handle oversized request bodies.
   if (err?.type === 'entity.too.large') {
     return res.status(413).json({
       error: 'Request body is too large',
     })
   }
 
-  // Log unexpected server errors.
   console.error(err)
 
   return res.status(500).json({

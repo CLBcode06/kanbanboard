@@ -1,6 +1,7 @@
+
 import { Router } from 'express'
 import { eq } from 'drizzle-orm'
-import { randomBytes, scrypt as scryptCallback,} from 'node:crypto'
+import { randomBytes, scrypt as scryptCallback } from 'node:crypto'
 import { promisify } from 'node:util'
 
 import { db } from '../db/index.ts'
@@ -10,38 +11,29 @@ const scrypt = promisify(scryptCallback)
 
 export const usersRouter = Router()
 
-//Hash passwords using Node.js scrypt.
+// Hash passwords using Node.js scrypt.
 async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16).toString('hex')
 
   const derivedKey = (await scrypt(
       password,
       salt,
-      64
+      64,
   )) as Buffer
 
   return `scrypt:${salt}:${derivedKey.toString('hex')}`
 }
 
-//GET /api/users
-
-//Return users and their posts without exposing passwords.
-usersRouter.get('/', async (_req, res) => {
-  const result = await db.query.users.findMany({
-    columns: {
-      password: false,
-    },
-    with: {
-      posts: true,
-    },
+// GET /api/users
+// Disabled because user information must not be publicly accessible.
+usersRouter.get('/', (_req, res) => {
+  return res.status(403).json({
+    error: 'Access to the user list is not permitted',
   })
-
-  return res.json(result)
 })
 
-//POST /api/users
-
-//Register a new user.
+// POST /api/users
+// Public registration endpoint.
 usersRouter.post('/', async (req, res) => {
   const body: unknown = req.body
 
@@ -62,7 +54,7 @@ usersRouter.post('/', async (req, res) => {
     password,
   } = body as Record<string, unknown>
 
-  //Check required field types.
+  // Check required field types.
   if (
       typeof firstName !== 'string' ||
       typeof lastName !== 'string' ||
@@ -74,12 +66,12 @@ usersRouter.post('/', async (req, res) => {
     })
   }
 
-  //Normalise input.
+  // Normalise input.
   const cleanFirstName = firstName.trim()
   const cleanLastName = lastName.trim()
   const cleanEmail = email.trim().toLowerCase()
 
-  //Check empty fields.
+  // Check empty fields.
   if (
       !cleanFirstName ||
       !cleanLastName ||
@@ -91,7 +83,7 @@ usersRouter.post('/', async (req, res) => {
     })
   }
 
-  //Check maximum field lengths.
+  // Check maximum field lengths.
   if (
       cleanFirstName.length > 100 ||
       cleanLastName.length > 100 ||
@@ -103,7 +95,7 @@ usersRouter.post('/', async (req, res) => {
     })
   }
 
-  //Validate email.
+  // Validate email.
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
   if (!emailPattern.test(cleanEmail)) {
@@ -112,7 +104,7 @@ usersRouter.post('/', async (req, res) => {
     })
   }
 
-  //Validate password.
+  // Validate password.
   if (password.length < 8) {
     return res.status(400).json({
       error: 'Password must be at least 8 characters long',
@@ -120,7 +112,7 @@ usersRouter.post('/', async (req, res) => {
   }
 
   try {
-    //Check whether the email already exists.
+    // Check whether the email already exists.
     const existingUser = await db.query.users.findFirst({
       where: eq(users.email, cleanEmail),
     })
@@ -131,10 +123,10 @@ usersRouter.post('/', async (req, res) => {
       })
     }
 
-    //Hash password before storing it.
+    // Hash password before storing it.
     const hashedPassword = await hashPassword(password)
 
-    //Create the user.
+    // Create the user.
     const [user] = await db
         .insert(users)
         .values({
@@ -155,9 +147,8 @@ usersRouter.post('/', async (req, res) => {
       message: 'Account created successfully',
       user,
     })
-
   } catch (error) {
-    //Handle duplicate email constraint errors.
+    // Handle duplicate email constraint errors.
     if (
         error instanceof Error &&
         'code' in error &&
@@ -168,27 +159,14 @@ usersRouter.post('/', async (req, res) => {
       })
     }
 
-    //Forward unexpected errors to Express.
     throw error
   }
 })
 
-//DELETE /api/users/:id
-//Delete a user using their UUID.
-usersRouter.delete('/:id', async (req, res) => {
-  const id = req.params.id
-
-  if (!id) {
-    return res.status(400).json({
-      error: 'Invalid user ID',
-    })
-  }
-
-  await db
-      .delete(users)
-      .where(eq(users.id, id))
-
-  return res.status(204).end()
+// DELETE /api/users/:id
+// Disabled until authentication and ownership checks exist.
+usersRouter.delete('/:id', (_req, res) => {
+  return res.status(403).json({
+    error: 'Account deletion is unavailable until authentication is implemented',
+  })
 })
-
-//WILL NEED TESTING DONE

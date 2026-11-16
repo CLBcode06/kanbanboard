@@ -1,96 +1,28 @@
 
 import { Router } from 'express'
-import { eq } from 'drizzle-orm'
-import { db } from '../db/index.ts'
-import { posts, users, type NewPost } from '../db/schema/index.ts'
 
-// Mounted at /api/posts in server/index.ts
 export const postsRouter = Router()
 
-// Create a post
-postsRouter.post('/', async (req, res) => {
-  const { title, body, authorId } = req.body as NewPost
-
-  if (
-      typeof title !== 'string' ||
-      !title.trim() ||
-      typeof authorId !== 'string' ||
-      !authorId.trim()
-  ) {
-    return res.status(400).json({
-      error: 'title and authorId are required',
-    })
-  }
-
-  // Check that the author exists
-  const [author] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, authorId))
-      .limit(1)
-
-  if (!author) {
-    return res.status(404).json({
-      error: 'Author not found',
-    })
-  }
-
-  const [post] = await db
-      .insert(posts)
-      .values({
-        title: title.trim(),
-        body: typeof body === 'string' ? body : '',
-        authorId,
-      })
-      .returning()
-
-  return res.status(201).json(post)
+// POST /api/posts
+// Disabled until authentication can verify the post author.
+postsRouter.post('/', (_req, res) => {
+  return res.status(403).json({
+    error: 'Post creation is unavailable until authentication is implemented',
+  })
 })
 
-// Update published status
-postsRouter.patch('/:id', async (req, res) => {
-  const postId = Number(req.params.id)
-  const { published } = req.body as { published?: boolean }
-
-  if (!Number.isSafeInteger(postId) || postId <= 0) {
-    return res.status(400).json({ error: 'Invalid post ID' })
-  }
-
-  if (typeof published !== 'boolean') {
-    return res.status(400).json({
-      error: 'published must be a boolean',
-    })
-  }
-
-  const [post] = await db
-      .update(posts)
-      .set({ published })
-      .where(eq(posts.id, postId))
-      .returning()
-
-  if (!post) {
-    return res.status(404).json({ error: 'Post not found' })
-  }
-
-  return res.json(post)
+// PATCH /api/posts/:id
+// Disabled until authentication and post ownership checks exist.
+postsRouter.patch('/:id', (_req, res) => {
+  return res.status(403).json({
+    error: 'Post updates are unavailable until authentication is implemented',
+  })
 })
 
-// Delete a post
-postsRouter.delete('/:id', async (req, res) => {
-  const postId = Number(req.params.id)
-
-  if (!Number.isSafeInteger(postId) || postId <= 0) {
-    return res.status(400).json({ error: 'Invalid post ID' })
-  }
-
-  const [post] = await db
-      .delete(posts)
-      .where(eq(posts.id, postId))
-      .returning({ id: posts.id })
-
-  if (!post) {
-    return res.status(404).json({ error: 'Post not found' })
-  }
-
-  return res.status(204).end()
+// DELETE /api/posts/:id
+// Disabled until authentication and post ownership checks exist.
+postsRouter.delete('/:id', (_req, res) => {
+  return res.status(403).json({
+    error: 'Post deletion is unavailable until authentication is implemented',
+  })
 })
