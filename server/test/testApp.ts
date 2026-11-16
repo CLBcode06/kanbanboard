@@ -3,11 +3,13 @@
 import type { AddressInfo } from 'node:net'
 import express from 'express'
 import { apiRouter } from '../routes/index.ts'
+import { teamsRouter } from '../routes/teams.ts'
 
 export async function startTestServer() {
   const app = express()
   app.use(express.json())
   app.use('/api', apiRouter)
+  apiRouter.use('/teams', teamsRouter)
 
   const server = app.listen(0)
   await new Promise<void>((resolve) => server.once('listening', resolve))
