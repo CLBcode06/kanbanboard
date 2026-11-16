@@ -1,9 +1,8 @@
 
 <script setup lang="ts">
 import { useSignUp } from './useSignUp'
-import AuthLayout from './components/AuthLayout.vue'
+import AuthLayout from './components/authLayout.vue'
 
-// Emit navigation events to App.vue.
 const emit = defineEmits<{
   navigate: [path: string]
 }>()
@@ -19,18 +18,15 @@ const {
   message,
   successMessage,
   errors,
-
-  // Input references used to focus the first invalid field.
   firstNameInput,
   lastNameInput,
   emailInput,
   passwordInput,
   confirmPasswordInput,
-
   signUp
 } = useSignUp()
 
-// Explicitly mark template input references as used.
+// Keep input references available for Vue's template.
 void [
   firstNameInput,
   lastNameInput,
@@ -49,18 +45,11 @@ void [
       footer-link="/login"
       @navigate="emit('navigate', $event)"
   >
-
-    <!-- Signup form -->
-    <form
-        class="signup-form"
-        @submit.prevent="signUp"
-        novalidate
-    >
+    <form class="signup-form" @submit.prevent="signUp">
 
       <!-- First and last name -->
       <div class="name-fields">
 
-        <!-- First name -->
         <div class="form-group">
           <label for="firstName">First name</label>
 
@@ -69,7 +58,7 @@ void [
               ref="firstNameInput"
               v-model="firstName"
               type="text"
-              placeholder="First name"
+              placeholder="Enter your first name"
               autocomplete="given-name"
               :aria-invalid="!!errors.firstName"
               :aria-describedby="errors.firstName ? 'firstName-error' : undefined"
@@ -88,7 +77,6 @@ void [
           </div>
         </div>
 
-        <!-- Last name -->
         <div class="form-group">
           <label for="lastName">Last name</label>
 
@@ -97,7 +85,7 @@ void [
               ref="lastNameInput"
               v-model="lastName"
               type="text"
-              placeholder="Last name"
+              placeholder="Enter your last name"
               autocomplete="family-name"
               :aria-invalid="!!errors.lastName"
               :aria-describedby="errors.lastName ? 'lastName-error' : undefined"
@@ -127,7 +115,7 @@ void [
             ref="emailInput"
             v-model="email"
             type="email"
-            placeholder="Enter your email"
+            placeholder="Enter your email address"
             autocomplete="email"
             :aria-invalid="!!errors.email"
             :aria-describedby="errors.email ? 'email-error' : undefined"
@@ -156,7 +144,7 @@ void [
               ref="passwordInput"
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
-              placeholder="At least 8 characters"
+              placeholder="Create a password"
               autocomplete="new-password"
               :aria-invalid="!!errors.password"
               :aria-describedby="errors.password ? 'password-error' : undefined"
@@ -165,8 +153,8 @@ void [
           <button
               type="button"
               class="toggle-password"
-              :aria-label="showPassword ? 'Hide password' : 'Show password'"
               @click="showPassword = !showPassword"
+              :aria-label="showPassword ? 'Hide password' : 'Show password'"
           >
             {{ showPassword ? 'Hide' : 'Show' }}
           </button>
@@ -204,50 +192,56 @@ void [
           <button
               type="button"
               class="toggle-password"
-              :aria-label="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
               @click="showConfirmPassword = !showConfirmPassword"
+              :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
           >
             {{ showConfirmPassword ? 'Hide' : 'Show' }}
           </button>
         </div>
-
-        <div class="field-error-container">
-          <p
-              v-if="errors.confirmPassword"
-              id="confirmPassword-error"
-              class="field-error"
-              role="alert"
-          >
-            <span aria-hidden="true">⚠</span>
-            {{ errors.confirmPassword }}
-          </p>
-        </div>
       </div>
 
-      <!-- General error -->
-      <p
-          v-if="message"
-          class="feedback error"
-          role="alert"
-      >
-        {{ message }}
-      </p>
+      <!-- Shared message area:
+           Confirm-password error and success message
+           occupy the same reserved space. -->
+      <div class="form-feedback-container">
 
-      <!-- Success message -->
-      <p
-          v-if="successMessage"
-          class="feedback success"
-          role="status"
-      >
-        {{ successMessage }}
-      </p>
+        <!-- Confirm-password validation -->
+        <p
+            v-if="errors.confirmPassword"
+            id="confirmPassword-error"
+            class="field-error"
+            role="alert"
+        >
+          <span aria-hidden="true">⚠</span>
+          {{ errors.confirmPassword }}
+        </p>
+
+        <!-- General error -->
+        <p
+            v-else-if="message"
+            class="feedback error"
+            role="alert"
+        >
+          {{ message }}
+        </p>
+
+        <!-- Success message -->
+        <p
+            v-else-if="successMessage"
+            class="feedback success"
+            role="status"
+        >
+          {{ successMessage }}
+        </p>
+
+      </div>
 
       <!-- Submit -->
       <button
           type="submit"
           class="create-account"
       >
-        Create account
+        Create Account
       </button>
 
     </form>
@@ -255,20 +249,11 @@ void [
     <!-- Terms and privacy policy -->
     <p class="terms">
       By creating an account, you agree to our
-
-      <a
-          href="/terms"
-          @click.prevent="emit('navigate', '/terms')"
-      >
+      <a href="/terms" @click.prevent="emit('navigate', '/terms')">
         Terms of Service
       </a>
-
       and
-
-      <a
-          href="/privacy"
-          @click.prevent="emit('navigate', '/privacy')"
-      >
+      <a href="/privacy" @click.prevent="emit('navigate', '/privacy')">
         Privacy Policy
       </a>.
     </p>
