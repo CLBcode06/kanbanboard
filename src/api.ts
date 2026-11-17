@@ -14,6 +14,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  getUser: (id: string) => request<UserWithPosts>(`/api/users/${id}`),
   getUsers: () => request<UserWithPosts[]>('/api/users'),
   createUser: (data: Pick<NewUser, 'firstName' | 'lastName' | 'email' | 'password'>) =>
     request<User>('/api/users', { method: 'POST', body: JSON.stringify(data) }),
