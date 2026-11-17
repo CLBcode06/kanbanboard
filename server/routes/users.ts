@@ -42,6 +42,7 @@ usersRouter.post('/', async (req, res) => {
     if ((e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') {
       return res.status(409).json({error: 'That email is already in use'})
     }
+
     console.error(e)
     return res.status(500).json({ error: 'Something went wrong' })
   }
