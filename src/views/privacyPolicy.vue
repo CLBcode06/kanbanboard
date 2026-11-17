@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 const emit = defineEmits<{
   navigate: [path: string]
@@ -15,7 +14,7 @@ const sections = [
   { id: 'rights', title: '8. Your Privacy Rights' },
   { id: 'third-party', title: '9. Third-Party Services' },
   { id: 'changes', title: '10. Changes to This Policy' },
-  { id: 'contact', title: '11. Contact Us' }
+  { id: 'contact', title: '11. Contact Us' },
 ]
 </script>
 
@@ -23,28 +22,16 @@ const sections = [
   <div class="privacy-page">
     <!-- Navigation -->
     <header class="navbar">
-      <a
-          href="/"
-          class="logo"
-          @click.prevent="emit('navigate', '/')"
-      >
-        KanBan Board
-      </a>
+      <a href="/" class="logo" @click.prevent="emit('navigate', '/')"> KanBan Board </a>
 
       <p class="nav-login">
-        <a
-            href="/"
-            @click.prevent="emit('navigate', '/')"
-        >
-          Back to Sign Up
-        </a>
+        <a href="/" @click.prevent="emit('navigate', '/')"> Back to Sign Up </a>
       </p>
     </header>
 
     <!-- Main content -->
     <main class="privacy-container">
       <article class="privacy-card">
-
         <!-- Heading -->
         <div class="privacy-heading">
           <h1>
@@ -52,10 +39,7 @@ const sections = [
             <span class="orange-text">Policy</span>
           </h1>
 
-          <p>
-            Learn how KanBan Board collects, uses and protects your
-            personal information.
-          </p>
+          <p>Learn how KanBan Board collects, uses and protects your personal information.</p>
 
           <div class="privacy-meta">
             <span>Last updated: 13 November 2026</span>
@@ -67,9 +51,7 @@ const sections = [
         <!-- Placeholder warning -->
         <div class="privacy-notice">
           <strong>Important notice</strong>
-          <p>
-            This page is currently a template.
-          </p>
+          <p>This page is currently a template.</p>
         </div>
 
         <!-- Table of contents -->
@@ -87,28 +69,24 @@ const sections = [
 
         <!-- Privacy policy -->
         <div class="privacy-content">
-
           <section id="introduction">
             <h2>1. Introduction</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              KanBan Board respects your privacy and is committed to
-              protecting your personal information.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. KanBan Board respects your
+              privacy and is committed to protecting your personal information.
             </p>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              This Privacy Policy explains how information may be
-              collected, processed, stored and used when interacting
-              with the application.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. This Privacy Policy explains
+              how information may be collected, processed, stored and used when interacting with the
+              application.
             </p>
           </section>
 
           <section id="information">
             <h2>2. Information We Collect</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Depending on how the application is configured, information
-              may include:
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Depending on how the
+              application is configured, information may include:
             </p>
             <ul>
               <li>Account information, such as your name and email address.</li>
@@ -121,8 +99,7 @@ const sections = [
           <section id="usage">
             <h2>3. How We Use Your Information</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Information may be used to:
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Information may be used to:
             </p>
             <ul>
               <li>Create and manage user accounts.</li>
@@ -136,52 +113,47 @@ const sections = [
           <section id="storage">
             <h2>4. Data Storage and Security</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Information is stored using the application's configured
-              database and infrastructure.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Information is stored using
+              the application's configured database and infrastructure.
             </p>
             <p>
-              Appropriate technical and organisational measures should
-              be implemented to protect personal information against
-              accidental loss, unauthorised access, alteration or disclosure.
+              Appropriate technical and organisational measures should be implemented to protect
+              personal information against accidental loss, unauthorised access, alteration or
+              disclosure.
             </p>
           </section>
 
           <section id="sharing">
             <h2>5. Sharing Your Information</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Personal information should only be shared where necessary
-              to operate the application, comply with legal obligations
-              or otherwise as permitted by applicable law.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Personal information should
+              only be shared where necessary to operate the application, comply with legal
+              obligations or otherwise as permitted by applicable law.
             </p>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Details of any third-party data recipients must be added
-              before publication.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Details of any third-party
+              data recipients must be added before publication.
             </p>
           </section>
 
           <section id="cookies">
             <h2>6. Cookies and Technologies</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              The application may use cookies or similar technologies
-              to support functionality, maintain sessions and improve
-              the user experience.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. The application may use
+              cookies or similar technologies to support functionality, maintain sessions and
+              improve the user experience.
             </p>
             <p>
-              Any cookies used, their purposes and applicable consent
-              requirements should be clearly explained here.
+              Any cookies used, their purposes and applicable consent requirements should be clearly
+              explained here.
             </p>
           </section>
 
           <section id="retention">
             <h2>7. Data Retention</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Personal information should only be retained for as long
-              as necessary for the purposes for which it was collected,
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Personal information should
+              only be retained for as long as necessary for the purposes for which it was collected,
               subject to applicable legal requirements.
             </p>
           </section>
@@ -189,9 +161,8 @@ const sections = [
           <section id="rights">
             <h2>8. Your Privacy Rights</h2>
             <p>
-              Depending on your location and applicable data protection
-              legislation, you may have rights concerning your personal
-              information, including:
+              Depending on your location and applicable data protection legislation, you may have
+              rights concerning your personal information, including:
             </p>
             <ul>
               <li>The right to access your personal information.</li>
@@ -201,66 +172,48 @@ const sections = [
               <li>The right to data portability, where applicable.</li>
               <li>The right to withdraw consent where processing relies on consent.</li>
             </ul>
-            <p>
-              These rights are subject to applicable legal conditions
-              and exemptions.
-            </p>
+            <p>These rights are subject to applicable legal conditions and exemptions.</p>
           </section>
 
           <section id="third-party">
             <h2>9. Third-Party Services</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              The application may integrate with third-party services
-              that process information independently.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. The application may integrate
+              with third-party services that process information independently.
             </p>
             <p>
-              Any relevant third-party providers, their purposes and
-              links to their privacy policies should be identified here.
+              Any relevant third-party providers, their purposes and links to their privacy policies
+              should be identified here.
             </p>
           </section>
 
           <section id="changes">
             <h2>10. Changes to This Policy</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              This Privacy Policy may be updated periodically to reflect
-              changes to the application, its practices or applicable
-              legal requirements.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. This Privacy Policy may be
+              updated periodically to reflect changes to the application, its practices or
+              applicable legal requirements.
             </p>
-            <p>
-              Any significant changes should be communicated through
-              an appropriate channel.
-            </p>
+            <p>Any significant changes should be communicated through an appropriate channel.</p>
           </section>
 
           <section id="contact">
             <h2>11. Contact Us</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              If you have questions about this Privacy Policy or how
-              your personal information is handled, please contact
-              the application operator.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. If you have questions about
+              this Privacy Policy or how your personal information is handled, please contact the
+              application operator.
             </p>
-            <p>
-              <strong>Contact email:</strong> [Insert contact email]
-            </p>
+            <p><strong>Contact email:</strong> [Insert contact email]</p>
           </section>
-
         </div>
 
         <!-- Footer -->
         <footer class="privacy-footer">
-          <a
-              href="/"
-              @click.prevent="emit('navigate', '/')"
-          >
-            Back to Sign Up
-          </a>
+          <a href="/" @click.prevent="emit('navigate', '/')"> Back to Sign Up </a>
 
           <span>© {{ new Date().getFullYear() }} KanBan Board</span>
         </footer>
-
       </article>
     </main>
   </div>

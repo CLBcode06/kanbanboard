@@ -1,13 +1,4 @@
-
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Use the in-memory database instead of the real database file.
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
@@ -112,10 +103,10 @@ describe('POST /api/users', () => {
     expect(response.status).toBe(201)
 
     const [storedUser] = await db
-        .select({
-          password: users.password,
-        })
-        .from(users)
+      .select({
+        password: users.password,
+      })
+      .from(users)
 
     expect(storedUser.password).toMatch(/^scrypt:[a-f0-9]+:[a-f0-9]+$/)
     expect(storedUser.password).not.toBe(ada.password)
@@ -123,42 +114,66 @@ describe('POST /api/users', () => {
   })
 
   it.each([
-    ['firstName is missing', {
-      lastName: 'Lovelace',
-      email: 'ada@example.com',
-      password: 'Password123!',
-    }],
-    ['lastName is missing', {
-      firstName: 'Ada',
-      email: 'ada@example.com',
-      password: 'Password123!',
-    }],
-    ['email is missing', {
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-      password: 'Password123!',
-    }],
-    ['password is missing', {
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-      email: 'ada@example.com',
-    }],
-    ['firstName is empty', {
-      ...ada,
-      firstName: '',
-    }],
-    ['lastName is empty', {
-      ...ada,
-      lastName: '',
-    }],
-    ['email is empty', {
-      ...ada,
-      email: '',
-    }],
-    ['password is empty', {
-      ...ada,
-      password: '',
-    }],
+    [
+      'firstName is missing',
+      {
+        lastName: 'Lovelace',
+        email: 'ada@example.com',
+        password: 'Password123!',
+      },
+    ],
+    [
+      'lastName is missing',
+      {
+        firstName: 'Ada',
+        email: 'ada@example.com',
+        password: 'Password123!',
+      },
+    ],
+    [
+      'email is missing',
+      {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        password: 'Password123!',
+      },
+    ],
+    [
+      'password is missing',
+      {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        email: 'ada@example.com',
+      },
+    ],
+    [
+      'firstName is empty',
+      {
+        ...ada,
+        firstName: '',
+      },
+    ],
+    [
+      'lastName is empty',
+      {
+        ...ada,
+        lastName: '',
+      },
+    ],
+    [
+      'email is empty',
+      {
+        ...ada,
+        email: '',
+      },
+    ],
+    [
+      'password is empty',
+      {
+        ...ada,
+        password: '',
+      },
+    ],
     ['body is empty', {}],
   ])('returns 400 when %s', async (_label, body) => {
     const response = await api.post('/api/users', body)
@@ -247,9 +262,7 @@ describe('POST /api/users/login', () => {
 
     const sessionToken = cookieMatch![1]
 
-    const storedSessions = await db
-        .select()
-        .from(sessions)
+    const storedSessions = await db.select().from(sessions)
 
     expect(storedSessions).toHaveLength(1)
 
@@ -311,20 +324,32 @@ describe('POST /api/users/login', () => {
   })
 
   it.each([
-    ['email is missing', {
-      password: 'Password123!',
-    }],
-    ['password is missing', {
-      email: 'ada@example.com',
-    }],
-    ['email is empty', {
-      email: '',
-      password: 'Password123!',
-    }],
-    ['password is empty', {
-      email: 'ada@example.com',
-      password: '',
-    }],
+    [
+      'email is missing',
+      {
+        password: 'Password123!',
+      },
+    ],
+    [
+      'password is missing',
+      {
+        email: 'ada@example.com',
+      },
+    ],
+    [
+      'email is empty',
+      {
+        email: '',
+        password: 'Password123!',
+      },
+    ],
+    [
+      'password is empty',
+      {
+        email: 'ada@example.com',
+        password: '',
+      },
+    ],
     ['body is empty', {}],
   ])('returns 400 when %s', async (_label, body) => {
     const response = await api.post('/api/users/login', body)
@@ -405,9 +430,7 @@ describe('POST /api/users/logout', () => {
 
 describe('DELETE /api/users/:id', () => {
   it('rejects account deletion without authentication', async () => {
-    const response = await api.delete(
-        '/api/users/00000000-0000-0000-0000-000000000000',
-    )
+    const response = await api.delete('/api/users/00000000-0000-0000-0000-000000000000')
 
     expect(response.status).toBe(403)
     expect(response.json).toEqual({
@@ -439,27 +462,23 @@ describe('DELETE /api/users/:id', () => {
 
 describe('Trusted Origin validation', () => {
   it.each([
-    [
-      'registration',
-      () => api.post('/api/users', ada, 'https://evil.example'),
-    ],
+    ['registration', () => api.post('/api/users', ada, 'https://evil.example')],
     [
       'login',
-      () => api.post('/api/users/login', {
-        email: ada.email,
-        password: ada.password,
-      }, 'https://evil.example'),
+      () =>
+        api.post(
+          '/api/users/login',
+          {
+            email: ada.email,
+            password: ada.password,
+          },
+          'https://evil.example',
+        ),
     ],
-    [
-      'logout',
-      () => api.post('/api/users/logout', undefined, 'https://evil.example'),
-    ],
+    ['logout', () => api.post('/api/users/logout', undefined, 'https://evil.example')],
     [
       'account deletion',
-      () => api.delete(
-          '/api/users/00000000-0000-0000-0000-000000000000',
-          'https://evil.example',
-      ),
+      () => api.delete('/api/users/00000000-0000-0000-0000-000000000000', 'https://evil.example'),
     ],
   ])('rejects %s requests from an untrusted origin', async (_label, makeRequest) => {
     const response = await makeRequest()
@@ -471,28 +490,21 @@ describe('Trusted Origin validation', () => {
   })
 
   it.each([
-    [
-      'registration',
-      () => api.post('/api/users', ada, null),
-    ],
+    ['registration', () => api.post('/api/users', ada, null)],
     [
       'login',
-      () => api.post('/api/users/login', {
-        email: ada.email,
-        password: ada.password,
-      }, null),
-    ],
-    [
-      'logout',
-      () => api.post('/api/users/logout', undefined, null),
-    ],
-    [
-      'account deletion',
-      () => api.delete(
-          '/api/users/00000000-0000-0000-0000-000000000000',
+      () =>
+        api.post(
+          '/api/users/login',
+          {
+            email: ada.email,
+            password: ada.password,
+          },
           null,
-      ),
+        ),
     ],
+    ['logout', () => api.post('/api/users/logout', undefined, null)],
+    ['account deletion', () => api.delete('/api/users/00000000-0000-0000-0000-000000000000', null)],
   ])('rejects %s requests without an Origin header', async (_label, makeRequest) => {
     const response = await makeRequest()
 

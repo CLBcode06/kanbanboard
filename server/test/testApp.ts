@@ -1,4 +1,3 @@
-
 import type { AddressInfo } from 'node:net'
 
 import express from 'express'
@@ -6,6 +5,67 @@ import cookieParser from 'cookie-parser'
 
 import { apiRouter } from '../routes/index.ts'
 import { teamsRouter } from '../routes/teams.ts'
+
+type CookieStore = Map<string, string>
+
+function buildCookieHeader(cookies: CookieStore): string {
+  return [...cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ')
+}
+
+function buildRequestHeaders(
+  body: unknown,
+  origin: string | null,
+  cookies: CookieStore,
+): Record<string, string> {
+  const headers: Record<string, string> = {}
+
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+
+  if (origin !== null) {
+    headers.Origin = origin
+  }
+
+  if (cookies.size > 0) {
+    headers.Cookie = buildCookieHeader(cookies)
+  }
+
+  return headers
+}
+
+function updateCookies(setCookie: string, cookies: CookieStore): void {
+  const parts = setCookie.split(';')
+  const cookiePair = parts[0]
+  const separatorIndex = cookiePair.indexOf('=')
+
+  if (separatorIndex === -1) {
+    return
+  }
+
+  const name = cookiePair.slice(0, separatorIndex).trim()
+  const value = cookiePair.slice(separatorIndex + 1).trim()
+  const attributes = parts.slice(1).join(';').toLowerCase()
+
+  const maxAgeZero = /(?:^|;)\s*max-age=0(?:;|$)/.test(attributes)
+  const expiresMatch = attributes.match(/(?:^|;)\s*expires=([^;]+)/)
+  const expired = expiresMatch ? Date.parse(expiresMatch[1]) <= Date.now() : false
+
+  if (!value || maxAgeZero || expired) {
+    cookies.delete(name)
+    return
+  }
+
+  cookies.set(name, value)
+}
+
+function parseResponseBody(text: string): any {
+  try {
+    return text ? JSON.parse(text) : undefined
+  } catch {
+    return undefined
+  }
+}
 
 export async function startTestServer() {
   // Ensure the test environment has a trusted frontend origin.
@@ -27,7 +87,7 @@ export async function startTestServer() {
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 
   // Store cookies between requests, just like a browser.
-  const cookies = new Map<string, string>()
+  const cookies: CookieStore = new Map()
 
   /**
    * Send a request to the test server.
@@ -37,27 +97,12 @@ export async function startTestServer() {
    * to simulate a different request origin.
    */
   async function call(
-      method: string,
-      url: string,
-      body?: unknown,
-      origin: string | null = process.env.APP_ORIGIN ?? 'http://localhost:5173',
+    method: string,
+    url: string,
+    body?: unknown,
+    origin: string | null = process.env.APP_ORIGIN ?? 'http://localhost:5173',
   ) {
-    const headers: Record<string, string> = {}
-
-    if (body !== undefined) {
-      headers['Content-Type'] = 'application/json'
-    }
-
-    if (origin !== null) {
-      headers.Origin = origin
-    }
-
-    // Attach previously received cookies.
-    if (cookies.size > 0) {
-      headers.Cookie = [...cookies.entries()]
-          .map(([name, value]) => `${name}=${value}`)
-          .join('; ')
-    }
+    const headers = buildRequestHeaders(body, origin, cookies)
 
     const res = await fetch(baseUrl + url, {
       method,
@@ -69,41 +114,11 @@ export async function startTestServer() {
     const setCookie = res.headers.get('set-cookie')
 
     if (setCookie) {
-      const parts = setCookie.split(';')
-      const cookiePair = parts[0]
-      const separatorIndex = cookiePair.indexOf('=')
-
-      if (separatorIndex !== -1) {
-        const name = cookiePair.slice(0, separatorIndex).trim()
-        const value = cookiePair.slice(separatorIndex + 1).trim()
-
-        const attributes = parts.slice(1).join(';').toLowerCase()
-
-        const maxAgeZero = /(?:^|;)\s*max-age=0(?:;|$)/.test(attributes)
-
-        const expiresMatch = attributes.match(/(?:^|;)\s*expires=([^;]+)/)
-        const expired = expiresMatch
-            ? Date.parse(expiresMatch[1]) <= Date.now()
-            : false
-
-        // Remove cookies that the server has cleared.
-        if (!value || maxAgeZero || expired) {
-          cookies.delete(name)
-        } else {
-          cookies.set(name, value)
-        }
-      }
+      updateCookies(setCookie, cookies)
     }
 
     const text = await res.text()
-
-    let json: any
-
-    try {
-      json = text ? JSON.parse(text) : undefined
-    } catch {
-      json = undefined
-    }
+    const json = parseResponseBody(text)
 
     return {
       status: res.status,
@@ -113,23 +128,20 @@ export async function startTestServer() {
   }
 
   return {
-    get: (url: string, origin?: string | null) =>
-        call('GET', url, undefined, origin),
+    get: (url: string, origin?: string | null) => call('GET', url, undefined, origin),
 
-    post: (url: string, body?: unknown, origin?: string | null) =>
-        call('POST', url, body, origin),
+    post: (url: string, body?: unknown, origin?: string | null) => call('POST', url, body, origin),
 
     patch: (url: string, body?: unknown, origin?: string | null) =>
-        call('PATCH', url, body, origin),
+      call('PATCH', url, body, origin),
 
-    delete: (url: string, origin?: string | null) =>
-        call('DELETE', url, undefined, origin),
+    delete: (url: string, origin?: string | null) => call('DELETE', url, undefined, origin),
 
     clearCookies: () => cookies.clear(),
 
     close: () =>
-        new Promise<void>((resolve) => {
-          server.close(() => resolve())
-        }),
+      new Promise<void>((resolve) => {
+        server.close(() => resolve())
+      }),
   }
 }

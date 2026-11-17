@@ -1,4 +1,3 @@
-
 import express, { type ErrorRequestHandler } from 'express'
 import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
@@ -117,12 +116,7 @@ if (process.env.NODE_ENV === 'production') {
 // GLOBAL ERROR HANDLING
 // ========================================
 
-const errorHandler: ErrorRequestHandler = (
-    err,
-    _req,
-    res,
-    _next,
-) => {
+const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   // Handle malformed JSON request bodies.
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({

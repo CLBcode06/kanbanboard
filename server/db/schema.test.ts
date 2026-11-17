@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+﻿import { beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { db, resetDb } from '../test/testDb.ts'
 import { posts, users } from './schema/index.ts'
@@ -10,7 +10,16 @@ import { posts, users } from './schema/index.ts'
 beforeEach(() => resetDb())
 
 async function addUser(email = 'ada@example.com') {
-  const [user] = await db.insert(users).values({ firstName: 'Ada', email }).returning()
+  const [user] = await db
+    .insert(users)
+    .values({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email,
+      password: 'test-password-hash',
+    })
+    .returning()
+
   return user
 }
 
@@ -18,7 +27,7 @@ describe('users table', () => {
   it('fills in id and createdAt automatically', async () => {
     const user = await addUser()
 
-    expect(user.id).toBe(1)
+    expect(user.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
     expect(user.createdAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
   })
 
@@ -28,7 +37,7 @@ describe('users table', () => {
   })
 
   it('rejects a missing name', async () => {
-    // @ts-expect-error name is required by the type, but we want to check the database too
+    // @ts-expect-error Required fields are intentionally omitted to test database constraints.
     await expect(db.insert(users).values({ email: 'x@example.com' })).rejects.toThrow()
   })
 })
@@ -53,7 +62,12 @@ describe('posts table', () => {
   })
 
   it('rejects a post whose author does not exist (foreign key)', async () => {
-    await expect(db.insert(posts).values({ title: 'Orphan', authorId: 123 })).rejects.toThrow()
+    await expect(
+      db.insert(posts).values({
+        title: 'Orphan',
+        authorId: '00000000-0000-4000-8000-000000000000',
+      }),
+    ).rejects.toThrow()
   })
 
   it('is deleted along with its author (ON DELETE CASCADE)', async () => {

@@ -1,13 +1,4 @@
-
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Replace the real database with the in-memory test database.
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
@@ -139,9 +130,7 @@ describe('POST /api/posts', () => {
     expect(response.status).toBe(201)
 
     expect(response.json.post.authorId).toBe(user.id)
-    expect(response.json.post.authorId).not.toBe(
-        '00000000-0000-0000-0000-000000000000',
-    )
+    expect(response.json.post.authorId).not.toBe('00000000-0000-0000-0000-000000000000')
   })
 
   it('uses an empty body when no post body is provided', async () => {
@@ -235,13 +224,13 @@ describe('PATCH /api/posts/:id', () => {
     await loginUser(grace)
 
     const [post] = await db
-        .insert(posts)
-        .values({
-          title: 'Owner post',
-          body: 'Original body',
-          authorId: owner.id,
-        })
-        .returning()
+      .insert(posts)
+      .values({
+        title: 'Owner post',
+        body: 'Original body',
+        authorId: owner.id,
+      })
+      .returning()
 
     const response = await api.patch(`/api/posts/${post.id}`, {
       title: 'Attempted takeover',
@@ -253,9 +242,7 @@ describe('PATCH /api/posts/:id', () => {
     })
 
     // Confirm that the original post was not modified.
-    const [storedPost] = await db
-        .select()
-        .from(posts)
+    const [storedPost] = await db.select().from(posts)
 
     expect(storedPost.title).toBe('Owner post')
     expect(storedPost.body).toBe('Original body')
@@ -344,9 +331,7 @@ describe('DELETE /api/posts/:id', () => {
       message: 'Post deleted successfully',
     })
 
-    const remainingPosts = await db
-        .select()
-        .from(posts)
+    const remainingPosts = await db.select().from(posts)
 
     expect(remainingPosts).toHaveLength(0)
   })
@@ -359,13 +344,13 @@ describe('DELETE /api/posts/:id', () => {
     await loginUser(grace)
 
     const [post] = await db
-        .insert(posts)
-        .values({
-          title: 'Owner post',
-          body: 'This post must not be deleted',
-          authorId: owner.id,
-        })
-        .returning()
+      .insert(posts)
+      .values({
+        title: 'Owner post',
+        body: 'This post must not be deleted',
+        authorId: owner.id,
+      })
+      .returning()
 
     const response = await api.delete(`/api/posts/${post.id}`)
 
@@ -375,9 +360,7 @@ describe('DELETE /api/posts/:id', () => {
     })
 
     // Confirm that the post still exists.
-    const remainingPosts = await db
-        .select()
-        .from(posts)
+    const remainingPosts = await db.select().from(posts)
 
     expect(remainingPosts).toHaveLength(1)
     expect(remainingPosts[0].id).toBe(post.id)
@@ -403,58 +386,29 @@ describe('Trusted Origin validation', () => {
   it.each([
     [
       'creation',
-      () => api.post(
-          '/api/posts',
-          { title: 'Hello', body: 'First post' },
-          'https://evil.example',
-      ),
+      () => api.post('/api/posts', { title: 'Hello', body: 'First post' }, 'https://evil.example'),
     ],
-    [
-      'updates',
-      () => api.patch(
-          '/api/posts/1',
-          { published: true },
-          'https://evil.example',
-      ),
-    ],
-    [
-      'deletion',
-      () => api.delete('/api/posts/1', 'https://evil.example'),
-    ],
-  ])(
-      'rejects post %s requests from an untrusted origin',
-      async (_label, makeRequest) => {
-        const response = await makeRequest()
+    ['updates', () => api.patch('/api/posts/1', { published: true }, 'https://evil.example')],
+    ['deletion', () => api.delete('/api/posts/1', 'https://evil.example')],
+  ])('rejects post %s requests from an untrusted origin', async (_label, makeRequest) => {
+    const response = await makeRequest()
 
-        expect(response.status).toBe(403)
-        expect(response.json).toEqual({
-          error: 'Request origin is not permitted',
-        })
-      },
-  )
+    expect(response.status).toBe(403)
+    expect(response.json).toEqual({
+      error: 'Request origin is not permitted',
+    })
+  })
 
   it.each([
-    [
-      'creation',
-      () => api.post('/api/posts', {}, null),
-    ],
-    [
-      'updates',
-      () => api.patch('/api/posts/1', {}, null),
-    ],
-    [
-      'deletion',
-      () => api.delete('/api/posts/1', null),
-    ],
-  ])(
-      'rejects post %s requests without an Origin header',
-      async (_label, makeRequest) => {
-        const response = await makeRequest()
+    ['creation', () => api.post('/api/posts', {}, null)],
+    ['updates', () => api.patch('/api/posts/1', {}, null)],
+    ['deletion', () => api.delete('/api/posts/1', null)],
+  ])('rejects post %s requests without an Origin header', async (_label, makeRequest) => {
+    const response = await makeRequest()
 
-        expect(response.status).toBe(403)
-        expect(response.json).toEqual({
-          error: 'Request origin could not be verified',
-        })
-      },
-  )
+    expect(response.status).toBe(403)
+    expect(response.json).toEqual({
+      error: 'Request origin could not be verified',
+    })
+  })
 })

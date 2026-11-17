@@ -1,4 +1,3 @@
-
 // Test-only replacement for server/db/index.ts.
 // Same shape (export const db), but backed by an in-memory SQLite database
 // so tests never touch data/app.db. Use it with:
@@ -20,10 +19,7 @@ export const db = drizzle(sqlite, { schema })
 // Build the tables from the real migrations.
 // This helps tests detect differences between migrations and schema.
 migrate(db, {
-  migrationsFolder: path.resolve(
-      import.meta.dirname,
-      '../../drizzle',
-  ),
+  migrationsFolder: path.resolve(import.meta.dirname, '../../drizzle'),
 })
 
 /**

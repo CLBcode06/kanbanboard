@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import App from '../App.vue'
@@ -86,9 +85,7 @@ describe('sign-up page', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.text()).toContain(
-        'Your password must be at least 8 characters long.',
-    )
+    expect(wrapper.text()).toContain('Your password must be at least 8 characters long.')
     expect(mocked.createUser).not.toHaveBeenCalled()
   })
 
@@ -109,9 +106,7 @@ describe('sign-up page', () => {
   })
 
   it('sends the correct user details to the API', async () => {
-    mocked.createUser.mockResolvedValue({} as Awaited<
-        ReturnType<typeof api.createUser>
-    >)
+    mocked.createUser.mockResolvedValue({} as Awaited<ReturnType<typeof api.createUser>>)
 
     const wrapper = await mountApp()
 
@@ -133,9 +128,7 @@ describe('sign-up page', () => {
   })
 
   it('clears the form and displays success after registration', async () => {
-    mocked.createUser.mockResolvedValue({} as Awaited<
-        ReturnType<typeof api.createUser>
-    >)
+    mocked.createUser.mockResolvedValue({} as Awaited<ReturnType<typeof api.createUser>>)
 
     const wrapper = await mountApp()
 
@@ -148,23 +141,17 @@ describe('sign-up page', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.text()).toContain(
-        'Your account has been created successfully!',
-    )
+    expect(wrapper.text()).toContain('Your account has been created successfully!')
 
     expect((wrapper.find('#firstName').element as HTMLInputElement).value).toBe('')
     expect((wrapper.find('#lastName').element as HTMLInputElement).value).toBe('')
     expect((wrapper.find('#email').element as HTMLInputElement).value).toBe('')
     expect((wrapper.find('#password').element as HTMLInputElement).value).toBe('')
-    expect(
-        (wrapper.find('#confirmPassword').element as HTMLInputElement).value,
-    ).toBe('')
+    expect((wrapper.find('#confirmPassword').element as HTMLInputElement).value).toBe('')
   })
 
   it('displays the API error and preserves entered details', async () => {
-    mocked.createUser.mockRejectedValue(
-        new Error('That email is already in use'),
-    )
+    mocked.createUser.mockRejectedValue(new Error('That email is already in use'))
 
     const wrapper = await mountApp()
 
@@ -179,9 +166,7 @@ describe('sign-up page', () => {
 
     expect(wrapper.text()).toContain('That email is already in use')
 
-    expect(
-        (wrapper.find('#email').element as HTMLInputElement).value,
-    ).toBe('ada@example.com')
+    expect((wrapper.find('#email').element as HTMLInputElement).value).toBe('ada@example.com')
   })
 
   it('toggles password visibility', async () => {
@@ -201,9 +186,7 @@ describe('sign-up page', () => {
     const password = wrapper.find('#confirmPassword')
     expect(password.attributes('type')).toBe('password')
 
-    await wrapper
-        .find('button[aria-label="Show confirm password"]')
-        .trigger('click')
+    await wrapper.find('button[aria-label="Show confirm password"]').trigger('click')
 
     expect(password.attributes('type')).toBe('text')
   })

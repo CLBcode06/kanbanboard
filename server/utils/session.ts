@@ -1,13 +1,6 @@
+import { createHash, randomBytes } from 'node:crypto'
 
-import {
-    createHash,
-    randomBytes,
-} from 'node:crypto'
-
-import {
-    eq,
-    lt,
-} from 'drizzle-orm'
+import { eq, lt } from 'drizzle-orm'
 
 import type { db } from '../db/index.ts'
 import { sessions } from '../db/schema/index.ts'
@@ -24,7 +17,7 @@ type SessionDatabase = typeof db
  * Generate a cryptographically secure session token.
  */
 export function generateSessionToken(): string {
-    return randomBytes(32).toString('base64url')
+  return randomBytes(32).toString('base64url')
 }
 
 /**
@@ -32,16 +25,14 @@ export function generateSessionToken(): string {
  * Only the hash should ever be stored in the database.
  */
 export function hashSessionToken(token: string): string {
-    return createHash('sha256')
-        .update(token)
-        .digest('hex')
+  return createHash('sha256').update(token).digest('hex')
 }
 
 /**
  * Check whether a token has the expected format.
  */
 export function isValidSessionToken(token: string): boolean {
-    return SESSION_TOKEN_PATTERN.test(token)
+  return SESSION_TOKEN_PATTERN.test(token)
 }
 
 /**
@@ -49,105 +40,78 @@ export function isValidSessionToken(token: string): boolean {
  * Returns the original token once so it can be sent
  * to the browser as an HttpOnly cookie.
  */
-export function createSession(
-    database: SessionDatabase,
-    userId: string,
-) {
-    const token = generateSessionToken()
-    const tokenHash = hashSessionToken(token)
-    const expiresAt = Date.now() + SESSION_DURATION_MS
+export function createSession(database: SessionDatabase, userId: string) {
+  const token = generateSessionToken()
+  const tokenHash = hashSessionToken(token)
+  const expiresAt = Date.now() + SESSION_DURATION_MS
 
-    database.insert(sessions).values({
-        tokenHash,
-        userId,
-        expiresAt,
-    }).run()
+  database
+    .insert(sessions)
+    .values({
+      tokenHash,
+      userId,
+      expiresAt,
+    })
+    .run()
 
-    return {
-        token,
-        expiresAt,
-    }
+  return {
+    token,
+    expiresAt,
+  }
 }
 
 /**
  * Retrieve a valid session using its original token.
  * Expired sessions are deleted automatically.
  */
-export function getSession(
-    database: SessionDatabase,
-    token: string,
-) {
-    if (!isValidSessionToken(token)) {
-        return null
-    }
+export function getSession(database: SessionDatabase, token: string) {
+  if (!isValidSessionToken(token)) {
+    return null
+  }
 
-    const tokenHash = hashSessionToken(token)
+  const tokenHash = hashSessionToken(token)
 
-    const session = database
-        .select()
-        .from(sessions)
-        .where(eq(sessions.tokenHash, tokenHash))
-        .get()
+  const session = database.select().from(sessions).where(eq(sessions.tokenHash, tokenHash)).get()
 
-    if (!session) {
-        return null
-    }
+  if (!session) {
+    return null
+  }
 
-    if (session.expiresAt <= Date.now()) {
-        database
-            .delete(sessions)
-            .where(eq(sessions.tokenHash, tokenHash))
-            .run()
+  if (session.expiresAt <= Date.now()) {
+    database.delete(sessions).where(eq(sessions.tokenHash, tokenHash)).run()
 
-        return null
-    }
+    return null
+  }
 
-    return {
-        userId: session.userId,
-        expiresAt: session.expiresAt,
-    }
+  return {
+    userId: session.userId,
+    expiresAt: session.expiresAt,
+  }
 }
 
 /**
  * Revoke an individual session.
  */
-export function revokeSession(
-    database: SessionDatabase,
-    token: string,
-): void {
-    if (!isValidSessionToken(token)) {
-        return
-    }
+export function revokeSession(database: SessionDatabase, token: string): void {
+  if (!isValidSessionToken(token)) {
+    return
+  }
 
-    const tokenHash = hashSessionToken(token)
+  const tokenHash = hashSessionToken(token)
 
-    database
-        .delete(sessions)
-        .where(eq(sessions.tokenHash, tokenHash))
-        .run()
+  database.delete(sessions).where(eq(sessions.tokenHash, tokenHash)).run()
 }
 
 /**
  * Revoke every session belonging to a user.
  */
-export function revokeAllUserSessions(
-    database: SessionDatabase,
-    userId: string,
-): void {
-    database
-        .delete(sessions)
-        .where(eq(sessions.userId, userId))
-        .run()
+export function revokeAllUserSessions(database: SessionDatabase, userId: string): void {
+  database.delete(sessions).where(eq(sessions.userId, userId)).run()
 }
 
 /**
  * Remove all expired sessions from the database.
  */
-export function deleteExpiredSessions(
-    database: SessionDatabase,
-): void {
-    database
-        .delete(sessions)
-        .where(lt(sessions.expiresAt, Date.now()))
-        .run()
+export function deleteExpiredSessions(database: SessionDatabase): void {
+  database.delete(sessions).where(lt(sessions.expiresAt, Date.now())).run()
 }

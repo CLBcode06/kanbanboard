@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 defineProps<{
   title: string
@@ -15,32 +14,19 @@ const emit = defineEmits<{
 
 <template>
   <div class="signup-page">
-
     <!-- Shared navigation -->
     <header class="navbar">
-      <a
-          href="/"
-          class="logo"
-          @click.prevent="emit('navigate', '/')"
-      >
-        KanBan Board
-      </a>
+      <a href="/" class="logo" @click.prevent="emit('navigate', '/')"> KanBan Board </a>
 
       <p class="nav-login">
         Already a member?
-        <a
-            href="/login"
-            @click.prevent="emit('navigate', '/login')"
-        >
-          Log in
-        </a>
+        <a href="/login" @click.prevent="emit('navigate', '/login')"> Log in </a>
       </p>
     </header>
 
     <!-- Shared authentication container -->
     <main class="signup-container">
       <section class="signup-card">
-
         <!-- Shared page heading -->
         <div class="card-heading">
           <h1>
@@ -59,17 +45,12 @@ const emit = defineEmits<{
           <p>
             {{ footerText }}
 
-            <a
-                :href="footerLink"
-                @click.prevent="emit('navigate', footerLink)"
-            >
+            <a :href="footerLink" @click.prevent="emit('navigate', footerLink)">
               {{ footerLinkText }}
             </a>
           </p>
         </div>
-
       </section>
     </main>
-
   </div>
 </template>

@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 const sections = [
   { id: 'introduction', title: '1. Introduction' },
@@ -11,13 +10,12 @@ const sections = [
   { id: 'availability', title: '8. Service Availability' },
   { id: 'termination', title: '9. Account Termination' },
   { id: 'changes', title: '10. Changes to These Terms' },
-  { id: 'contact', title: '11. Contact Information' }
+  { id: 'contact', title: '11. Contact Information' },
 ]
 </script>
 
 <template>
   <div class="terms-page">
-
     <!-- Navigation -->
     <header class="navbar">
       <a href="/" class="logo">KanBan Board</a>
@@ -30,21 +28,14 @@ const sections = [
 
     <!-- Main content -->
     <main class="terms-container">
-
       <section class="terms-card">
-
         <!-- Page heading -->
         <div class="terms-heading">
           <span class="terms-label">LEGAL INFORMATION</span>
 
-          <h1>
-            Terms of <span>Service</span>
-          </h1>
+          <h1>Terms of <span>Service</span></h1>
 
-          <p>
-            Please read these terms and conditions carefully before using
-            KanBan Board.
-          </p>
+          <p>Please read these terms and conditions carefully before using KanBan Board.</p>
 
           <div class="terms-meta">
             <span>Last updated: [Insert date]</span>
@@ -56,9 +47,7 @@ const sections = [
         <!-- Placeholder notice -->
         <div class="terms-notice">
           <strong>Placeholder document</strong>
-          <p>
-            This page currently contains Lorem Ipsum placeholder text.
-          </p>
+          <p>This page currently contains Lorem Ipsum placeholder text.</p>
         </div>
 
         <!-- Table of contents -->
@@ -76,47 +65,39 @@ const sections = [
 
         <!-- Terms content -->
         <article class="terms-content">
-
           <section id="introduction">
             <h2>1. Introduction</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Vestibulum ante ipsum primis in faucibus orci luctus et
-              ultrices posuere cubilia curae. Integer vitae justo nec
-              lectus consequat tincidunt. Sed euismod, mauris at
-              facilisis malesuada, neque libero consequat sapien,
-              vel tincidunt lectus ligula vitae nunc.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum ante ipsum primis
+              in faucibus orci luctus et ultrices posuere cubilia curae. Integer vitae justo nec
+              lectus consequat tincidunt. Sed euismod, mauris at facilisis malesuada, neque libero
+              consequat sapien, vel tincidunt lectus ligula vitae nunc.
             </p>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Praesent vulputate, sapien vel tincidunt consequat,
-              lorem erat posuere lectus, at tristique neque nulla
-              sed augue.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent vulputate, sapien
+              vel tincidunt consequat, lorem erat posuere lectus, at tristique neque nulla sed
+              augue.
             </p>
           </section>
 
           <section id="acceptance">
             <h2>2. Acceptance of Terms</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Curabitur euismod, neque sed tincidunt tincidunt, justo
-              ipsum consequat neque, vel facilisis nisl augue vel
-              mauris.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur euismod, neque sed
+              tincidunt tincidunt, justo ipsum consequat neque, vel facilisis nisl augue vel mauris.
             </p>
             <p>
-              Donec vitae neque at erat interdum tincidunt. Nulla
-              facilisi. Morbi ac augue eget ligula vestibulum
-              pellentesque. Suspendisse potenti.
+              Donec vitae neque at erat interdum tincidunt. Nulla facilisi. Morbi ac augue eget
+              ligula vestibulum pellentesque. Suspendisse potenti.
             </p>
           </section>
 
           <section id="accounts">
             <h2>3. User Accounts</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Aenean consequat, felis non tincidunt elementum, lorem
-              nulla tincidunt justo, vitae tincidunt ipsum magna
-              vitae neque.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean consequat, felis non
+              tincidunt elementum, lorem nulla tincidunt justo, vitae tincidunt ipsum magna vitae
+              neque.
             </p>
             <ul>
               <li>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</li>
@@ -129,105 +110,89 @@ const sections = [
           <section id="responsibilities">
             <h2>4. User Responsibilities</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Sed consequat sem sed lacus interdum, eget malesuada
-              lorem consequat. Donec commodo, magna vitae malesuada
-              interdum, neque neque consequat lectus, vitae
-              sollicitudin libero felis vel sapien.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed consequat sem sed lacus
+              interdum, eget malesuada lorem consequat. Donec commodo, magna vitae malesuada
+              interdum, neque neque consequat lectus, vitae sollicitudin libero felis vel sapien.
             </p>
             <p>
-              Nunc malesuada, velit non volutpat malesuada, sapien
-              libero interdum erat, quis tincidunt lacus lectus
-              vitae augue.
+              Nunc malesuada, velit non volutpat malesuada, sapien libero interdum erat, quis
+              tincidunt lacus lectus vitae augue.
             </p>
           </section>
 
           <section id="services">
             <h2>5. Use of Services</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Integer vitae justo nec lectus consequat tincidunt.
-              Suspendisse potenti. Duis consequat, sapien vitae
-              malesuada tristique, massa risus tincidunt ligula,
-              sed consequat neque lorem quis arcu.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo nec
+              lectus consequat tincidunt. Suspendisse potenti. Duis consequat, sapien vitae
+              malesuada tristique, massa risus tincidunt ligula, sed consequat neque lorem quis
+              arcu.
             </p>
             <p>
-              Aliquam erat volutpat. Proin tincidunt lorem vitae
-              mauris consequat, sed vestibulum lacus suscipit.
-              Mauris commodo augue vitae lorem tincidunt.
+              Aliquam erat volutpat. Proin tincidunt lorem vitae mauris consequat, sed vestibulum
+              lacus suscipit. Mauris commodo augue vitae lorem tincidunt.
             </p>
           </section>
 
           <section id="privacy">
             <h2>6. Privacy and Data</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Sed euismod, mauris at facilisis malesuada, neque
-              libero consequat sapien, vel tincidunt lectus ligula
-              vitae nunc.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed euismod, mauris at
+              facilisis malesuada, neque libero consequat sapien, vel tincidunt lectus ligula vitae
+              nunc.
             </p>
             <p>
-              Vestibulum ante ipsum primis in faucibus orci luctus
-              et ultrices posuere cubilia curae. Donec vitae neque
-              at erat interdum tincidunt.
+              Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia
+              curae. Donec vitae neque at erat interdum tincidunt.
             </p>
           </section>
 
           <section id="intellectual-property">
             <h2>7. Intellectual Property</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Praesent vulputate sapien vel tincidunt consequat.
-              Curabitur euismod, neque sed tincidunt tincidunt,
-              justo ipsum consequat neque.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent vulputate sapien vel
+              tincidunt consequat. Curabitur euismod, neque sed tincidunt tincidunt, justo ipsum
+              consequat neque.
             </p>
           </section>
 
           <section id="availability">
             <h2>8. Service Availability</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Aenean consequat felis non tincidunt elementum.
-              Integer vitae justo nec lectus consequat tincidunt.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean consequat felis non
+              tincidunt elementum. Integer vitae justo nec lectus consequat tincidunt.
             </p>
           </section>
 
           <section id="termination">
             <h2>9. Account Termination</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Donec commodo, magna vitae malesuada interdum, neque
-              neque consequat lectus. Nulla facilisi.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec commodo, magna vitae
+              malesuada interdum, neque neque consequat lectus. Nulla facilisi.
             </p>
             <p>
-              Morbi ac augue eget ligula vestibulum pellentesque.
-              Suspendisse potenti. Sed euismod mauris at facilisis
-              malesuada.
+              Morbi ac augue eget ligula vestibulum pellentesque. Suspendisse potenti. Sed euismod
+              mauris at facilisis malesuada.
             </p>
           </section>
 
           <section id="changes">
             <h2>10. Changes to These Terms</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Vestibulum ante ipsum primis in faucibus orci luctus
-              et ultrices posuere cubilia curae. Praesent vulputate
-              sapien vel tincidunt consequat.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum ante ipsum primis
+              in faucibus orci luctus et ultrices posuere cubilia curae. Praesent vulputate sapien
+              vel tincidunt consequat.
             </p>
           </section>
 
           <section id="contact">
             <h2>11. Contact Information</h2>
             <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Integer vitae justo nec lectus consequat tincidunt.
-              Donec vitae neque at erat interdum tincidunt.
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo nec
+              lectus consequat tincidunt. Donec vitae neque at erat interdum tincidunt.
             </p>
-            <p>
-              <strong>Email:</strong> [Insert contact email]
-            </p>
+            <p><strong>Email:</strong> [Insert contact email]</p>
           </section>
-
         </article>
 
         <!-- Footer navigation -->
@@ -237,12 +202,8 @@ const sections = [
             Back to home
           </a>
 
-          <p>
-            © {{ new Date().getFullYear() }} KanBan Board.
-            All rights reserved.
-          </p>
+          <p>© {{ new Date().getFullYear() }} KanBan Board. All rights reserved.</p>
         </footer>
-
       </section>
     </main>
   </div>

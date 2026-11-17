@@ -1,30 +1,143 @@
-
 import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 
 import { db } from '../db/index.ts'
 import { users } from '../db/schema/index.ts'
 
-import {
-  hashPassword,
-  verifyPassword,
-} from '../utils/password.ts'
+import { hashPassword, verifyPassword } from '../utils/password.ts'
 
-import {
-  createSession,
-  revokeSession,
-} from '../utils/session.ts'
+import { createSession, revokeSession } from '../utils/session.ts'
 
 import { SESSION_COOKIE_NAME } from '../middleware/requireAuth.ts'
 import { requireTrustedOrigin } from '../middleware/requireTrustedOrigin.ts'
 
+type RegistrationData = {
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
+
+type ValidationResult<T> = { success: true; data: T } | { success: false; error: string }
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export const usersRouter = Router()
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function validateRegistrationFields(
+  body: Record<string, unknown>,
+): ValidationResult<RegistrationData> {
+  const { firstName, lastName, email, password } = body
+
+  if (
+    typeof firstName !== 'string' ||
+    typeof lastName !== 'string' ||
+    typeof email !== 'string' ||
+    typeof password !== 'string'
+  ) {
+    return {
+      success: false,
+      error: 'First name, last name, email and password are required',
+    }
+  }
+
+  return {
+    success: true,
+    data: {
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: email.trim().toLowerCase(),
+      password,
+    },
+  }
+}
+
+function validateRegistrationValues(data: RegistrationData): ValidationResult<RegistrationData> {
+  const { firstName, lastName, email, password } = data
+
+  if (!firstName || !lastName || !email || !password) {
+    return { success: false, error: 'All registration fields are required' }
+  }
+
+  if (
+    firstName.length > 100 ||
+    lastName.length > 100 ||
+    email.length > 254 ||
+    password.length > 1024
+  ) {
+    return {
+      success: false,
+      error: 'One or more fields exceed the permitted length',
+    }
+  }
+
+  if (!emailPattern.test(email)) {
+    return { success: false, error: 'Please enter a valid email address' }
+  }
+
+  if (password.length < 8) {
+    return {
+      success: false,
+      error: 'Password must be at least 8 characters long',
+    }
+  }
+
+  return { success: true, data }
+}
+
+function validateRegistration(body: unknown): ValidationResult<RegistrationData> {
+  if (!isRecord(body)) {
+    return { success: false, error: 'Invalid request body' }
+  }
+
+  const fields = validateRegistrationFields(body)
+
+  if (!fields.success) {
+    return fields
+  }
+
+  return validateRegistrationValues(fields.data)
+}
+
+function validateLogin(body: unknown): ValidationResult<{ email: string; password: string }> {
+  if (!isRecord(body)) {
+    return { success: false, error: 'Invalid request body' }
+  }
+
+  const { email, password } = body
+
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return { success: false, error: 'Email and password are required' }
+  }
+
+  const cleanEmail = email.trim().toLowerCase()
+
+  if (!cleanEmail || !password || cleanEmail.length > 254 || password.length > 1024) {
+    return { success: false, error: 'Email and password are required' }
+  }
+
+  if (!emailPattern.test(cleanEmail)) {
+    return { success: false, error: 'Please enter a valid email address' }
+  }
+
+  return {
+    success: true,
+    data: { email: cleanEmail, password },
+  }
+}
+
+function isDuplicateEmailError(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'SQLITE_CONSTRAINT_UNIQUE'
+}
 
 // ========================================
 // SESSION COOKIE CONFIGURATION
 // ========================================
 
-// Shared cookie settings for login and logout.
 function getSessionCookieOptions() {
   return {
     httpOnly: true,
@@ -38,7 +151,6 @@ function getSessionCookieOptions() {
 // GET /api/users
 // ========================================
 
-// Disabled because user information must not be publicly accessible.
 usersRouter.get('/', (_req, res) => {
   return res.status(403).json({
     error: 'Access to the user list is not permitted',
@@ -49,89 +161,20 @@ usersRouter.get('/', (_req, res) => {
 // POST /api/users
 // ========================================
 
-// Public registration endpoint.
 usersRouter.post('/', requireTrustedOrigin, async (req, res) => {
-  const body: unknown = req.body
+  const validation = validateRegistration(req.body)
 
-  // Ensure the request body is a valid object.
-  if (
-      !body ||
-      typeof body !== 'object' ||
-      Array.isArray(body)
-  ) {
+  if (!validation.success) {
     return res.status(400).json({
-      error: 'Invalid request body',
+      error: validation.error,
     })
   }
 
-  const {
-    firstName,
-    lastName,
-    email,
-    password,
-  } = body as Record<string, unknown>
-
-  // Check required field types.
-  if (
-      typeof firstName !== 'string' ||
-      typeof lastName !== 'string' ||
-      typeof email !== 'string' ||
-      typeof password !== 'string'
-  ) {
-    return res.status(400).json({
-      error: 'First name, last name, email and password are required',
-    })
-  }
-
-  // Normalise input.
-  const cleanFirstName = firstName.trim()
-  const cleanLastName = lastName.trim()
-  const cleanEmail = email.trim().toLowerCase()
-
-  // Check empty fields.
-  if (
-      !cleanFirstName ||
-      !cleanLastName ||
-      !cleanEmail ||
-      !password
-  ) {
-    return res.status(400).json({
-      error: 'All registration fields are required',
-    })
-  }
-
-  // Check maximum field lengths.
-  if (
-      cleanFirstName.length > 100 ||
-      cleanLastName.length > 100 ||
-      cleanEmail.length > 254 ||
-      password.length > 1024
-  ) {
-    return res.status(400).json({
-      error: 'One or more fields exceed the permitted length',
-    })
-  }
-
-  // Validate email.
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-  if (!emailPattern.test(cleanEmail)) {
-    return res.status(400).json({
-      error: 'Please enter a valid email address',
-    })
-  }
-
-  // Validate password.
-  if (password.length < 8) {
-    return res.status(400).json({
-      error: 'Password must be at least 8 characters long',
-    })
-  }
+  const { firstName, lastName, email, password } = validation.data
 
   try {
-    // Check whether the email already exists.
     const existingUser = await db.query.users.findFirst({
-      where: eq(users.email, cleanEmail),
+      where: eq(users.email, email),
     })
 
     if (existingUser) {
@@ -140,37 +183,30 @@ usersRouter.post('/', requireTrustedOrigin, async (req, res) => {
       })
     }
 
-    // Hash password using the shared password utility.
     const hashedPassword = await hashPassword(password)
 
-    // Create the user.
     const [user] = await db
-        .insert(users)
-        .values({
-          firstName: cleanFirstName,
-          lastName: cleanLastName,
-          email: cleanEmail,
-          password: hashedPassword,
-        })
-        .returning({
-          id: users.id,
-          firstName: users.firstName,
-          lastName: users.lastName,
-          email: users.email,
-          createdAt: users.createdAt,
-        })
+      .insert(users)
+      .values({
+        firstName,
+        lastName,
+        email,
+        password: hashedPassword,
+      })
+      .returning({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        createdAt: users.createdAt,
+      })
 
     return res.status(201).json({
       message: 'Account created successfully',
       user,
     })
   } catch (error) {
-    // Handle duplicate email constraint errors.
-    if (
-        error instanceof Error &&
-        'code' in error &&
-        error.code === 'SQLITE_CONSTRAINT_UNIQUE'
-    ) {
+    if (isDuplicateEmailError(error)) {
       return res.status(409).json({
         error: 'That email is already in use',
       })
@@ -184,99 +220,35 @@ usersRouter.post('/', requireTrustedOrigin, async (req, res) => {
 // POST /api/users/login
 // ========================================
 
-// Authenticate a user and create a session.
 usersRouter.post('/login', requireTrustedOrigin, async (req, res) => {
-  const body: unknown = req.body
+  const validation = validateLogin(req.body)
 
-  // Ensure the request body is a valid object.
-  if (
-      !body ||
-      typeof body !== 'object' ||
-      Array.isArray(body)
-  ) {
+  if (!validation.success) {
     return res.status(400).json({
-      error: 'Invalid request body',
+      error: validation.error,
     })
   }
 
-  const {
-    email,
-    password,
-  } = body as Record<string, unknown>
+  const { email, password } = validation.data
 
-  // Check required field types.
-  if (
-      typeof email !== 'string' ||
-      typeof password !== 'string'
-  ) {
-    return res.status(400).json({
-      error: 'Email and password are required',
-    })
-  }
-
-  const cleanEmail = email.trim().toLowerCase()
-
-  // Check empty fields and maximum lengths.
-  if (
-      !cleanEmail ||
-      !password ||
-      cleanEmail.length > 254 ||
-      password.length > 1024
-  ) {
-    return res.status(400).json({
-      error: 'Email and password are required',
-    })
-  }
-
-  // Validate email format.
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-  if (!emailPattern.test(cleanEmail)) {
-    return res.status(400).json({
-      error: 'Please enter a valid email address',
-    })
-  }
-
-  // Look up the account using the normalised email.
   const user = await db.query.users.findFirst({
-    where: eq(users.email, cleanEmail),
+    where: eq(users.email, email),
   })
 
-  // Use the same response for an unknown email and
-  // an incorrect password to avoid revealing accounts.
-  if (!user) {
+  // Keep the response identical for unknown emails and incorrect passwords.
+  if (!user || !(await verifyPassword(password, user.password))) {
     return res.status(401).json({
       error: 'Invalid email or password',
     })
   }
 
-  // Verify the submitted password against its stored hash.
-  const passwordIsValid = await verifyPassword(
-      password,
-      user.password,
-  )
-
-  if (!passwordIsValid) {
-    return res.status(401).json({
-      error: 'Invalid email or password',
-    })
-  }
-
-  // Create a new server-side session.
   const session = createSession(db, user.id)
 
-  // Send the original token to the browser as an
-  // HttpOnly cookie. Only its hash is stored in SQLite.
-  res.cookie(
-      SESSION_COOKIE_NAME,
-      session.token,
-      {
-        ...getSessionCookieOptions(),
-        expires: new Date(session.expiresAt),
-      },
-  )
+  res.cookie(SESSION_COOKIE_NAME, session.token, {
+    ...getSessionCookieOptions(),
+    expires: new Date(session.expiresAt),
+  })
 
-  // Never return the password or session token in JSON.
   return res.status(200).json({
     message: 'Login successful',
     user: {
@@ -293,22 +265,14 @@ usersRouter.post('/login', requireTrustedOrigin, async (req, res) => {
 // POST /api/users/logout
 // ========================================
 
-// Revoke the current session and clear its browser cookie.
 usersRouter.post('/logout', requireTrustedOrigin, (req, res) => {
   const token = req.cookies?.[SESSION_COOKIE_NAME]
 
-  // Revoke the session if a valid string token exists.
-  // revokeSession also checks the token's format.
   if (typeof token === 'string') {
     revokeSession(db, token)
   }
 
-  // Clear the cookie using the same settings used when
-  // it was originally created.
-  res.clearCookie(
-      SESSION_COOKIE_NAME,
-      getSessionCookieOptions(),
-  )
+  res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions())
 
   return res.status(200).json({
     message: 'Logout successful',
@@ -319,7 +283,6 @@ usersRouter.post('/logout', requireTrustedOrigin, (req, res) => {
 // DELETE /api/users/:id
 // ========================================
 
-// Disabled until authentication and ownership checks exist.
 usersRouter.delete('/:id', requireTrustedOrigin, (_req, res) => {
   return res.status(403).json({
     error: 'Account deletion is unavailable until authentication is implemented',

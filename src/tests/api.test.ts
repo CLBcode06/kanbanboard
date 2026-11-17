@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api.ts'
 
-// Replace the browser's fetch with a fake so we can see exactly what api.ts sends
+// Replace the browser's fetch with a fake so we can see exactly what api.ts sends.
 const fetchMock = vi.fn()
 
 function respond(status: number, body?: unknown) {
@@ -16,7 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The (url, options) the last fetch() call was made with */
+/** The (url, options) the last fetch() call was made with. */
 function lastCall() {
   const [url, options] = fetchMock.mock.calls.at(-1)!
   return { url: url as string, options: options as RequestInit }
@@ -24,49 +24,61 @@ function lastCall() {
 
 describe('requests', () => {
   it('getUsers: GET /api/users, sends JSON header', async () => {
-    respond(200, [{ id: 1, name: 'Ada', posts: [] }])
+    respond(200, [{ id: 'user-1', firstName: 'Ada', lastName: 'Lovelace' }])
 
     const users = await api.getUsers()
 
-    expect(users).toEqual([{ id: 1, name: 'Ada', posts: [] }])
+    expect(users).toEqual([{ id: 'user-1', firstName: 'Ada', lastName: 'Lovelace' }])
     expect(lastCall().url).toBe('/api/users')
-    expect(lastCall().options.method).toBeUndefined() // plain GET
+    expect(lastCall().options.method).toBeUndefined()
     expect(lastCall().options.headers).toEqual({ 'Content-Type': 'application/json' })
   })
 
-  it('createUser: POST /api/users with name and email', async () => {
-    respond(201, { id: 1, name: 'Ada', email: 'ada@example.com' })
+  it('createUser: POST /api/users with registration details', async () => {
+    respond(201, {
+      id: 'user-1',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+    })
 
-    await api.createUser({ name: 'Ada', email: 'ada@example.com' })
+    await api.createUser({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
 
     expect(lastCall().url).toBe('/api/users')
     expect(lastCall().options.method).toBe('POST')
     expect(JSON.parse(lastCall().options.body as string)).toEqual({
-      name: 'Ada',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
       email: 'ada@example.com',
+      password: 'password123',
     })
   })
 
   it('deleteUser: DELETE /api/users/:id', async () => {
     respond(204)
 
-    await api.deleteUser(7)
+    await api.deleteUser('user-7')
 
-    expect(lastCall().url).toBe('/api/users/7')
+    expect(lastCall().url).toBe('/api/users/user-7')
     expect(lastCall().options.method).toBe('DELETE')
   })
 
   it('createPost: POST /api/posts with title, body and authorId', async () => {
     respond(201, { id: 1 })
 
-    await api.createPost({ title: 'Hi', body: 'Text', authorId: 3 })
+    await api.createPost({ title: 'Hi', body: 'Text', authorId: 'user-3' })
 
     expect(lastCall().url).toBe('/api/posts')
     expect(lastCall().options.method).toBe('POST')
     expect(JSON.parse(lastCall().options.body as string)).toEqual({
       title: 'Hi',
       body: 'Text',
-      authorId: 3,
+      authorId: 'user-3',
     })
   })
 
@@ -94,15 +106,20 @@ describe('requests', () => {
 describe('responses', () => {
   it('returns undefined for a 204 (no content)', async () => {
     respond(204)
-    await expect(api.deleteUser(1)).resolves.toBeUndefined()
+    await expect(api.deleteUser('user-1')).resolves.toBeUndefined()
   })
 
   it("throws the server's error message when the API returns one", async () => {
     respond(409, { error: 'That email is already in use' })
 
-    await expect(api.createUser({ name: 'Ada', email: 'a@b.c' })).rejects.toThrow(
-      'That email is already in use',
-    )
+    await expect(
+      api.createUser({
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        email: 'a@b.c',
+        password: 'password123',
+      }),
+    ).rejects.toThrow('That email is already in use')
   })
 
   it('falls back to "Request failed (status)" when the error has no message', async () => {

@@ -1,4 +1,3 @@
-
 import { sql } from 'drizzle-orm'
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { users } from './users.ts'
@@ -10,17 +9,15 @@ export const posts = sqliteTable('posts', {
 
   body: text('body').notNull().default(''),
 
-  published: integer('published', { mode: 'boolean' })
-      .notNull()
-      .default(false),
+  published: integer('published', { mode: 'boolean' }).notNull().default(false),
 
   authorId: text('author_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
 
   createdAt: text('created_at')
-      .notNull()
-      .default(sql`CURRENT_TIMESTAMP`),
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
 })
 
 export type Post = typeof posts.$inferSelect
