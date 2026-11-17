@@ -1,0 +1,261 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { and, eq } from 'drizzle-orm'
+import { db } from '../test/testDb.ts'
+import { resetTeamsDb } from '../test/teamsDb.ts'
+import { startTeamsTestServer } from '../test/teamsTestApp.ts'
+import { users } from '../db/schema/users.ts'
+import { teams } from '../db/schema/teams.ts'
+import { teamMembers, ROLE, type Role } from '../db/schema/teamMembers.ts'
+
+vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
+
+let api: Awaited<ReturnType<typeof startTeamsTestServer>>
+
+beforeAll(async () => {
+  api = await startTeamsTestServer()
+})
+afterAll(() => api.close())
+beforeEach(() => {
+  resetTeamsDb()
+})
+
+async function makeUser(email: string) {
+  const [user] = await db
+    .insert(users)
+    .values({ firstName: 'Test', lastName: 'User', email, password: 'test-password' })
+    .returning()
+  return user
+}
+
+async function seedTeam(ownerId: string, ownerRole: Role = ROLE.ADMIN) {
+  const [team] = await db
+    .insert(teams)
+    .values({ title: 'Team', description: 'A team', ownerId })
+    .returning()
+  await db.insert(teamMembers).values({ teamId: team.id, userId: ownerId, role: ownerRole })
+  return team
+}
+
+async function roleOf(teamId: string, userId: string) {
+  const [row] = await db
+    .select({ role: teamMembers.role })
+    .from(teamMembers)
+    .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
+  return row?.role
+}
+
+describe('POST /api/teams', () => {
+  it('creates a team and returns it with 201', async () => {
+    const owner = await makeUser('owner@example.com')
+
+    const res = await api.post(
+      '/api/teams',
+      { title: 'Core', description: 'The core team' },
+      owner.id,
+    )
+
+    expect(res.status).toBe(201)
+    expect(res.json).toMatchObject({
+      title: 'Core',
+      description: 'The core team',
+      ownerId: owner.id,
+    })
+    expect(res.json.id).toEqual(expect.any(String))
+  })
+
+  it('makes the creator an admin member of the new team', async () => {
+    const owner = await makeUser('owner@example.com')
+
+    const res = await api.post('/api/teams', { title: 'Core', description: 'Desc' }, owner.id)
+
+    expect(await roleOf(res.json.id, owner.id)).toBe(ROLE.ADMIN)
+  })
+
+  it('trims whitespace around the title and description', async () => {
+    const owner = await makeUser('owner@example.com')
+
+    const res = await api.post(
+      '/api/teams',
+      { title: '  Core  ', description: '  Desc  ' },
+      owner.id,
+    )
+
+    expect(res.json).toMatchObject({ title: 'Core', description: 'Desc' })
+  })
+
+  it('ignores an ownerId in the body (the owner is always the acting user)', async () => {
+    const owner = await makeUser('owner@example.com')
+    const other = await makeUser('other@example.com')
+
+    const res = await api.post(
+      '/api/teams',
+      { title: 'Core', description: 'Desc', ownerId: other.id },
+      owner.id,
+    )
+
+    expect(res.json.ownerId).toBe(owner.id)
+  })
+
+  it('returns 401 when nobody is logged in, and saves nothing', async () => {
+    const res = await api.post('/api/teams', { title: 'Core', description: 'Desc' })
+
+    expect(res.status).toBe(401)
+    expect(res.json).toEqual({ error: 'You must be logged in' })
+    expect(await db.select().from(teams)).toHaveLength(0)
+  })
+
+  it.each([
+    ['title is missing', { description: 'Desc' }],
+    ['description is missing', { title: 'Core' }],
+    ['title is only spaces', { title: '   ', description: 'Desc' }],
+    ['title is too long', { title: 'x'.repeat(101), description: 'Desc' }],
+    ['body is empty', {}],
+  ])('returns 400 when %s', async (_label, body) => {
+    const owner = await makeUser('owner@example.com')
+
+    const res = await api.post('/api/teams', body, owner.id)
+
+    expect(res.status).toBe(400)
+    expect(res.json.error).toBe('Invalid request')
+    expect(await db.select().from(teams)).toHaveLength(0) // nothing was saved
+  })
+})
+
+describe('POST /api/teams/:teamId/members', () => {
+  it('lets an admin add a user, as a developer by default', async () => {
+    const admin = await makeUser('admin@example.com')
+    const newbie = await makeUser('new@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.post(`/api/teams/${team.id}/members`, { userId: newbie.id }, admin.id)
+
+    expect(res.status).toBe(201)
+    expect(res.json).toMatchObject({ teamId: team.id, userId: newbie.id, role: ROLE.DEVELOPER })
+    expect(await roleOf(team.id, newbie.id)).toBe(ROLE.DEVELOPER)
+  })
+
+  it('lets a project manager add a user with a chosen role', async () => {
+    const pm = await makeUser('pm@example.com')
+    const newbie = await makeUser('new@example.com')
+    const team = await seedTeam(pm.id, ROLE.PROJECT_MANAGER)
+
+    const res = await api.post(
+      `/api/teams/${team.id}/members`,
+      { userId: newbie.id, role: ROLE.SENIOR_DEVELOPER },
+      pm.id,
+    )
+
+    expect(res.status).toBe(201)
+    expect(await roleOf(team.id, newbie.id)).toBe(ROLE.SENIOR_DEVELOPER)
+  })
+
+  it('returns 401 when nobody is logged in', async () => {
+    const admin = await makeUser('admin@example.com')
+    const newbie = await makeUser('new@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.post(`/api/teams/${team.id}/members`, { userId: newbie.id })
+
+    expect(res.status).toBe(401)
+    expect(await roleOf(team.id, newbie.id)).toBeUndefined()
+  })
+
+  it.each([
+    ['userId is missing', {}],
+    ['userId is not a UUID', { userId: 'banana' }],
+    ['role is not a real role', { userId: crypto.randomUUID(), role: 'wizard' }],
+  ])('returns 400 when %s', async (_label, body) => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.post(`/api/teams/${team.id}/members`, body, admin.id)
+
+    expect(res.status).toBe(400)
+    expect(res.json.error).toBe('Invalid request')
+    expect(await db.select().from(teamMembers)).toHaveLength(1) // only the admin
+  })
+
+  it('returns 400 when the team id in the URL is not a UUID', async () => {
+    const admin = await makeUser('admin@example.com')
+    const newbie = await makeUser('new@example.com')
+
+    const res = await api.post('/api/teams/banana/members', { userId: newbie.id }, admin.id)
+
+    expect(res.status).toBe(400)
+  })
+
+  // The next ones check that the request FAILED and that the database did not change.
+  // They don't check the exact status code, because without error mapping these are all 500s.
+  // If you add proper error handling later, tighten them to 403 / 404 / 409.
+
+  it('does not let a developer add someone', async () => {
+    const dev = await makeUser('dev@example.com')
+    const newbie = await makeUser('new@example.com')
+    const team = await seedTeam(dev.id, ROLE.DEVELOPER)
+
+    const res = await api.post(`/api/teams/${team.id}/members`, { userId: newbie.id }, dev.id)
+
+    expect(res.status).toBeGreaterThanOrEqual(400)
+    expect(await roleOf(team.id, newbie.id)).toBeUndefined()
+  })
+
+  it('does not let a project manager create an admin', async () => {
+    const pm = await makeUser('pm@example.com')
+    const newbie = await makeUser('new@example.com')
+    const team = await seedTeam(pm.id, ROLE.PROJECT_MANAGER)
+
+    const res = await api.post(
+      `/api/teams/${team.id}/members`,
+      { userId: newbie.id, role: ROLE.ADMIN },
+      pm.id,
+    )
+
+    expect(res.status).toBeGreaterThanOrEqual(400)
+    expect(await roleOf(team.id, newbie.id)).toBeUndefined()
+  })
+
+  it('does not let someone outside the team add people to it', async () => {
+    const owner = await makeUser('owner@example.com')
+    const outsider = await makeUser('outsider@example.com')
+    const team = await seedTeam(owner.id)
+
+    const res = await api.post(
+      `/api/teams/${team.id}/members`,
+      { userId: outsider.id },
+      outsider.id,
+    )
+
+    expect(res.status).toBeGreaterThanOrEqual(400)
+    expect(await roleOf(team.id, outsider.id)).toBeUndefined()
+  })
+
+  it('fails when the user being added does not exist', async () => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.post(
+      `/api/teams/${team.id}/members`,
+      { userId: crypto.randomUUID() },
+      admin.id,
+    )
+
+    expect(res.status).toBeGreaterThanOrEqual(400)
+    expect(await db.select().from(teamMembers)).toHaveLength(1)
+  })
+
+  it('does not change the role of someone who is already a member', async () => {
+    const admin = await makeUser('admin@example.com')
+    const member = await makeUser('member@example.com')
+    const team = await seedTeam(admin.id)
+    await db.insert(teamMembers).values({ teamId: team.id, userId: member.id })
+
+    const res = await api.post(
+      `/api/teams/${team.id}/members`,
+      { userId: member.id, role: ROLE.SENIOR_DEVELOPER },
+      admin.id,
+    )
+
+    expect(res.status).toBeGreaterThanOrEqual(400)
+    expect(await roleOf(team.id, member.id)).toBe(ROLE.DEVELOPER)
+  })
+})

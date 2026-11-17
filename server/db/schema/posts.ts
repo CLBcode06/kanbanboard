@@ -7,7 +7,7 @@ export const posts = sqliteTable('posts', {
   title: text('title').notNull(),
   body: text('body').notNull().default(''),
   published: integer('published', { mode: 'boolean' }).notNull().default(false),
-  authorId: integer('author_id')
+  authorId: text('author_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   createdAt: text('created_at')
