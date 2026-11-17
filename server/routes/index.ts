@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { postsRouter } from './posts.ts'
 import { usersRouter } from './users.ts'
+import { userSettingsRouter } from "./userSettings.ts";
 import { teamsRouter } from './teams.ts'
 import { columnsRouter } from './columns.ts'
 import { projectsRouter } from './projects.ts'
@@ -9,6 +10,7 @@ export const apiRouter = Router()
 
 apiRouter.use('/users', usersRouter)
 apiRouter.use('/posts', postsRouter)
+apiRouter.use('/user-settings', userSettingsRouter)
 apiRouter.use('/teams', teamsRouter)
 apiRouter.use('/columns', columnsRouter)
 apiRouter.use('/projects', projectsRouter)
