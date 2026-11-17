@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
-import { randomUUID } from 'node:crypto'
 import { db } from '../db/index.ts'
 import { columns, projects } from '../db/schema/index.ts'
 
@@ -42,23 +41,21 @@ projectsRouter.get('/:projectId', async (req, res) => {
 // create project
 projectsRouter.post('/', (req, res) => {
   const { name, ownerId } = req.body
-  if (!name?.trim()) {
-    return res.status(400).json({ error: 'Project name is required' })
+  if (  typeof name !== 'string' || !name?.trim() ||  !ownerId) {
+    return res.status(400).json({ error: 'Project name and owner ID are required' })
   }
 
-  const projectId = randomUUID()
 
   const created = db.transaction((tx) => {
     const [newProject] = tx
       .insert(projects)
-      .values({ id: projectId, name: name.trim(), ownerId: ownerId })
+      .values({ name: name.trim(), ownerId: ownerId })
       .returning()
       .all()
 
     tx.insert(columns)
       .values(
         DEFAULT_COLUMNS.map((col) => ({
-          id: randomUUID(),
           name: col.name,
           position: col.position,
           projectId: newProject.id,

@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
-import { randomUUID } from 'node:crypto'
 import { db } from '../db/index.ts'
 import { columns } from '../db/schema/index.ts'
 
@@ -22,7 +21,7 @@ columnsRouter.get('/:projectId', async (req, res) => {
 columnsRouter.post('/', async (req, res) => {
   const { name, projectId, position } = req.body
 
-  if (!name?.trim() || !projectId) {
+  if (!name?.trim() || typeof name !== 'string' || !projectId) {
     return res.status(400).json({ error: 'Name and projectId are required' })
   }
 
@@ -38,7 +37,6 @@ columnsRouter.post('/', async (req, res) => {
   const [newColumn] = await db
     .insert(columns)
     .values({
-      id: randomUUID(),
       name: name.trim(),
       projectId,
       position: nextPosition,

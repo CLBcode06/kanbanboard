@@ -3,7 +3,9 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { projects } from './projects.ts'
 
 export const columns = sqliteTable('columns', {
-  id: text('id').primaryKey(),
+  id: text('id')
+  .primaryKey()
+  .$defaultFn(() => crypto.randomUUID()),
   name: text('name').notNull(),
   projectId: text('project_id')
     .notNull()
