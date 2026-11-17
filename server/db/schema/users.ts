@@ -1,6 +1,14 @@
 import { sql } from 'drizzle-orm'
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
+/**
+ * SQLite table definition for application users.
+ *
+ * Stores user identity, authentication, and creation timestamp data.
+ * The table uses a generated UUID text primary key, requires names,
+ * a unique email address, a password value, and defaults the creation
+ * timestamp to the current database timestamp.
+ */
 export const users = sqliteTable('users', {
   id: text('id')
     .primaryKey()
