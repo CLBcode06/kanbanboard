@@ -39,8 +39,9 @@ projectsRouter.get('/:projectId', async (req, res) => {
   res.json(project)
 })
 
+// create project
 projectsRouter.post('/', (req, res) => {
-  const { name } = req.body
+  const { name, ownerId } = req.body
   if (!name?.trim()) {
     return res.status(400).json({ error: 'Project name is required' })
   }
@@ -50,7 +51,7 @@ projectsRouter.post('/', (req, res) => {
   const created = db.transaction((tx) => {
     const [newProject] = tx
       .insert(projects)
-      .values({ id: projectId, name: name.trim(), ownerId: 1 }) // Replace with actual owner ID logic
+      .values({ id: projectId, name: name.trim(), ownerId: ownerId })
       .returning()
       .all()
 

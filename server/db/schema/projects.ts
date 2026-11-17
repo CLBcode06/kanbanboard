@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { users } from './users.ts'
 
 export const projects = sqliteTable('projects', {
   id: text('id').primaryKey(),
@@ -10,9 +11,9 @@ export const projects = sqliteTable('projects', {
   updatedAt: text('updated_at')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
-  ownerId: integer('owner_id').notNull(), 
-  // temporarily an integer, because temp users use integers as Id
-  // will need to be changed to text
+  ownerId: text('owner_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }), 
 })
 
 export type Project = typeof projects.$inferSelect

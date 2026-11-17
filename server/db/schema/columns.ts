@@ -7,8 +7,7 @@ export const columns = sqliteTable('columns', {
   name: text('name').notNull(),
   projectId: text('project_id')
     .notNull()
-    .references(() => projects.id, { onDelete: 'cascade' })
-    .notNull(),
+    .references(() => projects.id, { onDelete: 'cascade' }),
   createdAt: text('created_at')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),

@@ -20,20 +20,20 @@ describe('/api/columns', () => {
   beforeEach(async () => {
     await resetDb();
 
-    // Create a user and a project for testing, 
-    // users would need to chnage when merged with login system
+    // Create a user and a project for testing, to allow for column creation
     const { db } = await import('../db/index.ts');
-    await db.insert(users).values({ id: 1, name: 'Alice', email: 'alice@example.com' });
-    projectId = 'proj-1';
-    await db.insert(projects).values({ id: projectId, name: 'Board Alpha', ownerId: 1 });
+    await db.insert(users).values({ id: "1", firstName: 'Edgar', lastName: 'Wright', email: 'EW@example.com', password: 'password' });
+    projectId = 'project1';
+    await db.insert(projects).values({ id: projectId, name: 'Board', ownerId: "1" });
   });
 
-  it('returns columns for a project sorted by position', async () => {
+  it('returns columns sorted by position', async () => {
     const { db } = await import('../db/index.ts');
     await db.insert(columns).values([
-      { id: 'col-2', name: 'Done', projectId, position: 2 },
-      { id: 'col-0', name: 'To Do', projectId, position: 0 },
-      { id: 'col-1', name: 'In Progress', projectId, position: 1 },
+      { id: 'last', name: 'Done', projectId, position: 2 },
+      { id: 'first', name: 'To Do', projectId, position: 0 },
+      { id: 'middle', name: 'In Progress', projectId, position: 1 },
+      // Positions out of order to test sorting
     ]);
 
     const res = await api.get(`/api/columns/${projectId}`);
@@ -45,16 +45,16 @@ describe('/api/columns', () => {
     ]);
   });
 
-  it('creates a new column and defaults position to the end', async () => {
+  it('creates a new column, with default position at the end', async () => {
     await api.post('/api/columns', { name: 'Backlog', projectId });
     const res = await api.post('/api/columns', { name: '  Review  ', projectId });
-
+    // tests that whitespace is trimmed and position is set to 1 (after Backlog at position 0)
     expect(res.status).toBe(201);
     expect(res.json.name).toBe('Review');
     expect(res.json.position).toBe(1);
   });
 
-  it('returns 400 when name is blank or projectId is missing', async () => {
+  it('returns 400 when name or projectId is missing', async () => {
     const blankName = await api.post('/api/columns', { name: '   ', projectId });
     expect(blankName.status).toBe(400);
 
@@ -62,7 +62,7 @@ describe('/api/columns', () => {
     expect(noProject.status).toBe(400);
   });
 
-  it('updates a column name and position via PATCH', async () => {
+  it('updates a column name and position', async () => {
     const created = await api.post('/api/columns', { name: 'Old Name', projectId });
     const colId = created.json.id;
 

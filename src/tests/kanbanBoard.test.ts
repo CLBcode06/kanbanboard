@@ -31,7 +31,7 @@ describe('KanbanBoard.vue', () => {
     vi.mocked(api.getProject).mockResolvedValue({
       id: 'proj-1',
       name: 'Sprint 1',
-      ownerId: 1,
+      ownerId: '1',
       createdAt: '',
       updatedAt: '',
       columns: [
