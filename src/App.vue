@@ -119,4 +119,4 @@ onMounted(load)
     </section>
   </main>
   <AppFooter />
-</template>
+  
