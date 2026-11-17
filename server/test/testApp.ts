@@ -5,6 +5,7 @@ import express from 'express'
 import cookieParser from 'cookie-parser'
 
 import { apiRouter } from '../routes/index.ts'
+import { teamsRouter } from '../routes/teams.ts'
 
 export async function startTestServer() {
   // Ensure the test environment has a trusted frontend origin.
@@ -15,6 +16,7 @@ export async function startTestServer() {
   app.use(express.json())
   app.use(cookieParser())
   app.use('/api', apiRouter)
+  apiRouter.use('/teams', teamsRouter)
 
   const server = app.listen(0)
 
