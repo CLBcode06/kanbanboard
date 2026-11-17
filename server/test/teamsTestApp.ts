@@ -1,0 +1,38 @@
+import type { AddressInfo } from 'node:net'
+import express from 'express'
+import { apiRouter } from '../routes/index.ts'
+
+export async function startTeamsTestServer() {
+  const app = express()
+  app.use(express.json())
+  app.use('/api', apiRouter)
+
+  const server = app.listen(0)
+  await new Promise<void>((resolve) => server.once('listening', resolve))
+  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+
+  async function call(method: string, url: string, body?: unknown, actingUserId?: string) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (actingUserId) headers['x-user-id'] = actingUserId
+
+    const res = await fetch(baseUrl + url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const text = await res.text()
+    let json: any
+    try {
+      json = text ? JSON.parse(text) : undefined
+    } catch {
+      json = undefined
+    }
+    return { status: res.status, json }
+  }
+
+  return {
+    post: (url: string, body?: unknown, actingUserId?: string) =>
+      call('POST', url, body, actingUserId),
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  }
+}

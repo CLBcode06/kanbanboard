@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { api } from './api'
+import AppFooter from './components/layout/AppFooter.vue'
+import AppNavbar from './components/layout/AppNavbar.vue'
 import type { UserWithPosts } from '../server/db/schema'
 import KanbanBoard from './components/KanbanBoard.vue'
 
 const users = ref<UserWithPosts[]>([])
 const error = ref('')
-const newUser = reactive({ name: '', email: '' })
-const newPost = reactive({ title: '', body: '', authorId: 0 })
+const newUser = reactive({ firstName: '', lastName: '', email: '', password: '' })
+const newPost = reactive({ title: '', body: '', authorId: '' })
 
 async function load() {
   try {
@@ -30,8 +32,10 @@ async function run(action: () => Promise<unknown>) {
 function addUser() {
   void run(async () => {
     await api.createUser({ ...newUser })
-    newUser.name = ''
+    newUser.firstName = ''
+    newUser.lastName = ''
     newUser.email = ''
+    newUser.password = ''
   })
 }
 
@@ -47,7 +51,8 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="mx-auto my-8 max-w-2xl space-y-4 px-4">
+  <AppNavbar />
+  <main class="mx-auto my-8 max-w-2xl flex-1 space-y-4 px-4">
     <KanbanBoard project-id="" />
     <h1 class="text-2xl font-bold">Vue + Vite + SQLite</h1>
     <p v-if="error" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
@@ -55,7 +60,7 @@ onMounted(load)
     <section class="card">
       <h2 class="mb-3 font-semibold">Add user</h2>
       <form class="flex flex-wrap gap-2" @submit.prevent="addUser">
-        <input v-model="newUser.name" class="input" placeholder="Name" required />
+        <input v-model="newUser.firstName" class="input" placeholder="Name" required />
         <input v-model="newUser.email" class="input" type="email" placeholder="Email" required />
         <button class="btn">Add</button>
       </form>
@@ -66,7 +71,7 @@ onMounted(load)
       <form class="flex flex-wrap gap-2" @submit.prevent="addPost">
         <select v-model.number="newPost.authorId" class="input" required>
           <option :value="0" disabled>Author…</option>
-          <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
+          <option v-for="u in users" :key="u.id" :value="u.id">{{ u.firstName }}</option>
         </select>
         <input v-model="newPost.title" class="input" placeholder="Title" required />
         <input v-model="newPost.body" class="input" placeholder="Body" />
@@ -76,7 +81,7 @@ onMounted(load)
 
     <section v-for="user in users" :key="user.id" class="card">
       <header class="flex items-baseline gap-2">
-        <strong>{{ user.name }}</strong>
+        <strong>{{ user.firstName }}</strong>
         <span class="text-sm text-stone-500">{{ user.email }}</span>
         <button
           class="ml-auto text-sm text-red-600 hover:underline"
@@ -115,4 +120,5 @@ onMounted(load)
       </ul>
     </section>
   </main>
+  <AppFooter />
 </template>

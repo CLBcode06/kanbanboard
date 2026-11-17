@@ -14,9 +14,9 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   getUsers: () => request<UserWithPosts[]>('/api/users'),
-  createUser: (data: Pick<NewUser, 'name' | 'email'>) =>
+  createUser: (data: Pick<NewUser, 'firstName' | 'lastName' | 'email' | 'password'>) =>
     request<User>('/api/users', { method: 'POST', body: JSON.stringify(data) }),
-  deleteUser: (id: number) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),
+  deleteUser: (id: string) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),
 
   createPost: (data: Pick<NewPost, 'title' | 'body' | 'authorId'>) =>
     request<Post>('/api/posts', { method: 'POST', body: JSON.stringify(data) }),
