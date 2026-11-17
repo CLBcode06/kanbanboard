@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { api } from './api'
+import AppFooter from './components/layout/AppFooter.vue'
+import AppNavbar from './components/layout/AppNavbar.vue'
 import type { UserWithPosts } from '../server/db/schema'
 
 const users = ref<UserWithPosts[]>([])
@@ -48,7 +50,8 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="mx-auto my-8 max-w-2xl space-y-4 px-4">
+  <AppNavbar />
+  <main class="mx-auto my-8 max-w-2xl flex-1 space-y-4 px-4">
     <h1 class="text-2xl font-bold">Vue + Vite + SQLite</h1>
     <p v-if="error" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
 
@@ -115,4 +118,5 @@ onMounted(load)
       </ul>
     </section>
   </main>
+  <AppFooter />
 </template>
