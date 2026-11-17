@@ -1,5 +1,5 @@
 // Typed wrapper around the API. Types come straight from the DB models.
-import type {NewPost, NewUser, Post, User, UserWithPosts, UserSettings} from '../server/db/schema'
+import type {NewPost, NewUser, Post, User, UserWithPosts, UserSettings, ProjectSettings} from '../server/db/schema'
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
@@ -30,5 +30,12 @@ export const api = {
     request<Record<string, any>>(
         `/api/user-settings/${userId}`,
         { method: 'PATCH', body: JSON.stringify({ settings }) }
-    ).catch(e => { console.error('request failed:', e); throw e })
+    ).catch(e => { console.error('request failed:', e); throw e }),
+
+  getProjectSettings: (projectId: string) => request<ProjectSettings>(`/api/project-settings/${projectId}`),
+  updateProjectSettings: (projectId: string, settings: Record<string, any>) =>
+      request<Record<string, any>>(
+          `/api/project-settings/${projectId}`,
+          { method: 'PATCH', body: JSON.stringify({ settings }) }
+      ).catch(e => { console.error('request failed:', e); throw e }),
 }
