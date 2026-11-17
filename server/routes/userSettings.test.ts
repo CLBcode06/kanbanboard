@@ -17,7 +17,10 @@ beforeEach(() => {
   resetDb()
 
   //TODO: correct user body data
-  const { json: user } = await api.post('/api/users', { name: 'Ada', email: 'ada@example.com' })
+  const { json: user } = await api.post('/api/users', {
+    name: 'Ada',
+    email: 'ada@example.com'
+  })
   userId = user.id
 })
 

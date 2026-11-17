@@ -2,7 +2,7 @@ import { sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import {sql} from "drizzle-orm";
 import {users} from "./users.ts";
 
-export const userSettings = sqliteTable('userSettings', {
+export const userSettings = sqliteTable('user_settings', {
     userId: text('user_id')
         .primaryKey()
         .references(() => users.id, { onDelete: 'cascade' }),
