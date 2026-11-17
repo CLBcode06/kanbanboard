@@ -4,6 +4,7 @@ import { api } from './api'
 import AppFooter from './components/layout/AppFooter.vue'
 import AppNavbar from './components/layout/AppNavbar.vue'
 import type { UserWithPosts } from '../server/db/schema'
+import KanbanBoard from './components/KanbanBoard.vue'
 
 const users = ref<UserWithPosts[]>([])
 const error = ref('')

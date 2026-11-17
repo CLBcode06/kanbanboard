@@ -38,4 +38,10 @@ export const api = {
           `/api/project-settings/${projectId}`,
           { method: 'PATCH', body: JSON.stringify({ settings }) }
       ).catch(e => { console.error('request failed:', e); throw e }),
+
+  getColumns: (projectId: string) =>
+    request<Column[]>(`/api/columns/${projectId}`),
+  getProject: (projectId: string) =>
+    request<Project & { columns: Column[] }>(`/api/projects/${projectId}`),
 }
+
