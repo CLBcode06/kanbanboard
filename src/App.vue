@@ -53,6 +53,5 @@ onMounted(load)
 <template>
   <AppNavbar />
     <RouterView />
-    <KanbanBoard project-id="" />
   <AppFooter />
 </template>
