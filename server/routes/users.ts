@@ -19,6 +19,11 @@ usersRouter.get('/', async (_req, res) => {
   res.json(result)
 })
 
+usersRouter.get('/:id', async (_req, res) => {
+  const result = await db.query.users.findFirst({with: { posts: true }})
+  res.json(result)
+})
+
 usersRouter.post('/', async (req, res) => {
   const { firstName, lastName, email, password } = req.body as NewUser
 
