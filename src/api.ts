@@ -29,7 +29,7 @@ export const api = {
     request<Record<string, any>>(
         `/api/user-settings/${userId}`,
         { method: 'PATCH', body: JSON.stringify({ settings }) }
-    ).catch(e => { console.error('request failed:', e); throw e })
+    ).catch(e => { console.error('request failed:', e); throw e }),
 
   getColumns: (projectId: string) =>
     request<Column[]>(`/api/columns/${projectId}`),
