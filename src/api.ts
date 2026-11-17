@@ -1,5 +1,5 @@
 // Typed wrapper around the API. Types come straight from the DB models.
-import type {NewPost, NewUser, NewUserSettings, Post, User, UserWithPosts, UserSettings} from '../server/db/schema'
+import type {NewPost, NewUser, Post, User, UserWithPosts, UserSettings} from '../server/db/schema'
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
