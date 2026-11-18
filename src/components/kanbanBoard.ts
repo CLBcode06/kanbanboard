@@ -12,12 +12,32 @@ const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-3', name: 'Done', projectId: '', createdAt: '', position: 3 },
 ];
 
+const DEFAULT_ISSUES: Issue[] = [
+  {
+    id: 'default-0', name: 'Sample Issue 1', description: 'This is a sample issue.', context: '', columnId: 'default-0', createdAt: '', updatedAt: '', importanceWeight: 0, position: 0, typeId: '',
+    dueDate: null,
+    assigneeId: null
+  },
+  {
+    id: 'default-1', name: 'Sample Issue 2', description: 'This is another sample issue.', context: '', columnId: 'default-2', createdAt: '', updatedAt: '', importanceWeight: 0, position: 1, typeId: '',
+    dueDate: null,
+    assigneeId: null
+  },
+];
+
 export type ColumnWithIssues = Column & { issues?: Issue[] }
 
+const getDefaultBoard = (): ColumnWithIssues[] =>
+  DEFAULT_COLUMNS.map((col) => ({
+    ...col,
+    issues: DEFAULT_ISSUES.filter((issue) => issue.columnId === col.id).sort(
+      (a, b) => a.position - b.position,
+    ),
+  }))
 
 export function useKanbanBoard(projectId: string | (() => string)) {
   const project = ref<Project | null>(null)
-  const columns = ref<ColumnWithIssues[]>([...DEFAULT_COLUMNS])
+  const columns = ref<ColumnWithIssues[]>(getDefaultBoard())
   const isLoading = ref(false)
   const error = ref<string | null>(null)
   

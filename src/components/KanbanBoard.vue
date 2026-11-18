@@ -7,9 +7,7 @@ const props = defineProps<{
 
 const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.projectId)
 
-// const handleCreateIssue = (columnId: string) => {
-//   // TODO Implement the logic to create a new issue in the specified column
-// }
+
 </script>
 <template>
   <div class="kanban-board">
@@ -27,7 +25,7 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
           <header class="flex items-center justify-between">
             <h2 class="text-sm font-semibold">{{ column.name }}</h2>
             <button
-              class="btn !px-2.5 !py-1 text-xs"
+              class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
             >
               <!-- @click="addIssue(column.id)" implement later  --> 
@@ -35,15 +33,27 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
             </button>
           </header>
 
-          <div class="flex flex-1 flex-col gap-2.5 overflow-y-auto">
+          <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
             <article
               v-for="issue in column.issues ?? []"
               :key="issue.id"
-              class="card flex flex-col gap-2 p-3 transition hover:shadow-md"
+              class="issue-card shrink-0 flex flex-col gap-2 p-3"
             >
-              <h3 class="text-sm font-semibold">{{ issue.name }}</h3>
-              <p class="text-xs text-stone-600">{{ issue.description }}</p>
+              <h3 class="text-sm font-medium text-stone-900">
+                {{ issue.name }}
+              </h3>
+              <p v-if="issue.description" class="line-clamp-2 text-xs text-stone-600">
+                {{ issue.description }}
+              </p>
             </article>
+
+            <!-- Empty column -->
+            <p
+              v-if="(column.issues ?? []).length === 0"
+              class="rounded-md border border-dashed border-stone-300 py-6 text-center text-xs text-stone-400"
+            >
+              No issues
+            </p>
           </div>
         </div>
       </div>
