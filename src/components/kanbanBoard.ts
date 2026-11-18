@@ -3,6 +3,7 @@ import { ref, computed, toValue, watch } from 'vue'
 import { api } from '../api'
 import type { Column } from '../../server/db/schema/columns'
 import type { Project } from '../../server/db/schema/projects'
+import type { issues } from '../../server/db/schema/issues'
 
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-0', name: 'To Do', projectId: '', createdAt: '', position: 0 },
@@ -16,13 +17,14 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const columns = ref<Column[]>([...DEFAULT_COLUMNS])
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+  const currentProjectId = toValue(projectId)
 
   const sortedColumns = computed(() =>
     [...columns.value].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   )
 
   const fetchColumns = async () => {
-    const currentProjectId = toValue(projectId)
+    
     if (!currentProjectId) return
 
     isLoading.value = true
@@ -38,9 +40,9 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     }
   }
 
-  //   const fetchIssues = async () => {
-  //
-  //   };
+  const fetchIssues = async (columnId: string) => {
+    
+  }  
 
   watch(() => toValue(projectId), fetchColumns, { immediate: true })
 
