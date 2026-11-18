@@ -30,14 +30,21 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
               class="btn !px-2.5 !py-1 text-xs"
               title="add_issue"
             >
-              <!-- @click="handleCreateIssue(column.id)" should be implemented later -->
+              <!-- @click="addIssue(column.id)" implement later  --> 
               +
             </button>
           </header>
 
-          <!-- <div class="issues mt-2" v-for="issue in issues.filter(i => i.columnId === column.id)"> -->
-          <!-- Render issues here -->
-          <!-- </div> -->
+          <div class="flex flex-1 flex-col gap-2.5 overflow-y-auto">
+            <article
+              v-for="issue in column.issues ?? []"
+              :key="issue.id"
+              class="card flex flex-col gap-2 p-3 transition hover:shadow-md"
+            >
+              <h3 class="text-sm font-semibold">{{ issue.name }}</h3>
+              <p class="text-xs text-stone-600">{{ issue.description }}</p>
+            </article>
+          </div>
         </div>
       </div>
     </div>

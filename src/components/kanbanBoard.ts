@@ -3,7 +3,7 @@ import { ref, computed, toValue, watch } from 'vue'
 import { api } from '../api'
 import type { Column } from '../../server/db/schema/columns'
 import type { Project } from '../../server/db/schema/projects'
-import type { issues } from '../../server/db/schema/issues'
+import type { Issue } from '../../server/db/schema/issues'
 
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-0', name: 'To Do', projectId: '', createdAt: '', position: 0 },
@@ -12,19 +12,23 @@ const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-3', name: 'Done', projectId: '', createdAt: '', position: 3 },
 ];
 
+export type ColumnWithIssues = Column & { issues?: Issue[] }
+
+
 export function useKanbanBoard(projectId: string | (() => string)) {
   const project = ref<Project | null>(null)
-  const columns = ref<Column[]>([...DEFAULT_COLUMNS])
+  const columns = ref<ColumnWithIssues[]>([...DEFAULT_COLUMNS])
   const isLoading = ref(false)
   const error = ref<string | null>(null)
-  const currentProjectId = toValue(projectId)
+  
 
   const sortedColumns = computed(() =>
     [...columns.value].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   )
+  
 
-  const fetchColumns = async () => {
-    
+  const fetchBoard = async () => {
+    const currentProjectId = toValue(projectId)
     if (!currentProjectId) return
 
     isLoading.value = true
@@ -32,25 +36,29 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     try {
       const data = await api.getProject(currentProjectId)
       project.value = data
-      columns.value = data.columns ?? []
+      const columnsWithIssues = await Promise.all(
+      (data.columns ?? []).map(async (column) => {
+        const colIssues = await api.getIssues(column.id);
+        return {
+          ...column,
+          issues: colIssues.sort((a: { position: number }, b: { position: number }) => a.position - b.position),
+        };
+      }))
+      columns.value = columnsWithIssues
     } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Failed to load columns'
+      error.value = err instanceof Error ? err.message : 'Failed to load board'
     } finally {
       isLoading.value = false
     }
-  }
+  } 
 
-  const fetchIssues = async (columnId: string) => {
-    
-  }  
-
-  watch(() => toValue(projectId), fetchColumns, { immediate: true })
+  watch(() => toValue(projectId), fetchBoard, { immediate: true })
 
   return {
     sortedColumns,
     isLoading,
     error,
-    fetchColumns,
+    fetchBoard,
     project,
   }
 }

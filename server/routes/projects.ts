@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
-import { columns, projects } from '../db/schema/index.ts'
+import { columns, issues, projects } from '../db/schema/index.ts'
 
 const DEFAULT_COLUMNS = [
   { name: 'To Do', position: 0 },
@@ -27,6 +27,11 @@ projectsRouter.get('/:projectId', async (req, res) => {
     with: {
       columns: {
         orderBy: [asc(columns.position)],
+        with: {
+          issues: {
+            orderBy: [asc(issues.position)],
+          },
+        }
       },
     },
   })

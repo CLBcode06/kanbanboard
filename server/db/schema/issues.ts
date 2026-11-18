@@ -28,3 +28,6 @@ export const issues = sqliteTable('issues', {
   .notNull()
   .references(() => types.id, { onDelete: 'cascade' }),
 })
+
+export type Issue = typeof issues.$inferSelect
+export type NewIssue = typeof issues.$inferInsert
