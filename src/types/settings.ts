@@ -11,6 +11,10 @@ export interface StringSetting extends BaseSetting {
     placeholder?: string
 }
 
+export interface EmailSetting extends StringSetting {
+    type: 'email'
+}
+
 export interface IntSetting extends BaseSetting {
     type: 'int'
     value: number
