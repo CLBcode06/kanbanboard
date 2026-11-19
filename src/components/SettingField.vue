@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Setting } from '@/types/settings.ts'
+import {ref} from "vue";
 
 const setting = defineModel<Setting>({ required: true })
 
@@ -9,6 +10,13 @@ function update(value: Setting['value']) {
 
 function onString(e: Event) {
   update((e.target as HTMLInputElement).value)
+}
+
+const emailInvalid = ref(false)
+function onEmail(e: Event) {
+  const input = e.target as HTMLInputElement
+  emailInvalid.value = !input.validity.valid && input.value !== ''
+  if (input.validity.valid) update(input.value)
 }
 
 function onInt(e: Event) {
@@ -39,6 +47,17 @@ function onBoolean(e: Event) {
         :value="setting.value"
         :placeholder="setting.placeholder"
         @input="onString"
+    />
+
+    <input
+        v-else-if="setting.type === 'email'"
+        :id="setting.key"
+        type="email"
+        autocomplete="email"
+        :value="setting.value"
+        :placeholder="setting.placeholder ?? 'name@example.com'"
+        :class="{ invalid: emailInvalid }"
+        @input="onEmail"
     />
 
     <input
@@ -87,6 +106,7 @@ function onBoolean(e: Event) {
 }
 
 .setting input[type="text"],
+.setting input[type="email"],
 .setting input[type="number"] {
   padding: 0.4rem 0.6rem;
   border: 1px solid #d6d3d1;
@@ -95,7 +115,8 @@ function onBoolean(e: Event) {
   outline: none;
 }
 
-.setting input[type="text"] {
+.setting input[type="text"],
+.setting input[type="email"] {
   width: 14rem;
 }
 
@@ -105,6 +126,7 @@ function onBoolean(e: Event) {
 }
 
 .setting input[type="text"]:focus,
+.setting input[type="email"]:focus,
 .setting input[type="number"]:focus {
   border-color: #78716c;
   box-shadow: 0 0 0 3px rgba(120, 113, 108, 0.15);
@@ -115,5 +137,9 @@ function onBoolean(e: Event) {
   height: 1.1rem;
   cursor: pointer;
   accent-color: #1c1917;
+}
+
+.setting input.invalid {
+  border-color: #dc2626;
 }
 </style>

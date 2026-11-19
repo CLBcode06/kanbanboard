@@ -21,14 +21,14 @@ async function run(action: () => Promise<unknown>) {
 
 const settings = ref<Setting[]>([
   {
-    key: 'username',
-    label: 'Username',
-    type: 'string',
+    key: 'email',
+    label: 'Email',
+    type: 'email',
     value: '',
-    placeholder: 'Enter a name',
+    placeholder: 'Update your email',
     get: () => {
-      //TODO: get username
-      return "example-username"
+      const user = await api.getUser(userId)
+      return user ? user.email : ""
     },
     save: (username: string) => {
       //TODO: save username

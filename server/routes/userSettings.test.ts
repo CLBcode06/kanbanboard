@@ -16,10 +16,11 @@ afterAll(() => api.close())
 beforeEach(() => {
   resetDb()
 
-  //TODO: correct user body data
   const { json: user } = await api.post('/api/users', {
-    name: 'Ada',
-    email: 'ada@example.com'
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    email: 'ada@example.com',
+    password: 'pw-ada'
   })
   userId = user.id
 })

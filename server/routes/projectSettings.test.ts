@@ -16,8 +16,18 @@ afterAll(() => api.close())
 beforeEach(() => {
   resetDb()
 
-  //TODO: create test project
-  projectId = "example-project"
+  const { json: user } = await api.post('/api/users', {
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    email: 'ada@example.com',
+    password: 'pw-ada'
+  })
+
+  const { json: project} = await api.post('/api/projects', {
+    name: 'New Project',
+    ownerId: user.id
+  });
+  projectId = project.id
 })
 
 describe('PATCH /api/project-settings', () => {
