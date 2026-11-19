@@ -15,6 +15,11 @@ export interface EmailSetting extends StringSetting {
     type: 'email'
 }
 
+export interface ColourSetting extends BaseSetting {
+    type: 'colour'
+    value: string
+}
+
 export interface IntSetting extends BaseSetting {
     type: 'int'
     value: number

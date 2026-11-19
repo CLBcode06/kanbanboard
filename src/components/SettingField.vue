@@ -61,6 +61,14 @@ function onBoolean(e: Event) {
     />
 
     <input
+        v-else-if="setting.type === 'colour'"
+        :id="setting.key"
+        type="color"
+        :value="setting.value"
+        @input="onString"
+    />
+
+    <input
         v-else-if="setting.type === 'int'"
         :id="setting.key"
         type="number"
@@ -105,6 +113,15 @@ function onBoolean(e: Event) {
   color: #78716c;
 }
 
+.setting input[type="color"] {
+  border: 1px solid #d6d3d1;
+  border-radius: 6px;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  outline: none;
+}
+
 .setting input[type="text"],
 .setting input[type="email"],
 .setting input[type="number"] {
@@ -127,6 +144,7 @@ function onBoolean(e: Event) {
   
 .setting input[type="text"]:focus,
 .setting input[type="email"]:focus,
+.setting input[type="color"]:focus,
 .setting input[type="number"]:focus {
   border-color: #78716c;
   box-shadow: 0 0 0 3px rgba(120, 113, 108, 0.15);
