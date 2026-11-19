@@ -26,11 +26,11 @@ const settings = ref<Setting[]>([
     type: 'email',
     value: '',
     placeholder: 'Update your email',
-    get: () => {
+    get: async () => {
       const user = await api.getUser(userId)
       return user ? user.email : ""
     },
-    save: (username: string) => {
+    save: async (username: string) => {
       //TODO: save username
     }
   },
@@ -48,15 +48,14 @@ const values = computed(() =>
 
 onMounted(() => run(async () => {
   const userSettings =  await api.getUserSettings(userId)
-  console.log(userSettings)
-  settings.value.forEach(s => {
-    if(s.get) {
-      s.value = s.get()
+  settings.value.forEach(setting => {
+    if(setting.get) {
+      setting.get().then(value => setting.value = value)
       return
     }
 
-    if(!userSettings.hasOwnProperty(s.key)) return
-    s.value = userSettings[s.key]
+    if(!userSettings.hasOwnProperty(setting.key)) return
+    setting.value = userSettings[setting.key]
   })
 }))
 
