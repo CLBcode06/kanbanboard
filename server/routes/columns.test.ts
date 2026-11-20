@@ -1,13 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDb } from '../test/testDb.ts';
 import { startTestServer } from '../test/testApp.ts';
-import { users, projects, columns } from '../db/schema/index.ts';
+import { users, projects, columns, types, issues } from '../db/schema/index.ts';
 
-vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
+vi.mock('../db/index.ts', () => import('../test/testDb.ts'));
 
-describe('/api/columns', () => {
+describe('/api/issues', () => {
   let api: Awaited<ReturnType<typeof startTestServer>>;
-  let projectId: string;
+  let columnId: string;
+  let otherColumnId: string;
+  let typeId: string;
 
   beforeAll(async () => {
     api = await startTestServer();
@@ -20,69 +22,170 @@ describe('/api/columns', () => {
   beforeEach(async () => {
     await resetDb();
 
-    // Create a user and a project for testing, to allow for column creation
+    // Create a user, project, columns, and issue type to satisfy foreign keys
     const { db } = await import('../db/index.ts');
-    await db.insert(users).values({ id: "1", firstName: 'Edgar', lastName: 'Wright', email: 'EW@example.com', password: 'password' });
-    projectId = 'project1';
-    await db.insert(projects).values({ id: projectId, name: 'Board', ownerId: "1" });
-  });
+    await db.insert(users).values({
+      id: '1',
+      firstName: 'Edgar',
+      lastName: 'Wright',
+      email: 'EW@example.com',
+      password: 'password',
+    });
+    await db.insert(projects).values({ id: 'project1', name: 'Board', ownerId: '1' });
 
-  it('returns columns sorted by position', async () => {
-    const { db } = await import('../db/index.ts');
+    columnId = 'col1';
+    otherColumnId = 'col2';
     await db.insert(columns).values([
-      { id: 'last', name: 'Done', projectId, position: 2 },
-      { id: 'first', name: 'To Do', projectId, position: 0 },
-      { id: 'middle', name: 'In Progress', projectId, position: 1 },
-      // Positions out of order to test sorting
+      { id: columnId, name: 'To Do', projectId: 'project1', position: 0 },
+      { id: otherColumnId, name: 'Done', projectId: 'project1', position: 1 },
     ]);
 
-    const res = await api.get(`/api/columns/${projectId}`);
+    typeId = 'type1';
+    await db.insert(types).values({ id: typeId, title: 'Feature', projectId: 'project1', colourHex: 0, iconId: 'icon-feature' });
+  });
+
+  it('returns issues for a column sorted by position', async () => {
+    const { db } = await import('../db/index.ts');
+    await db.insert(issues).values([
+      {
+        id: 'last',
+        name: 'Third Issue',
+        description: 'Desc',
+        context: 'Ctx',
+        columnId,
+        typeId,
+        position: 2,
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'first',
+        name: 'First Issue',
+        description: 'Desc',
+        context: 'Ctx',
+        columnId,
+        typeId,
+        position: 0,
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'middle',
+        name: 'Second Issue',
+        description: 'Desc',
+        context: 'Ctx',
+        columnId,
+        typeId,
+        position: 1,
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'other',
+        name: 'Other Column Issue',
+        description: 'Desc',
+        context: 'Ctx',
+        columnId: otherColumnId,
+        typeId,
+        position: 0,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+
+    const res = await api.get(`/api/issues/${columnId}`);
     expect(res.status).toBe(200);
-    expect(res.json.map((c: { name: string }) => c.name)).toEqual([
-      'To Do',
-      'In Progress',
-      'Done',
+    expect(res.json.map((i: { name: string }) => i.name)).toEqual([
+      'First Issue',
+      'Second Issue',
+      'Third Issue',
     ]);
   });
 
-  it('creates a new column, with default position at the end', async () => {
-    await api.post('/api/columns', { name: 'Backlog', projectId });
-    const res = await api.post('/api/columns', { name: '  Review  ', projectId });
-    // tests that whitespace is trimmed and position is set to 1 (after Backlog at position 0)
+  it('creates a new issue, trims fields, and sets default position at the end', async () => {
+    await api.post('/api/issues', {
+      name: 'First Task',
+      description: 'Initial setup',
+      context: 'Backend',
+      columnId,
+      typeId,
+    });
+
+    const res = await api.post('/api/issues', {
+      name: '  Second Task  ',
+      description: '  Trimmed description  ',
+      context: '  Frontend  ',
+      columnId,
+      typeId,
+      importanceWeight: 3,
+      dueDate: '2026-12-01',
+    });
+
     expect(res.status).toBe(201);
-    expect(res.json.name).toBe('Review');
+    expect(res.json.name).toBe('Second Task');
+    expect(res.json.description).toBe('Trimmed description');
+    expect(res.json.context).toBe('Frontend');
     expect(res.json.position).toBe(1);
+    expect(res.json.importanceWeight).toBe(3);
+    expect(res.json.dueDate).toBe(new Date('2026-12-01').toISOString());
   });
 
-  it('returns 400 when name or projectId is missing', async () => {
-    const blankName = await api.post('/api/columns', { name: '   ', projectId });
+  it('returns 400 when required fields are missing or blank', async () => {
+    const blankName = await api.post('/api/issues', {
+      name: '   ',
+      description: 'Desc',
+      context: 'Ctx',
+      columnId,
+      typeId,
+    });
     expect(blankName.status).toBe(400);
 
-    const noProject = await api.post('/api/columns', { name: 'Valid Name' });
-    expect(noProject.status).toBe(400);
+    const missingFields = await api.post('/api/issues', {
+      name: 'Valid Name',
+      columnId,
+    });
+    expect(missingFields.status).toBe(400);
   });
 
-  it('updates a column name and position', async () => {
-    const created = await api.post('/api/columns', { name: 'Old Name', projectId });
-    const colId = created.json.id;
+  it('updates an issue and moves it between columns', async () => {
+    const created = await api.post('/api/issues', {
+      name: 'Old Title',
+      description: 'Old Desc',
+      context: 'Old Ctx',
+      columnId,
+      typeId,
+    });
+    const issueId = created.json.id;
 
-    const res = await api.patch(`/api/columns/${colId}`, { name: 'New Name', position: 5 });
+    const res = await api.patch(`/api/issues/${issueId}`, {
+      name: '  New Title  ',
+      columnId: otherColumnId,
+      position: 0.5,
+      dueDate: null,
+    });
+
     expect(res.status).toBe(200);
-    expect(res.json.name).toBe('New Name');
-    expect(res.json.position).toBe(5);
+    expect(res.json.name).toBe('New Title');
+    expect(res.json.description).toBe('Old Desc');
+    expect(res.json.columnId).toBe(otherColumnId);
+    expect(res.json.position).toBe(0.5);
+    expect(res.json.dueDate).toBeNull();
   });
 
-  it('returns 404 when updating a non-existent column', async () => {
-    const res = await api.patch('/api/columns/does-not-exist', { name: 'Test' });
+  it('returns 404 when updating a non-existent issue', async () => {
+    const res = await api.patch('/api/issues/does-not-exist', { name: 'Test' });
     expect(res.status).toBe(404);
   });
 
-  it('deletes a column and returns 204', async () => {
-    const created = await api.post('/api/columns', { name: 'Temp', projectId });
-    const delRes = await api.delete(`/api/columns/${created.json.id}`);
+  it('deletes an issue and returns 204', async () => {
+    const created = await api.post('/api/issues', {
+      name: 'Temp Issue',
+      description: 'Desc',
+      context: 'Ctx',
+      columnId,
+      typeId,
+    });
+
+    const delRes = await api.delete(`/api/issues/${created.json.id}`);
     expect(delRes.status).toBe(204);
 
-    const listRes = await api.get(`/api/columns/${projectId}`);
+    const listRes = await api.get(`/api/issues/${columnId}`);
     expect(listRes.json).toEqual([]);
   });
 });

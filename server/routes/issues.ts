@@ -59,11 +59,10 @@ issuesRouter.post('/', async (req, res) => {
         position: nextPosition,
         createdAt: new Date().toISOString(),
         dueDate: dueDate ? new Date(dueDate).toISOString() : null,
-        ...(dueDate !== undefined && { dueDate }),
         ...(assigneeId !== undefined && { assigneeId }),
         ...(importanceWeight !== undefined && { importanceWeight })
-    })
-
+    }).returning()
+    
     res.status(201).json(result)
 })
 
