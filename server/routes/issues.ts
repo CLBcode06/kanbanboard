@@ -50,20 +50,21 @@ issuesRouter.post('/', async (req, res) => {
     nextPosition = existing.length
   }
 
-    const result = await db.insert(issues).values({
-        name: name.trim(),
-        description: description.trim(),
-        context: context.trim(),
-        columnId,
-        typeId,
-        position: nextPosition,
-        createdAt: new Date().toISOString(),
-        dueDate: dueDate ? new Date(dueDate).toISOString() : null,
-        ...(assigneeId !== undefined && { assigneeId }),
-        ...(importanceWeight !== undefined && { importanceWeight })
-    }).returning()
-    
-    res.status(201).json(result)
+    const [result] = await db.insert(issues).values({
+      name: name.trim(),
+      description: description.trim(),
+      context: context.trim(),
+      columnId,
+      typeId,
+      position: nextPosition,
+      createdAt: new Date().toISOString(),
+      dueDate: dueDate ? new Date(dueDate).toISOString() : null,
+      ...(assigneeId !== undefined && { assigneeId }),
+      ...(importanceWeight !== undefined && { importanceWeight }),
+    })
+    .returning()
+
+  res.status(201).json(result)
 })
 
 issuesRouter.patch('/:issueId', async (req, res) => {

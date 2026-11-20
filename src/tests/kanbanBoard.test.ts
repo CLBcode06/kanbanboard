@@ -7,12 +7,14 @@ vi.mock('../api', () => ({
   api: {
     getProject: vi.fn(),
     getColumns: vi.fn(),
+    getIssues: vi.fn(),
   },
 }));
 
 describe('KanbanBoard.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(api.getIssues).mockResolvedValue([]);
   });
 
   it('renders fallback title and default columns when projectId is empty', () => {
