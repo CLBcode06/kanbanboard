@@ -60,6 +60,8 @@ describe('userSettings table', () => {
   })
 })
 
+//TODO: write project settings tests
+
 describe('posts table', () => {
   it('has sensible defaults: empty body, unpublished', async () => {
     const user = await addUser()
