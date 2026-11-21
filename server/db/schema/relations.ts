@@ -4,6 +4,9 @@ import { posts, type Post } from './posts.ts'
 import { users, type User } from './users.ts'
 import { columns } from './columns.ts'
 import { projects } from './projects.ts'
+import { issues } from './issues.ts'
+import { types } from './types.ts'
+import { icons } from './icons.ts'
 
 export const usersRelations = relations(users, ({ many }) => ({
   posts: many(posts),
@@ -17,8 +20,14 @@ export const projectsRelations = relations(projects, ({ many }) => ({
   columns: many(columns),
 }))
 
-export const columnsRelations = relations(columns, ({ one }) => ({
+export const columnsRelations = relations(columns, ({ one, many }) => ({
   project: one(projects, { fields: [columns.projectId], references: [projects.id] }),
+  issues: many(issues),
+}))
+
+export const issuesRelations = relations(issues, ({ one }) => ({
+  column: one(columns, { fields: [issues.columnId], references: [columns.id] }),
+  type: one(types, { fields: [issues.typeId], references: [types.id] }),
 }))
 
 // Combined types for queries that use `with: { ... }`
@@ -26,4 +35,4 @@ export type UserWithPosts = User & { posts: Post[] }
 export type PostWithAuthor = Post & { author: User }
 export type ProjectWithColumns = typeof projects.$inferSelect & { columns: typeof columns.$inferSelect[] }
 export type ColumnWithProject = typeof columns.$inferSelect & { project: typeof projects.$inferSelect }
-export type ProjectWithOwner = typeof projects.$inferSelect & { owner: User }
+export type ColumnWithIssues = typeof columns.$inferSelect & { issues: typeof issues.$inferSelect[] }
