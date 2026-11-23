@@ -14,16 +14,34 @@ const DEFAULT_COLUMNS: Column[] = [
 
 const DEFAULT_ISSUES: Issue[] = [
   {
-    id: 'default-0', name: 'Sample Issue 1', description: 'This is a sample issue.', context: '', columnId: 'default-0', createdAt: '', updatedAt: '', importanceWeight: 0, position: 0, typeId: '',
+    id: 'default-0',
+    name: 'Sample Issue 1',
+    description: 'This is a sample issue.',
+    context: '',
+    columnId: 'default-0',
+    createdAt: '',
+    updatedAt: '',
+    importanceWeight: 0,
+    position: 0,
+    typeId: '',
     dueDate: null,
-    assigneeId: null
+    assigneeId: null,
   },
   {
-    id: 'default-1', name: 'Sample Issue 2', description: 'This is another sample issue.', context: '', columnId: 'default-2', createdAt: '', updatedAt: '', importanceWeight: 0, position: 1, typeId: '',
+    id: 'default-1',
+    name: 'Sample Issue 2',
+    description: 'This is another sample issue.',
+    context: '',
+    columnId: 'default-2',
+    createdAt: '',
+    updatedAt: '',
+    importanceWeight: 0,
+    position: 1,
+    typeId: '',
     dueDate: null,
-    assigneeId: null
+    assigneeId: null,
   },
-];
+]
 
 export type ColumnWithIssues = Column & { issues?: Issue[] }
 
@@ -40,12 +58,10 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const columns = ref<ColumnWithIssues[]>(getDefaultBoard())
   const isLoading = ref(false)
   const error = ref<string | null>(null)
-  
 
   const sortedColumns = computed(() =>
     [...columns.value].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   )
-  
 
   const fetchBoard = async () => {
     const currentProjectId = toValue(projectId)
@@ -57,20 +73,23 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       const data = await api.getProject(currentProjectId)
       project.value = data
       const columnsWithIssues = await Promise.all(
-      (data.columns ?? []).map(async (column) => {
-        const colIssues = await api.getIssues(column.id);
-        return {
-          ...column,
-          issues: colIssues.sort((a: { position: number }, b: { position: number }) => a.position - b.position),
-        };
-      }))
+        (data.columns ?? []).map(async (column) => {
+          const colIssues = await api.getIssues(column.id)
+          return {
+            ...column,
+            issues: colIssues.sort(
+              (a: { position: number }, b: { position: number }) => a.position - b.position,
+            ),
+          }
+        }),
+      )
       columns.value = columnsWithIssues
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to load board'
     } finally {
       isLoading.value = false
     }
-  } 
+  }
 
   watch(() => toValue(projectId), fetchBoard, { immediate: true })
 

@@ -6,8 +6,6 @@ const props = defineProps<{
 }>()
 
 const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.projectId)
-
-
 </script>
 <template>
   <div class="kanban-board">
@@ -16,7 +14,9 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
     <div v-else>
       <h1 class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
 
-      <div class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4">
+      <div
+        class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
+      >
         <div
           v-for="column in sortedColumns"
           :key="column.id"
@@ -28,7 +28,7 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
               class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
             >
-              <!-- @click="addIssue(column.id)" implement later  --> 
+              <!-- @click="addIssue(column.id)" implement later  -->
               +
             </button>
           </header>

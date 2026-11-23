@@ -31,7 +31,7 @@ projectsRouter.get('/:projectId', async (req, res) => {
           issues: {
             orderBy: [asc(issues.position)],
           },
-        }
+        },
       },
     },
   })
