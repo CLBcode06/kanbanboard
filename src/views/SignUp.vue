@@ -23,7 +23,9 @@ const {
   passwordInput,
   confirmPasswordInput,
   signUp,
-} = useSignUp()
+} = useSignUp(() => {
+  emit('navigate', '/') // WIll eventually be tagged to a home page
+})
 
 // Keep input references available for Vue's template.
 void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordInput]

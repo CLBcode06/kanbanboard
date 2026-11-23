@@ -1,7 +1,13 @@
+
 import { ref, nextTick } from 'vue'
 import { api } from '../api'
 
-type FieldName = 'firstName' | 'lastName' | 'email' | 'password' | 'confirmPassword'
+type FieldName =
+    | 'firstName'
+    | 'lastName'
+    | 'email'
+    | 'password'
+    | 'confirmPassword'
 
 export function useSignUp(onSuccess?: () => void) {
   // Form fields
@@ -60,7 +66,9 @@ export function useSignUp(onSuccess?: () => void) {
     // Email validation
     if (!email.value.trim()) {
       errors.value.email = 'Please enter your email address.'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+    } else if (
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())
+    ) {
       errors.value.email = 'Please enter a valid email address.'
     }
 
@@ -68,7 +76,8 @@ export function useSignUp(onSuccess?: () => void) {
     if (!password.value) {
       errors.value.password = 'Please enter a password.'
     } else if (password.value.length < 8) {
-      errors.value.password = 'Your password must be at least 8 characters long.'
+      errors.value.password =
+          'Your password must be at least 8 characters long.'
     }
 
     // Confirm password validation
@@ -84,13 +93,13 @@ export function useSignUp(onSuccess?: () => void) {
   // Focus the first invalid input.
   async function focusFirstInvalidField() {
     const firstInvalidField = (
-      [
-        ['firstName', firstNameInput],
-        ['lastName', lastNameInput],
-        ['email', emailInput],
-        ['password', passwordInput],
-        ['confirmPassword', confirmPasswordInput],
-      ] as const
+        [
+          ['firstName', firstNameInput],
+          ['lastName', lastNameInput],
+          ['email', emailInput],
+          ['password', passwordInput],
+          ['confirmPassword', confirmPasswordInput],
+        ] as const
     ).find(([field]) => errors.value[field])
 
     if (!firstInvalidField) {
@@ -101,38 +110,48 @@ export function useSignUp(onSuccess?: () => void) {
     firstInvalidField[1].value?.focus()
   }
 
-  // Sign-up function
+  // Register a new user.
   async function signUp() {
     clearErrors()
 
+    // Stop registration if frontend validation fails.
     if (!validateForm()) {
       await focusFirstInvalidField()
       return
     }
 
-    // Create account.
     try {
+      // Send registration details to the backend.
       await api.createUser({
         firstName: firstName.value.trim(),
         lastName: lastName.value.trim(),
-        email: email.value.trim(),
+        email: email.value.trim().toLowerCase(),
         password: password.value,
       })
 
-      successMessage.value = 'Your account has been created successfully!'
+      // Display confirmation after successful backend response.
+      successMessage.value =
+          'Your account has been created successfully!'
 
-      // Reset form fields.
+      // Clear form fields.
       firstName.value = ''
       lastName.value = ''
       email.value = ''
       password.value = ''
       confirmPassword.value = ''
 
-      // Navigate only after successful account creation.
+      // Allow the user to see the success message.
+      await new Promise(resolve => setTimeout(resolve, 2000))
+
+      // Navigate after successful registration.
       onSuccess?.()
+
     } catch (error) {
+      // Display errors returned by the backend.
       message.value =
-        error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+          error instanceof Error
+              ? error.message
+              : 'Something went wrong. Please try again.'
     }
   }
 
