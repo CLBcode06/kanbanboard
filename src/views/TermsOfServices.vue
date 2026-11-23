@@ -1,17 +1,8 @@
+
 <script setup lang="ts">
-const sections = [
-  { id: 'introduction', title: '1. Introduction' },
-  { id: 'acceptance', title: '2. Acceptance of Terms' },
-  { id: 'accounts', title: '3. User Accounts' },
-  { id: 'responsibilities', title: '4. User Responsibilities' },
-  { id: 'services', title: '5. Use of Services' },
-  { id: 'privacy', title: '6. Privacy and Data' },
-  { id: 'intellectual-property', title: '7. Intellectual Property' },
-  { id: 'availability', title: '8. Service Availability' },
-  { id: 'termination', title: '9. Account Termination' },
-  { id: 'changes', title: '10. Changes to These Terms' },
-  { id: 'contact', title: '11. Contact Information' },
-]
+import termsData from '../data/termsOfServices.json'
+
+const sections = termsData.sections
 </script>
 
 <template>
@@ -25,19 +16,19 @@ const sections = [
 
           <h1>Terms of <span>Service</span></h1>
 
-          <p>Please read these terms and conditions carefully before using KanBan Board.</p>
+          <p>{{ termsData.description }}</p>
 
           <div class="terms-meta">
-            <span>Last updated: [Insert date]</span>
+            <span>Last updated: {{ termsData.lastUpdated }}</span>
             <span class="meta-divider"></span>
-            <span>Reading time: 8 minutes</span>
+            <span>Reading time: {{ termsData.readingTime }}</span>
           </div>
         </div>
 
         <!-- Placeholder notice -->
         <div class="terms-notice">
-          <strong>Placeholder document</strong>
-          <p>This page currently contains Lorem Ipsum placeholder text.</p>
+          <strong>{{ termsData.notice.title }}</strong>
+          <p>{{ termsData.notice.text }}</p>
         </div>
 
         <!-- Table of contents -->
@@ -55,133 +46,32 @@ const sections = [
 
         <!-- Terms content -->
         <article class="terms-content">
-          <section id="introduction">
-            <h2>1. Introduction</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum ante ipsum primis
-              in faucibus orci luctus et ultrices posuere cubilia curae. Integer vitae justo nec
-              lectus consequat tincidunt. Sed euismod, mauris at facilisis malesuada, neque libero
-              consequat sapien, vel tincidunt lectus ligula vitae nunc.
-            </p>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent vulputate, sapien
-              vel tincidunt consequat, lorem erat posuere lectus, at tristique neque nulla sed
-              augue.
-            </p>
-          </section>
+          <section
+              v-for="section in sections"
+              :key="section.id"
+              :id="section.id"
+          >
+            <h2>{{ section.title }}</h2>
 
-          <section id="acceptance">
-            <h2>2. Acceptance of Terms</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur euismod, neque sed
-              tincidunt tincidunt, justo ipsum consequat neque, vel facilisis nisl augue vel mauris.
+            <p
+                v-for="(paragraph, index) in section.paragraphs"
+                :key="index"
+            >
+              {{ paragraph }}
             </p>
-            <p>
-              Donec vitae neque at erat interdum tincidunt. Nulla facilisi. Morbi ac augue eget
-              ligula vestibulum pellentesque. Suspendisse potenti.
-            </p>
-          </section>
 
-          <section id="accounts">
-            <h2>3. User Accounts</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean consequat, felis non
-              tincidunt elementum, lorem nulla tincidunt justo, vitae tincidunt ipsum magna vitae
-              neque.
-            </p>
-            <ul>
-              <li>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</li>
-              <li>Vestibulum ante ipsum primis in faucibus orci luctus.</li>
-              <li>Integer vitae justo nec lectus consequat tincidunt.</li>
-              <li>Praesent vulputate sapien vel tincidunt consequat.</li>
+            <ul v-if="section.list">
+              <li
+                  v-for="(item, index) in section.list"
+                  :key="index"
+              >
+                {{ item }}
+              </li>
             </ul>
-          </section>
 
-          <section id="responsibilities">
-            <h2>4. User Responsibilities</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed consequat sem sed lacus
-              interdum, eget malesuada lorem consequat. Donec commodo, magna vitae malesuada
-              interdum, neque neque consequat lectus, vitae sollicitudin libero felis vel sapien.
+            <p v-if="section.contactEmail">
+              <strong>Email:</strong> {{ section.contactEmail }}
             </p>
-            <p>
-              Nunc malesuada, velit non volutpat malesuada, sapien libero interdum erat, quis
-              tincidunt lacus lectus vitae augue.
-            </p>
-          </section>
-
-          <section id="services">
-            <h2>5. Use of Services</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo nec
-              lectus consequat tincidunt. Suspendisse potenti. Duis consequat, sapien vitae
-              malesuada tristique, massa risus tincidunt ligula, sed consequat neque lorem quis
-              arcu.
-            </p>
-            <p>
-              Aliquam erat volutpat. Proin tincidunt lorem vitae mauris consequat, sed vestibulum
-              lacus suscipit. Mauris commodo augue vitae lorem tincidunt.
-            </p>
-          </section>
-
-          <section id="privacy">
-            <h2>6. Privacy and Data</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed euismod, mauris at
-              facilisis malesuada, neque libero consequat sapien, vel tincidunt lectus ligula vitae
-              nunc.
-            </p>
-            <p>
-              Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia
-              curae. Donec vitae neque at erat interdum tincidunt.
-            </p>
-          </section>
-
-          <section id="intellectual-property">
-            <h2>7. Intellectual Property</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent vulputate sapien vel
-              tincidunt consequat. Curabitur euismod, neque sed tincidunt tincidunt, justo ipsum
-              consequat neque.
-            </p>
-          </section>
-
-          <section id="availability">
-            <h2>8. Service Availability</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean consequat felis non
-              tincidunt elementum. Integer vitae justo nec lectus consequat tincidunt.
-            </p>
-          </section>
-
-          <section id="termination">
-            <h2>9. Account Termination</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec commodo, magna vitae
-              malesuada interdum, neque neque consequat lectus. Nulla facilisi.
-            </p>
-            <p>
-              Morbi ac augue eget ligula vestibulum pellentesque. Suspendisse potenti. Sed euismod
-              mauris at facilisis malesuada.
-            </p>
-          </section>
-
-          <section id="changes">
-            <h2>10. Changes to These Terms</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum ante ipsum primis
-              in faucibus orci luctus et ultrices posuere cubilia curae. Praesent vulputate sapien
-              vel tincidunt consequat.
-            </p>
-          </section>
-
-          <section id="contact">
-            <h2>11. Contact Information</h2>
-            <p>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae justo nec
-              lectus consequat tincidunt. Donec vitae neque at erat interdum tincidunt.
-            </p>
-            <p><strong>Email:</strong> [Insert contact email]</p>
           </section>
         </article>
 
