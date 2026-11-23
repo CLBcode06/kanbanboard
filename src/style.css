@@ -88,6 +88,25 @@ input:focus-visible {
 }
 
 /* ========================================
+   KANBAN BOARD
+======================================== */
+
+.issue-card {
+  width: 100%;
+  max-width: 560px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #e1e5ea;
+  border-radius: 12px;
+}
+
+.issue-card:hover {
+  box-shadow: 0 5px 20px rgba(23, 33, 43, 0.15);
+}
+
+/* ========================================
    NAVIGATION BAR
 ======================================== */
 

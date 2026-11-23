@@ -58,4 +58,6 @@ export const api = {
   getColumns: (projectId: string) => request<Column[]>(`/api/columns/${projectId}`),
   getProject: (projectId: string) =>
     request<Project & { columns: Column[] }>(`/api/projects/${projectId}`),
+  getIssues: (columnId: string) =>
+    request<any[]>(`/api/issues/${columnId}`),
 }
