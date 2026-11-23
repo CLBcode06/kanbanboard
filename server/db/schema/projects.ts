@@ -4,8 +4,8 @@ import { users } from './users.ts'
 
 export const projects = sqliteTable('projects', {
   id: text('id')
-  .primaryKey()
-  .$defaultFn(() => crypto.randomUUID()),
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
   name: text('name').notNull(),
   createdAt: text('created_at')
     .notNull()
@@ -15,7 +15,7 @@ export const projects = sqliteTable('projects', {
     .default(sql`CURRENT_TIMESTAMP`),
   ownerId: text('owner_id')
     .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }), 
+    .references(() => users.id, { onDelete: 'cascade' }),
 })
 
 export type Project = typeof projects.$inferSelect

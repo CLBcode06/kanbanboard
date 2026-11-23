@@ -14,19 +14,17 @@ export const issues = sqliteTable('issues', {
   columnId: text('column_id')
     .notNull()
     .references(() => columns.id, { onDelete: 'cascade' }),
-  createdAt: text('created_at')
-    .notNull(),
+  createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
   dueDate: text('due_date'),
-  assigneeId: text('assignee_id')
-    .references(() => users.id, { onDelete: 'set null' }),
+  assigneeId: text('assignee_id').references(() => users.id, { onDelete: 'set null' }),
   importanceWeight: integer('importance_weight').notNull().default(0),
   position: real('position').notNull().default(0),
   typeId: text('type_id')
-  .notNull()
-  .references(() => types.id, { onDelete: 'cascade' }),
+    .notNull()
+    .references(() => types.id, { onDelete: 'cascade' }),
 })
 
 export type Issue = typeof issues.$inferSelect

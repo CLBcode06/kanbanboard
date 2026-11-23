@@ -51,32 +51,22 @@ const sections = privacyData.sections
 
         <!-- Privacy policy -->
         <div class="privacy-content">
-          <section
-              v-for="section in sections"
-              :key="section.id"
-              :id="section.id"
-          >
+          <section v-for="section in sections" :key="section.id" :id="section.id">
             <h2>{{ section.title }}</h2>
 
-            <p
-                v-for="(paragraph, index) in section.paragraphs"
-                :key="index"
-            >
+            <p v-for="(paragraph, index) in section.paragraphs" :key="index">
               {{ paragraph }}
             </p>
 
             <ul v-if="section.list">
-              <li
-                  v-for="(item, index) in section.list"
-                  :key="index"
-              >
+              <li v-for="(item, index) in section.list" :key="index">
                 {{ item }}
               </li>
             </ul>
 
             <p
-                v-for="(paragraph, index) in section.additionalParagraphs || []"
-                :key="`additional-${index}`"
+              v-for="(paragraph, index) in section.additionalParagraphs || []"
+              :key="`additional-${index}`"
             >
               {{ paragraph }}
             </p>
@@ -89,9 +79,7 @@ const sections = privacyData.sections
 
         <!-- Footer -->
         <footer class="privacy-footer">
-          <a href="/" @click.prevent="emit('navigate', '/')">
-            Back to Sign Up
-          </a>
+          <a href="/" @click.prevent="emit('navigate', '/')"> Back to Sign Up </a>
 
           <span>© {{ new Date().getFullYear() }} KanBan Board</span>
         </footer>

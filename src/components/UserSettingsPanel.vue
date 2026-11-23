@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import {ref, computed, onMounted} from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import type { Setting } from '@/types/settings'
 import SettingField from './SettingField.vue'
-import {api} from "@/api.ts";
-import {USER_SETTINGS} from "@/../server/db/schema";
+import { api } from '@/api.ts'
+import { USER_SETTINGS } from '@/../server/db/schema'
 
 //TODO: get userId
 const userId = 'userIdHere'
@@ -28,51 +28,51 @@ const settings = ref<Setting[]>([
     placeholder: 'Enter a name',
     get: () => {
       //TODO: get username
-      return "example-username"
+      return 'example-username'
     },
     save: (username: string) => {
       //TODO: save username
-    }
+    },
   },
   {
     ...USER_SETTINGS.darkMode,
-    key: "darkMode"
+    key: 'darkMode',
   },
 ])
 
 const values = computed(() =>
-    Object.fromEntries(
-        settings.value.filter(s => !s.save).map(s => [s.key, s.value])
-    )
+  Object.fromEntries(settings.value.filter((s) => !s.save).map((s) => [s.key, s.value])),
 )
 
-onMounted(() => run(async () => {
-  const userSettings =  await api.getUserSettings(userId)
-  console.log(userSettings)
-  settings.value.forEach(s => {
-    if(s.get) {
-      s.value = s.get()
-      return
-    }
+onMounted(() =>
+  run(async () => {
+    const userSettings = await api.getUserSettings(userId)
+    console.log(userSettings)
+    settings.value.forEach((s) => {
+      if (s.get) {
+        s.value = s.get()
+        return
+      }
 
-    if(!userSettings.hasOwnProperty(s.key)) return
-    s.value = userSettings[s.key]
-  })
-}))
+      if (!userSettings.hasOwnProperty(s.key)) return
+      s.value = userSettings[s.key]
+    })
+  }),
+)
 
 function save() {
-  settings.value.filter(s => s.save).forEach(s => s.save(s.value))
-  return run(() =>  api.updateUserSettings(userId, values.value))
+  settings.value.filter((s) => s.save).forEach((s) => s.save(s.value))
+  return run(() => api.updateUserSettings(userId, values.value))
 }
-
 </script>
 
 <template>
   <div class="settings_panel">
-    <SettingField class="settings_field"
-                  v-for="(s, i) in settings"
-                  :key="s.key"
-                  v-model="settings[i]"
+    <SettingField
+      class="settings_field"
+      v-for="(s, i) in settings"
+      :key="s.key"
+      v-model="settings[i]"
     />
 
     <button class="save_button" @click="save">Save</button>

@@ -1,13 +1,7 @@
-
 import { ref, nextTick } from 'vue'
 import { api } from '../api'
 
-type FieldName =
-    | 'firstName'
-    | 'lastName'
-    | 'email'
-    | 'password'
-    | 'confirmPassword'
+type FieldName = 'firstName' | 'lastName' | 'email' | 'password' | 'confirmPassword'
 
 export function useSignUp(onSuccess?: () => void) {
   // Form fields
@@ -66,9 +60,7 @@ export function useSignUp(onSuccess?: () => void) {
     // Email validation
     if (!email.value.trim()) {
       errors.value.email = 'Please enter your email address.'
-    } else if (
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())
-    ) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
       errors.value.email = 'Please enter a valid email address.'
     }
 
@@ -76,8 +68,7 @@ export function useSignUp(onSuccess?: () => void) {
     if (!password.value) {
       errors.value.password = 'Please enter a password.'
     } else if (password.value.length < 8) {
-      errors.value.password =
-          'Your password must be at least 8 characters long.'
+      errors.value.password = 'Your password must be at least 8 characters long.'
     }
 
     // Confirm password validation
@@ -93,13 +84,13 @@ export function useSignUp(onSuccess?: () => void) {
   // Focus the first invalid input.
   async function focusFirstInvalidField() {
     const firstInvalidField = (
-        [
-          ['firstName', firstNameInput],
-          ['lastName', lastNameInput],
-          ['email', emailInput],
-          ['password', passwordInput],
-          ['confirmPassword', confirmPasswordInput],
-        ] as const
+      [
+        ['firstName', firstNameInput],
+        ['lastName', lastNameInput],
+        ['email', emailInput],
+        ['password', passwordInput],
+        ['confirmPassword', confirmPasswordInput],
+      ] as const
     ).find(([field]) => errors.value[field])
 
     if (!firstInvalidField) {
@@ -130,8 +121,7 @@ export function useSignUp(onSuccess?: () => void) {
       })
 
       // Display confirmation after successful backend response.
-      successMessage.value =
-          'Your account has been created successfully!'
+      successMessage.value = 'Your account has been created successfully!'
 
       // Clear form fields.
       firstName.value = ''
@@ -141,17 +131,14 @@ export function useSignUp(onSuccess?: () => void) {
       confirmPassword.value = ''
 
       // Allow the user to see the success message.
-      await new Promise(resolve => setTimeout(resolve, 2000))
+      await new Promise((resolve) => setTimeout(resolve, 2000))
 
       // Navigate after successful registration.
       onSuccess?.()
-
     } catch (error) {
       // Display errors returned by the backend.
       message.value =
-          error instanceof Error
-              ? error.message
-              : 'Something went wrong. Please try again.'
+        error instanceof Error ? error.message : 'Something went wrong. Please try again.'
     }
   }
 

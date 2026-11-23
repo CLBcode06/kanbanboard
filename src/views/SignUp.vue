@@ -37,12 +37,12 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
 
 <template>
   <AuthLayout
-      title="Sign Up"
-      subtitle="Create an account to get started."
-      footer-text="Already have an account?"
-      footer-link-text="Log in"
-      footer-link="/login"
-      @navigate="router.push($event)"
+    title="Sign Up"
+    subtitle="Create an account to get started."
+    footer-text="Already have an account?"
+    footer-link-text="Log in"
+    footer-link="/login"
+    @navigate="router.push($event)"
   >
     <form class="signup-form" @submit.prevent="signUp">
       <!-- First and last name -->
@@ -51,14 +51,14 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
           <label for="firstName">First name</label>
 
           <input
-              id="firstName"
-              ref="firstNameInput"
-              v-model="firstName"
-              type="text"
-              placeholder="Enter your first name"
-              autocomplete="given-name"
-              :aria-invalid="!!errors.firstName"
-              :aria-describedby="errors.firstName ? 'firstName-error' : undefined"
+            id="firstName"
+            ref="firstNameInput"
+            v-model="firstName"
+            type="text"
+            placeholder="Enter your first name"
+            autocomplete="given-name"
+            :aria-invalid="!!errors.firstName"
+            :aria-describedby="errors.firstName ? 'firstName-error' : undefined"
           />
 
           <div class="field-error-container">
@@ -73,14 +73,14 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
           <label for="lastName">Last name</label>
 
           <input
-              id="lastName"
-              ref="lastNameInput"
-              v-model="lastName"
-              type="text"
-              placeholder="Enter your last name"
-              autocomplete="family-name"
-              :aria-invalid="!!errors.lastName"
-              :aria-describedby="errors.lastName ? 'lastName-error' : undefined"
+            id="lastName"
+            ref="lastNameInput"
+            v-model="lastName"
+            type="text"
+            placeholder="Enter your last name"
+            autocomplete="family-name"
+            :aria-invalid="!!errors.lastName"
+            :aria-describedby="errors.lastName ? 'lastName-error' : undefined"
           />
 
           <div class="field-error-container">
@@ -97,14 +97,14 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
         <label for="email">Email address</label>
 
         <input
-            id="email"
-            ref="emailInput"
-            v-model="email"
-            type="email"
-            placeholder="Enter your email address"
-            autocomplete="email"
-            :aria-invalid="!!errors.email"
-            :aria-describedby="errors.email ? 'email-error' : undefined"
+          id="email"
+          ref="emailInput"
+          v-model="email"
+          type="email"
+          placeholder="Enter your email address"
+          autocomplete="email"
+          :aria-invalid="!!errors.email"
+          :aria-describedby="errors.email ? 'email-error' : undefined"
         />
 
         <div class="field-error-container">
@@ -121,21 +121,21 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
 
         <div class="password-wrapper">
           <input
-              id="password"
-              ref="passwordInput"
-              v-model="password"
-              :type="showPassword ? 'text' : 'password'"
-              placeholder="Create a password"
-              autocomplete="new-password"
-              :aria-invalid="!!errors.password"
-              :aria-describedby="errors.password ? 'password-error' : undefined"
+            id="password"
+            ref="passwordInput"
+            v-model="password"
+            :type="showPassword ? 'text' : 'password'"
+            placeholder="Create a password"
+            autocomplete="new-password"
+            :aria-invalid="!!errors.password"
+            :aria-describedby="errors.password ? 'password-error' : undefined"
           />
 
           <button
-              type="button"
-              class="toggle-password"
-              :aria-label="showPassword ? 'Hide password' : 'Show password'"
-              @click="showPassword = !showPassword"
+            type="button"
+            class="toggle-password"
+            :aria-label="showPassword ? 'Hide password' : 'Show password'"
+            @click="showPassword = !showPassword"
           >
             {{ showPassword ? 'Hide' : 'Show' }}
           </button>
@@ -155,21 +155,21 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
 
         <div class="password-wrapper">
           <input
-              id="confirmPassword"
-              ref="confirmPasswordInput"
-              v-model="confirmPassword"
-              :type="showConfirmPassword ? 'text' : 'password'"
-              placeholder="Confirm your password"
-              autocomplete="new-password"
-              :aria-invalid="!!errors.confirmPassword"
-              :aria-describedby="errors.confirmPassword ? 'confirmPassword-error' : undefined"
+            id="confirmPassword"
+            ref="confirmPasswordInput"
+            v-model="confirmPassword"
+            :type="showConfirmPassword ? 'text' : 'password'"
+            placeholder="Confirm your password"
+            autocomplete="new-password"
+            :aria-invalid="!!errors.confirmPassword"
+            :aria-describedby="errors.confirmPassword ? 'confirmPassword-error' : undefined"
           />
 
           <button
-              type="button"
-              class="toggle-password"
-              :aria-label="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
-              @click="showConfirmPassword = !showConfirmPassword"
+            type="button"
+            class="toggle-password"
+            :aria-label="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+            @click="showConfirmPassword = !showConfirmPassword"
           >
             {{ showConfirmPassword ? 'Hide' : 'Show' }}
           </button>
@@ -180,10 +180,10 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
       <div class="form-feedback-container">
         <!-- Confirm-password validation -->
         <p
-            v-if="errors.confirmPassword"
-            id="confirmPassword-error"
-            class="field-error"
-            role="alert"
+          v-if="errors.confirmPassword"
+          id="confirmPassword-error"
+          class="field-error"
+          role="alert"
         >
           <span aria-hidden="true">⚠</span>
           {{ errors.confirmPassword }}
