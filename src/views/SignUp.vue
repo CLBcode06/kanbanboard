@@ -1,8 +1,8 @@
-
 <script setup lang="ts">
 import { useSignUp } from './useSignUp.ts'
 import AuthLayout from '../components/layout/AuthLayout.vue'
 import { useRouter } from 'vue-router'
+import '../assets/css/auth.css'
 
 const router = useRouter()
 

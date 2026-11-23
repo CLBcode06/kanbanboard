@@ -1,8 +1,8 @@
-
 <script setup lang="ts">
 import { ref } from 'vue'
 import AuthLayout from '../components/layout/AuthLayout.vue'
 import { useRouter } from 'vue-router'
+import '../assets/css/auth.css'
 
 const router = useRouter()
 

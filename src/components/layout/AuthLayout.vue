@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 defineProps<{
   title: string
@@ -14,7 +13,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 flex flex-col">
+  <div class="signup-page min-h-screen bg-gray-50 flex flex-col">
 
     <!-- Authentication Content -->
     <main class="flex-1 flex items-center justify-center px-4 py-12">
