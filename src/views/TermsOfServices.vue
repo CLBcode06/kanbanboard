@@ -1,7 +1,6 @@
-
 <script setup lang="ts">
 import termsData from '../data/termsOfServices.json'
-import '../assets/css/terms-of-service.css'
+import '../assets/css/termsOfServices.css'
 
 const sections = termsData.sections
 </script>
