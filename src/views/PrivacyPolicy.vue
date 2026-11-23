@@ -20,15 +20,6 @@ const sections = [
 
 <template>
   <div class="privacy-page">
-    <!-- Navigation -->
-    <header class="navbar">
-      <a href="/" class="logo" @click.prevent="emit('navigate', '/')"> KanBan Board </a>
-
-      <p class="nav-login">
-        <a href="/" @click.prevent="emit('navigate', '/')"> Back to Sign Up </a>
-      </p>
-    </header>
-
     <!-- Main content -->
     <main class="privacy-container">
       <article class="privacy-card">

@@ -16,16 +16,6 @@ const sections = [
 
 <template>
   <div class="terms-page">
-    <!-- Navigation -->
-    <header class="navbar">
-      <a href="/" class="logo">KanBan Board</a>
-
-      <p class="nav-login">
-        Already a member?
-        <a href="/login">Log in</a>
-      </p>
-    </header>
-
     <!-- Main content -->
     <main class="terms-container">
       <section class="terms-card">
