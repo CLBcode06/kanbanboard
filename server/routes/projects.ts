@@ -41,10 +41,9 @@ projectsRouter.get('/:projectId', async (req, res) => {
 // create project
 projectsRouter.post('/', (req, res) => {
   const { name, ownerId } = req.body
-  if (  typeof name !== 'string' || !name?.trim() ||  !ownerId) {
+  if (typeof name !== 'string' || !name?.trim() || !ownerId) {
     return res.status(400).json({ error: 'Project name and owner ID are required' })
   }
-
 
   const created = db.transaction((tx) => {
     const [newProject] = tx

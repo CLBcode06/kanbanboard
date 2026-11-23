@@ -52,6 +52,6 @@ onMounted(load)
 
 <template>
   <AppNavbar />
-    <RouterView />
+  <RouterView />
   <AppFooter />
 </template>

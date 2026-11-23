@@ -26,7 +26,7 @@ usersRouter.get('/:id', async (req, res) => {
   const user = await db.query.users.findFirst({
     where: eq(users.id, req.params.id),
     columns: { password: false },
-    with: { posts: true }
+    with: { posts: true },
   })
   if (!user) return res.status(404).json({ error: 'User not found' })
   res.json(user)
@@ -46,14 +46,13 @@ usersRouter.post('/', async (req, res) => {
     if (existing) return res.status(409).json({ error: 'That email is already in use' })
 
     const [user] = await db
-        .insert(users)
-        .values({ firstName, lastName, email: email.trim().toLocaleLowerCase() , password })
-        .returning(publicUser)
+      .insert(users)
+      .values({ firstName, lastName, email: email.trim().toLocaleLowerCase(), password })
+      .returning(publicUser)
     return res.status(201).json(user)
-
   } catch (e) {
     if ((e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') {
-      return res.status(409).json({error: 'That email is already in use'})
+      return res.status(409).json({ error: 'That email is already in use' })
     }
 
     console.error(e)

@@ -24,6 +24,10 @@ export const columnsRelations = relations(columns, ({ one }) => ({
 // Combined types for queries that use `with: { ... }`
 export type UserWithPosts = User & { posts: Post[] }
 export type PostWithAuthor = Post & { author: User }
-export type ProjectWithColumns = typeof projects.$inferSelect & { columns: typeof columns.$inferSelect[] }
-export type ColumnWithProject = typeof columns.$inferSelect & { project: typeof projects.$inferSelect }
+export type ProjectWithColumns = typeof projects.$inferSelect & {
+  columns: (typeof columns.$inferSelect)[]
+}
+export type ColumnWithProject = typeof columns.$inferSelect & {
+  project: typeof projects.$inferSelect
+}
 export type ProjectWithOwner = typeof projects.$inferSelect & { owner: User }

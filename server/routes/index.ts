@@ -1,9 +1,9 @@
 import { Router } from 'express'
 import { postsRouter } from './posts.ts'
 import { usersRouter } from './users.ts'
-import { userSettingsRouter } from "./userSettings.ts";
+import { userSettingsRouter } from './userSettings.ts'
 import { teamsRouter } from './teams.ts'
-import {projectSettingsRouter} from "./projectSettings";
+import { projectSettingsRouter } from './projectSettings'
 import { columnsRouter } from './columns.ts'
 import { projectsRouter } from './projects.ts'
 

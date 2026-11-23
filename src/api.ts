@@ -1,5 +1,13 @@
 // Typed wrapper around the API. Types come straight from the DB models.
-import type {NewPost, NewUser, Post, User, UserWithPosts, UserSettings, ProjectSettings} from '../server/db/schema'
+import type {
+  NewPost,
+  NewUser,
+  Post,
+  User,
+  UserWithPosts,
+  UserSettings,
+  ProjectSettings,
+} from '../server/db/schema'
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
@@ -28,21 +36,26 @@ export const api = {
 
   getUserSettings: (userId: string) => request<UserSettings>(`/api/user-settings/${userId}`),
   updateUserSettings: (userId: string, settings: Record<string, any>) =>
-    request<Record<string, any>>(
-        `/api/user-settings/${userId}`,
-        { method: 'PATCH', body: JSON.stringify({ settings }) }
-    ).catch(e => { console.error('request failed:', e); throw e }),
+    request<Record<string, any>>(`/api/user-settings/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ settings }),
+    }).catch((e) => {
+      console.error('request failed:', e)
+      throw e
+    }),
 
-  getProjectSettings: (projectId: string) => request<ProjectSettings>(`/api/project-settings/${projectId}`),
+  getProjectSettings: (projectId: string) =>
+    request<ProjectSettings>(`/api/project-settings/${projectId}`),
   updateProjectSettings: (projectId: string, settings: Record<string, any>) =>
-      request<Record<string, any>>(
-          `/api/project-settings/${projectId}`,
-          { method: 'PATCH', body: JSON.stringify({ settings }) }
-      ).catch(e => { console.error('request failed:', e); throw e }),
+    request<Record<string, any>>(`/api/project-settings/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ settings }),
+    }).catch((e) => {
+      console.error('request failed:', e)
+      throw e
+    }),
 
-  getColumns: (projectId: string) =>
-    request<Column[]>(`/api/columns/${projectId}`),
+  getColumns: (projectId: string) => request<Column[]>(`/api/columns/${projectId}`),
   getProject: (projectId: string) =>
     request<Project & { columns: Column[] }>(`/api/projects/${projectId}`),
 }
-

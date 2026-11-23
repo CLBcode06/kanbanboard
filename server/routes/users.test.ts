@@ -14,7 +14,12 @@ afterAll(() => api.close())
 beforeEach(() => resetDb())
 
 const ada = { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', password: 'pw-ada' }
-const grace = { firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.com', password: 'pw-grace' }
+const grace = {
+  firstName: 'Grace',
+  lastName: 'Hopper',
+  email: 'grace@example.com',
+  password: 'pw-grace',
+}
 
 describe('GET /api/users', () => {
   it('returns an empty list when there are no users', async () => {

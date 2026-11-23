@@ -9,7 +9,7 @@ const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-1', name: 'In Progress', projectId: '', createdAt: '', position: 1 },
   { id: 'default-2', name: 'In Review', projectId: '', createdAt: '', position: 2 },
   { id: 'default-3', name: 'Done', projectId: '', createdAt: '', position: 3 },
-];
+]
 
 export function useKanbanBoard(projectId: string | (() => string)) {
   const project = ref<Project | null>(null)
