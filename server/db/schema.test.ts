@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { db, resetDb } from '../test/testDb.ts'
-import {DEFAULT_USER_SETTINGS, posts, users, userSettings} from './schema'
+import { DEFAULT_USER_SETTINGS, posts, users, userSettings } from './schema'
 
 // These tests talk to the database directly (no HTTP) to check the schema and migrations.
 // testDb.ts builds the tables from the real files in drizzle/, so a schema change
@@ -15,10 +15,13 @@ async function addUser(email = 'ada@example.com') {
 }
 
 async function addUserSettings(settings: Record<string, any>) {
-  const [row] = await db.insert(userSettings).values({
-    userId: 1,
-    settings: settings
-  }).returning()
+  const [row] = await db
+    .insert(userSettings)
+    .values({
+      userId: 1,
+      settings: settings,
+    })
+    .returning()
   return row
 }
 
@@ -46,16 +49,16 @@ describe('userSettings table', () => {
   it('fills in settings and createdAt automatically', async () => {
     const userSettings = await addUserSettings(DEFAULT_USER_SETTINGS)
 
-    expect(userSettings.userId).toBe("userId here")
+    expect(userSettings.userId).toBe('userId here')
     expect(userSettings.settings).toMatchObject(DEFAULT_USER_SETTINGS)
     expect(userSettings.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
   })
 
   it('gets the settings', async () => {
     await expect(
-        db.query.userSettings.findFirst({
-          where: eq(userSettings.userId, "userId here")
-        }).settings
+      db.query.userSettings.findFirst({
+        where: eq(userSettings.userId, 'userId here'),
+      }).settings,
     ).toMatchObject(DEFAULT_USER_SETTINGS)
   })
 })

@@ -8,8 +8,19 @@ import KanbanBoard from './components/KanbanBoard.vue'
 
 const users = ref<UserWithPosts[]>([])
 const error = ref('')
-const newUser = reactive({ firstName: '', lastName: '', email: '', password: '' })
-const newPost = reactive({ title: '', body: '', authorId: '' })
+
+const newUser = reactive({
+  firstName: '',
+  lastName: '',
+  email: '',
+  password: '',
+})
+
+const newPost = reactive({
+  title: '',
+  body: '',
+  authorId: '',
+})
 
 async function load() {
   try {
@@ -32,6 +43,7 @@ async function run(action: () => Promise<unknown>) {
 function addUser() {
   void run(async () => {
     await api.createUser({ ...newUser })
+
     newUser.firstName = ''
     newUser.lastName = ''
     newUser.email = ''
@@ -42,6 +54,7 @@ function addUser() {
 function addPost() {
   void run(async () => {
     await api.createPost({ ...newPost })
+
     newPost.title = ''
     newPost.body = ''
   })
@@ -52,7 +65,10 @@ onMounted(load)
 
 <template>
   <AppNavbar />
+
   <KanbanBoard projectId="" />
-    <RouterView />
+
+  <RouterView />
+
   <AppFooter />
 </template>

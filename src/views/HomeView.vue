@@ -77,8 +77,8 @@ onMounted(load)
         <strong>{{ user.name }}</strong>
         <span class="text-sm text-stone-500">{{ user.email }}</span>
         <button
-            class="ml-auto text-sm text-red-600 hover:underline"
-            @click="run(() => api.deleteUser(user.id))"
+          class="ml-auto text-sm text-red-600 hover:underline"
+          @click="run(() => api.deleteUser(user.id))"
         >
           delete
         </button>
@@ -87,24 +87,24 @@ onMounted(load)
         <li v-for="post in user.posts" :key="post.id" class="flex items-center gap-2 py-1.5">
           <label class="flex items-center gap-2">
             <input
-                type="checkbox"
-                class="size-4 accent-brand"
-                :checked="post.published"
-                @change="run(() => api.setPublished(post.id, !post.published))"
+              type="checkbox"
+              class="size-4 accent-brand"
+              :checked="post.published"
+              @change="run(() => api.setPublished(post.id, !post.published))"
             />
             <span :class="post.published ? 'font-medium' : 'text-stone-600'">{{ post.title }}</span>
           </label>
           <span
-              v-if="post.published"
-              class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700"
+            v-if="post.published"
+            class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700"
           >
             published
           </span>
           <span class="truncate text-sm text-stone-500">{{ post.body }}</span>
           <button
-              class="ml-auto text-stone-400 hover:text-red-600"
-              aria-label="Delete post"
-              @click="run(() => api.deletePost(post.id))"
+            class="ml-auto text-stone-400 hover:text-red-600"
+            aria-label="Delete post"
+            @click="run(() => api.deletePost(post.id))"
           >
             ×
           </button>

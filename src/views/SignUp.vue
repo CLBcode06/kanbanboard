@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { useSignUp } from './useSignUp.ts'
 import AuthLayout from '../components/layout/AuthLayout.vue'
+import { useRouter } from 'vue-router'
+import '../assets/css/auth.css'
+
+const router = useRouter()
 
 const emit = defineEmits<{
   navigate: [path: string]
@@ -23,7 +27,9 @@ const {
   passwordInput,
   confirmPasswordInput,
   signUp,
-} = useSignUp()
+} = useSignUp(() => {
+  void router.push('/')
+})
 
 // Keep input references available for Vue's template.
 void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordInput]
@@ -36,7 +42,7 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
     footer-text="Already have an account?"
     footer-link-text="Log in"
     footer-link="/login"
-    @navigate="emit('navigate', $event)"
+    @navigate="router.push($event)"
   >
     <form class="signup-form" @submit.prevent="signUp">
       <!-- First and last name -->
@@ -201,9 +207,9 @@ void [firstNameInput, lastNameInput, emailInput, passwordInput, confirmPasswordI
     <!-- Terms and privacy policy -->
     <p class="terms">
       By creating an account, you agree to our
-      <a href="/terms" @click.prevent="emit('navigate', '/terms')"> Terms of Service </a>
+      <a href="/terms" @click.prevent="router.push('/terms')"> Terms of Service </a>
       and
-      <a href="/privacy" @click.prevent="emit('navigate', '/privacy')"> Privacy Policy </a>.
+      <a href="/privacy" @click.prevent="router.push('/privacy')"> Privacy Policy </a>.
     </p>
   </AuthLayout>
 </template>

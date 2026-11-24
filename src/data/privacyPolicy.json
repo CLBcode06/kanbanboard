@@ -1,0 +1,120 @@
+
+{
+  "title": "Privacy Policy",
+  "description": "Learn how KanBan Board collects, uses and protects your personal information.",
+  "lastUpdated": "13 November 2026",
+  "notice": {
+    "title": "Important notice",
+    "text": "This page is currently a template."
+  },
+  "sections": [
+    {
+      "id": "introduction",
+      "title": "1. Introduction",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. KanBan Board respects your privacy and is committed to protecting your personal information.",
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. This Privacy Policy explains how information may be collected, processed, stored and used when interacting with the application."
+      ]
+    },
+    {
+      "id": "information",
+      "title": "2. Information We Collect",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Depending on how the application is configured, information may include:"
+      ],
+      "list": [
+        "Account information, such as your name and email address.",
+        "Authentication information associated with your account.",
+        "Tasks, projects and other content you create.",
+        "Technical information relating to application usage."
+      ]
+    },
+    {
+      "id": "usage",
+      "title": "3. How We Use Your Information",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Information may be used to:"
+      ],
+      "list": [
+        "Create and manage user accounts.",
+        "Provide the application's features and functionality.",
+        "Maintain and improve application performance.",
+        "Protect the application against unauthorised access.",
+        "Respond to support requests and enquiries."
+      ]
+    },
+    {
+      "id": "storage",
+      "title": "4. Data Storage and Security",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Information is stored using the application's configured database and infrastructure.",
+        "Appropriate technical and organisational measures should be implemented to protect personal information against accidental loss, unauthorised access, alteration or disclosure."
+      ]
+    },
+    {
+      "id": "sharing",
+      "title": "5. Sharing Your Information",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Personal information should only be shared where necessary to operate the application, comply with legal obligations or otherwise as permitted by applicable law.",
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Details of any third-party data recipients must be added before publication."
+      ]
+    },
+    {
+      "id": "cookies",
+      "title": "6. Cookies and Technologies",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The application may use cookies or similar technologies to support functionality, maintain sessions and improve the user experience.",
+        "Any cookies used, their purposes and applicable consent requirements should be clearly explained here."
+      ]
+    },
+    {
+      "id": "retention",
+      "title": "7. Data Retention",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Personal information should only be retained for as long as necessary for the purposes for which it was collected, subject to applicable legal requirements."
+      ]
+    },
+    {
+      "id": "rights",
+      "title": "8. Your Privacy Rights",
+      "paragraphs": [
+        "Depending on your location and applicable data protection legislation, you may have rights concerning your personal information, including:"
+      ],
+      "list": [
+        "The right to access your personal information.",
+        "The right to request corrections to inaccurate information.",
+        "The right to request deletion of your information.",
+        "The right to restrict or object to certain processing.",
+        "The right to data portability, where applicable.",
+        "The right to withdraw consent where processing relies on consent."
+      ],
+      "additionalParagraphs": [
+        "These rights are subject to applicable legal conditions and exemptions."
+      ]
+    },
+    {
+      "id": "third-party",
+      "title": "9. Third-Party Services",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The application may integrate with third-party services that process information independently.",
+        "Any relevant third-party providers, their purposes and links to their privacy policies should be identified here."
+      ]
+    },
+    {
+      "id": "changes",
+      "title": "10. Changes to This Policy",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. This Privacy Policy may be updated periodically to reflect changes to the application, its practices or applicable legal requirements.",
+        "Any significant changes should be communicated through an appropriate channel."
+      ]
+    },
+    {
+      "id": "contact",
+      "title": "11. Contact Us",
+      "paragraphs": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. If you have questions about this Privacy Policy or how your personal information is handled, please contact the application operator."
+      ],
+      "contactEmail": "[Insert contact email]"
+    }
+  ]
+}
