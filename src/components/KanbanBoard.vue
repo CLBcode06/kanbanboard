@@ -14,8 +14,16 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
     <div v-if="isLoading">Loading...</div>
     <div v-else-if="error">{{ error }}</div>
     <div v-else>
+      <header class="flex items-center justify-between">
       <h1 class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
-
+        <button
+              class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
+              title="add_issue"
+            >
+              <!-- @click="addIssue()" implement later  --> 
+              New Issue +
+          </button>
+      </header>
       <div class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4">
         <div
           v-for="column in sortedColumns"
