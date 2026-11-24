@@ -29,6 +29,13 @@
       "when": 1795281752137,
       "tag": "0003_dear_morph",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795517205833,
+      "tag": "0004_broken_hobgoblin",
+      "breakpoints": true
     }
   ]
 }
