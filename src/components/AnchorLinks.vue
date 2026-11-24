@@ -32,15 +32,15 @@ async function submitEdit(id: string) {
   <section class="anchor-links mb-4" aria-label="Anchor links">
     <p v-if="isLoading" class="text-xs text-stone-400">Loading links...</p>
 
-    <ul v-else class="flex flex-wrap gap-2">
+    <ul v-else class="grid grid-cols-2 gap-4 md:grid-cols-4">
       <li
         v-for="item in sortedLinks"
         :key="item.id"
-        class="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-100/80 px-3 py-2"
+        class="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-100/80 px-3 py-2"
       >
         <form
           v-if="editingId === item.id"
-          class="flex items-center gap-2"
+          class="flex w-full min-w-0 flex-wrap items-center gap-2"
           @submit.prevent="submitEdit(item.id)"
         >
           <label class="text-sm font-semibold text-stone-900" :for="`anchor-${item.id}`">
@@ -51,7 +51,7 @@ async function submitEdit(id: string) {
             v-model="draft"
             type="url"
             placeholder="https://..."
-            class="w-56 rounded-md border border-stone-300 bg-white px-2 py-1 text-xs"
+            class="w-full min-w-0 rounded-md border border-stone-300 bg-white px-2 py-1 text-xs"
           />
           <button type="submit" class="btn !px-2.5 !py-1 text-xs font-semibold">Save</button>
           <button
