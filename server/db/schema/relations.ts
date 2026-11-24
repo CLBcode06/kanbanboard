@@ -7,6 +7,7 @@ import { projects } from './projects.ts'
 import { issues } from './issues.ts'
 import { types } from './types.ts'
 import { icons } from './icons.ts'
+import { anchorLinks } from './anchorLinks.ts'
 
 export const usersRelations = relations(users, ({ many }) => ({
   posts: many(posts),
@@ -18,6 +19,11 @@ export const postsRelations = relations(posts, ({ one }) => ({
 
 export const projectsRelations = relations(projects, ({ many }) => ({
   columns: many(columns),
+  anchorLinks: many(anchorLinks),
+}))
+
+export const anchorLinksRelations = relations(anchorLinks, ({ one }) => ({
+  project: one(projects, { fields: [anchorLinks.projectId], references: [projects.id] }),
 }))
 
 export const columnsRelations = relations(columns, ({ one, many }) => ({

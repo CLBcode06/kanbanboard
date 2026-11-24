@@ -3,10 +3,11 @@ import { postsRouter } from './posts.ts'
 import { usersRouter } from './users.ts'
 import { userSettingsRouter } from './userSettings.ts'
 import { teamsRouter } from './teams.ts'
-import { projectSettingsRouter } from './projectSettings'
+import { projectSettingsRouter } from './projectSettings.ts'
 import { columnsRouter } from './columns.ts'
 import { projectsRouter } from './projects.ts'
 import { issuesRouter } from './issues.ts'
+import { anchorLinksRouter } from './anchorLinks.ts'
 
 // One place that lists every resource. New router? Add a line here.
 export const apiRouter = Router()
@@ -19,3 +20,4 @@ apiRouter.use('/teams', teamsRouter)
 apiRouter.use('/columns', columnsRouter)
 apiRouter.use('/projects', projectsRouter)
 apiRouter.use('/issues', issuesRouter)
+apiRouter.use('/anchor-links', anchorLinksRouter)

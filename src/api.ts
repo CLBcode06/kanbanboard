@@ -1,5 +1,6 @@
 // Typed wrapper around the API. Types come straight from the DB models.
 import type {
+  AnchorLink,
   NewPost,
   NewUser,
   Post,
@@ -59,4 +60,11 @@ export const api = {
   getProject: (projectId: string) =>
     request<Project & { columns: Column[] }>(`/api/projects/${projectId}`),
   getIssues: (columnId: string) => request<any[]>(`/api/issues/${columnId}`),
+
+  getAnchorLinks: (projectId: string) => request<AnchorLink[]>(`/api/anchor-links/${projectId}`),
+  updateAnchorLink: (id: string, data: { link?: string; title?: string }) =>
+    request<AnchorLink>(`/api/anchor-links/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
 }

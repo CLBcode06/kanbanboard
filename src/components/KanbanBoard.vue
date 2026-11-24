@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
+import AnchorLinks from './AnchorLinks.vue'
 
 const props = defineProps<{
   projectId: string
@@ -13,6 +14,8 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
     <div v-else-if="error">{{ error }}</div>
     <div v-else>
       <h1 class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
+
+      <AnchorLinks :project-id="projectId" />
 
       <div
         class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"

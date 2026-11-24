@@ -1,0 +1,49 @@
+import { Router } from 'express'
+import { asc, eq } from 'drizzle-orm'
+import { db } from '../db/index.ts'
+import { anchorLinks } from '../db/schema/index.ts'
+
+export const anchorLinksRouter = Router()
+
+// Get all anchor links for a project in order
+anchorLinksRouter.get('/:projectId', async (req, res) => {
+  const { projectId } = req.params
+
+  const result = await db.query.anchorLinks.findMany({
+    where: eq(anchorLinks.projectId, projectId),
+    orderBy: [asc(anchorLinks.position)],
+  })
+
+  res.json(result)
+})
+
+// Update an anchor link's URL (and optionally its title)
+anchorLinksRouter.patch('/:anchorLinkId', async (req, res) => {
+  const { anchorLinkId } = req.params
+  const { link, title } = req.body
+
+  if (link === undefined && title === undefined) {
+    return res.status(400).json({ error: 'link or title is required' })
+  }
+  if (link !== undefined && typeof link !== 'string') {
+    return res.status(400).json({ error: 'link must be a string' })
+  }
+  if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
+    return res.status(400).json({ error: 'title must be a non-empty string' })
+  }
+
+  const [updated] = await db
+    .update(anchorLinks)
+    .set({
+      ...(link !== undefined && { link: link.trim() }),
+      ...(title !== undefined && { title: title.trim() }),
+    })
+    .where(eq(anchorLinks.id, anchorLinkId))
+    .returning()
+
+  if (!updated) {
+    return res.status(404).json({ error: 'Anchor link not found' })
+  }
+
+  res.json(updated)
+})
