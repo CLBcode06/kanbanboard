@@ -56,14 +56,17 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     try {
       const data = await api.getProject(currentProjectId)
       project.value = data
-      const columnsWithIssues = await Promise.all(
-      (data.columns ?? []).map(async (column) => {
-        const colIssues = await api.getIssues(column.id);
-        return {
-          ...column,
-          issues: colIssues.sort((a: { position: number }, b: { position: number }) => a.position - b.position),
-        };
-      }))
+      
+      const rawColumns = (data.columns ?? []) as Column[]
+      const columnsWithIssues: ColumnWithIssues[] = await Promise.all(
+        rawColumns.map(async (column) => {
+          const colIssues = await api.getIssues(column.id)
+          return {
+            ...column,
+            issues: [...colIssues].sort((a, b) => a.position - b.position),
+          }
+        }),
+      )
       columns.value = columnsWithIssues
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to load board'

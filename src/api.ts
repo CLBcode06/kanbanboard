@@ -1,5 +1,9 @@
 // Typed wrapper around the API. Types come straight from the DB models.
-import type {NewPost, NewUser, Post, User, UserWithPosts, UserSettings, ProjectSettings} from '../server/db/schema'
+import type {NewPost, NewUser, Post, User, UserWithPosts, UserSettings, ProjectSettings, Column, Project, Issue} from '../server/db/schema'
+
+export type ProjectWithColumns = Project & {
+  columns?: Column[]
+}
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
@@ -42,9 +46,9 @@ export const api = {
 
   getColumns: (projectId: string) =>
     request<Column[]>(`/api/columns/${projectId}`),
-  getProject: (projectId: string) =>
-    request<Project & { columns: Column[] }>(`/api/projects/${projectId}`),
+ getProject: (projectId: string) =>
+    request<ProjectWithColumns>(`/api/projects/${projectId}`),
   getIssues: (columnId: string) =>
-    request<any[]>(`/api/issues/${columnId}`),
+  request<Issue[]>(`/api/issues/${columnId}`),
 }
 
