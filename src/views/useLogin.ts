@@ -1,4 +1,6 @@
+
 import { ref, nextTick } from 'vue'
+import { api } from '../api'
 
 type FieldName = 'email' | 'password'
 
@@ -54,10 +56,10 @@ export function useLogin(onSuccess?: () => void) {
   // Focus the first invalid input.
   async function focusFirstInvalidField() {
     const firstInvalidField = (
-      [
-        ['email', emailInput],
-        ['password', passwordInput],
-      ] as const
+        [
+          ['email', emailInput],
+          ['password', passwordInput],
+        ] as const
     ).find(([field]) => errors.value[field])
 
     if (!firstInvalidField) {
@@ -85,31 +87,28 @@ export function useLogin(onSuccess?: () => void) {
     isSubmitting.value = true
 
     try {
-      /*
-       * FRONTEND DEMO ONLY
-       *
-       * This simulates a successful login.
-       * No account credentials are checked.
-       * No authentication request is made.
-       *
-       * This section can later be replaced
-       * with the actual login API request.
-       */
-
-      await new Promise((resolve) => setTimeout(resolve, 800))
+      // Send login credentials to the backend.
+      await api.login({
+        email: email.value.trim().toLowerCase(),
+        password: password.value,
+      })
 
       successMessage.value = 'Login successful! Redirecting...'
 
-      // Clear the password after successful submission.
+      // Clear the password after successful login.
       password.value = ''
 
       // Allow the success message to be displayed.
       await new Promise((resolve) => setTimeout(resolve, 1000))
 
-      // Navigate after the simulated login.
+      // Navigate after successful login.
       onSuccess?.()
-    } catch {
-      message.value = 'Something went wrong. Please try again.'
+    } catch (error) {
+      // Display the backend error message when available.
+      message.value =
+          error instanceof Error
+              ? error.message
+              : 'Something went wrong. Please try again.'
     } finally {
       isSubmitting.value = false
     }
