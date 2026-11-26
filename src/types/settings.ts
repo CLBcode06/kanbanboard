@@ -1,8 +1,8 @@
 interface BaseSetting {
     key: string
     label: string
-    get?: function: any
-    save?: function(value: any)
+    get?: () => any
+    save?: (value: any) => void
 }
 
 export interface StringSetting extends BaseSetting {

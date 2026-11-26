@@ -20,25 +20,27 @@ describe('AppNavbar', () => {
     const wrapper = mount(AppNavbar)
 
     const hrefs = wrapper.findAll('a').map((a) => a.attributes('href'))
-    expect(hrefs).toEqual(['/', '/']) // brand + Home (mobile menu starts closed)
+    expect(hrefs).toEqual(['/', '/', '/settings', '/projects']) // brand + Home + Settings + Projects
   })
 
-  it('keeps Home as the only functional navigation link for now', () => {
+  it('renders a link for every destination that exists', () => {
     const wrapper = mount(AppNavbar)
 
     const links = wrapper.findAll('ul li a').map((a) => ({
       label: a.text(),
       href: a.attributes('href'),
     }))
-    expect(links).toEqual([{ label: 'Home', href: '/' }])
+    expect(links).toEqual([
+      { label: 'Home', href: '/' },
+      { label: 'Settings', href: '/settings' },
+      { label: 'Projects', href: '/projects' },
+    ])
   })
 
-  it('hides Projects, Board and Settings until their destinations exist', () => {
+  it('hides Board until its destination exists', () => {
     const wrapper = mount(AppNavbar)
 
-    expect(wrapper.text()).not.toContain('Projects')
     expect(wrapper.text()).not.toContain('Board')
-    expect(wrapper.text()).not.toContain('Settings')
   })
 
   it('never renders dead links for prepared destinations', () => {
@@ -66,7 +68,7 @@ describe('AppNavbar', () => {
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
     const menu = wrapper.get('#mobile-menu')
-    expect(menu.findAll('a').map((a) => a.text())).toEqual(['Home'])
+    expect(menu.findAll('a').map((a) => a.text())).toEqual(['Home', 'Settings', 'Projects'])
 
     await toggle.trigger('click')
     expect(wrapper.find('#mobile-menu').exists()).toBe(false)

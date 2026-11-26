@@ -1,8 +1,11 @@
 // Typed wrapper around the API. Types come straight from the DB models.
 import type {
+  Column,
   NewPost,
+  NewProject,
   NewUser,
   Post,
+  Project,
   User,
   UserWithPosts,
   UserSettings,
@@ -54,6 +57,14 @@ export const api = {
       console.error('request failed:', e)
       throw e
     }),
+
+  // Projects: pass an ownerId to list only that user's projects
+  getProjects: (ownerId?: string) =>
+    request<Project[]>(
+      ownerId ? `/api/projects?ownerId=${encodeURIComponent(ownerId)}` : '/api/projects',
+    ),
+  createProject: (data: Pick<NewProject, 'name' | 'ownerId'>) =>
+    request<Project>('/api/projects', { method: 'POST', body: JSON.stringify(data) }),
 
   getColumns: (projectId: string) => request<Column[]>(`/api/columns/${projectId}`),
   getProject: (projectId: string) =>

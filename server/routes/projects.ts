@@ -12,9 +12,13 @@ const DEFAULT_COLUMNS = [
 
 export const projectsRouter = Router()
 
-// List all projects (will need to add user filtering later)
-projectsRouter.get('/', async (_req, res) => {
-  const allProjects = await db.query.projects.findMany()
+// List projects. Pass ?ownerId= to limit the list to one user's projects.
+projectsRouter.get('/', async (req, res) => {
+  const { ownerId } = req.query
+
+  const allProjects = await db.query.projects.findMany({
+    ...(typeof ownerId === 'string' && ownerId ? { where: eq(projects.ownerId, ownerId) } : {}),
+  })
   res.json(allProjects)
 })
 

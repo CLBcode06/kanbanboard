@@ -6,13 +6,12 @@ type NavLink = { label: string; href?: string }
 // Data-driven navigation. A link without an `href` is intentionally hidden:
 // its destination does not exist in the app yet, so we never render dead links.
 // Enable one by adding its real href, for example:
-//   { label: 'Projects', href: '/projects' }
+//   { label: 'Board', href: '/board' }
 const navLinks: NavLink[] = [
   { label: 'Home', href: '/' },
   { label: 'Settings', href: '/settings' },
-  { label: 'Projects' },
+  { label: 'Projects', href: '/projects' },
   { label: 'Board' },
-  { label: 'Settings' },
 ]
 
 // Only render links whose destination actually exists.
