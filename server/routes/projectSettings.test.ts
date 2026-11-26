@@ -13,20 +13,24 @@ beforeAll(async () => {
   api = await startTestServer()
 })
 afterAll(() => api.close())
-beforeEach(() => {
+beforeEach(async () => {
   resetDb()
 
-  const { json: user } = await api.post('/api/users', {
+  await api.post('/api/users', {
     firstName: 'Ada',
     lastName: 'Lovelace',
     email: 'ada@example.com',
     password: 'pw-ada'
   })
 
+  // Project creation now requires an authenticated session (Issue #9), so
+  // sign the test user in and pass the session cookie along.
+  const login = await api.post('/api/auth/login', { email: 'ada@example.com', password: 'pw-ada' })
+  const cookie = login.cookies[0].split(';')[0]
+
   const { json: project} = await api.post('/api/projects', {
     name: 'New Project',
-    ownerId: user.id
-  });
+  }, cookie);
   projectId = project.id
 })
 

@@ -19,9 +19,19 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   })
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
-    throw new Error(data.error ?? `Request failed (${res.status})`)
+    throw Object.assign(new Error(data.error ?? `Request failed (${res.status})`), {
+      status: res.status,
+    })
   }
   return (res.status === 204 ? undefined : await res.json()) as T
+}
+
+type LoginResponse = {
+  user: Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
+}
+
+type CurrentUserResponse = {
+  userId: string
 }
 
 export const api = {
@@ -29,6 +39,13 @@ export const api = {
   getUsers: () => request<UserWithPosts[]>('/api/users'),
   createUser: (data: Pick<NewUser, 'firstName' | 'lastName' | 'email' | 'password'>) =>
     request<User>('/api/users', { method: 'POST', body: JSON.stringify(data) }),
+  login: (data: Pick<NewUser, 'email' | 'password'>) =>
+      request<LoginResponse>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  logout: () => request<{ message: string }>('/api/auth/logout', { method: 'POST' }),
+  getCurrentUser: () => request<CurrentUserResponse>('/api/auth/me'),
   deleteUser: (id: string) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),
 
   createPost: (data: Pick<NewPost, 'title' | 'body' | 'authorId'>) =>
@@ -58,12 +75,12 @@ export const api = {
       throw e
     }),
 
-  // Projects: pass an ownerId to list only that user's projects
-  getProjects: (ownerId?: string) =>
-    request<Project[]>(
-      ownerId ? `/api/projects?ownerId=${encodeURIComponent(ownerId)}` : '/api/projects',
-    ),
-  createProject: (data: Pick<NewProject, 'name' | 'ownerId'>) =>
+  // Projects: the server derives ownership from the authenticated session,
+  // so no ownerId is sent or needed.
+  getProjects: () => request<Project[]>('/api/projects'),
+  // Ownership comes from the authenticated session on the server, so the
+  // client only supplies the project name.
+  createProject: (data: Pick<NewProject, 'name'>) =>
     request<Project>('/api/projects', { method: 'POST', body: JSON.stringify(data) }),
 
   getColumns: (projectId: string) => request<Column[]>(`/api/columns/${projectId}`),

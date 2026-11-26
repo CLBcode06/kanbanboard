@@ -6,7 +6,7 @@ import { getCurrentUserId } from '../auth'
 import ProjectsView from '../views/ProjectsView.vue'
 import type { Project } from '../../server/db/schema'
 
-// Replace the API and the (not yet implemented) auth lookup with fakes.
+// Replace the API and the session lookup with fakes.
 vi.mock('../api', () => ({
   api: {
     getProjects: vi.fn(),
@@ -89,7 +89,7 @@ describe('ProjectsView', () => {
     expect(wrapper.text()).toContain('My Projects')
     expect(wrapper.text()).toContain('Alpha')
     expect(wrapper.text()).toContain('Beta')
-    expect(mocked.getProjects).toHaveBeenCalledWith('user-1')
+    expect(mocked.getProjects).toHaveBeenCalledTimes(1)
   })
 
   it('shows an empty state when the user has no projects', async () => {
@@ -105,6 +105,16 @@ describe('ProjectsView', () => {
     expect(wrapper.text()).toContain('Request failed (500)')
   })
 
+  it('returns to the sign-in state when the session has expired', async () => {
+    mocked.getProjects.mockRejectedValue(
+      Object.assign(new Error('Invalid or expired session'), { status: 401 }),
+    )
+    const wrapper = await mountView()
+
+    expect(wrapper.text()).toContain('Sign in required')
+    expect(wrapper.text()).not.toContain('Invalid or expired session')
+  })
+
   it('creates a project with the trimmed title and reloads the list', async () => {
     const wrapper = await mountView()
 
@@ -113,7 +123,8 @@ describe('ProjectsView', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
-    expect(mocked.createProject).toHaveBeenCalledWith({ name: 'Sprint One', ownerId: 'user-1' })
+    // Ownership comes from the session server-side, so only the name is sent.
+    expect(mocked.createProject).toHaveBeenCalledWith({ name: 'Sprint One' })
     expect(mocked.getProjects).toHaveBeenCalledTimes(2) // initial load + reload
     expect(wrapper.find('#project-title').exists()).toBe(false) // form closed again
   })

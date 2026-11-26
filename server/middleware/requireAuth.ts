@@ -14,6 +14,28 @@ declare module 'express-serve-static-core' {
 }
 
 /**
+ * Read a cookie by name. When cookie-parser middleware has populated
+ * req.cookies, read from it; otherwise parse the Cookie header directly.
+ */
+export function readCookie(req: Request, name: string): string | undefined {
+  const cookies = (req as Request & { cookies?: Record<string, unknown> }).cookies
+  if (cookies) {
+    const value = cookies[name]
+    if (typeof value === 'string') return value
+    return undefined
+  }
+
+  const header = req.headers.cookie
+  if (!header) return undefined
+
+  for (const part of header.split(';')) {
+    const [key, ...rest] = part.trim().split('=')
+    if (key === name) return rest.join('=')
+  }
+  return undefined
+}
+
+/**
  * Require a valid authenticated session.
  *
  * Reads the session token from the browser cookie,
@@ -21,7 +43,7 @@ declare module 'express-serve-static-core' {
  * authenticated user's ID to the request.
  */
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  const token = req.cookies?.[SESSION_COOKIE_NAME]
+  const token = readCookie(req, SESSION_COOKIE_NAME)
 
   // No session cookie was provided.
   if (typeof token !== 'string') {

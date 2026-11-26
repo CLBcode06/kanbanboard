@@ -1,39 +1,24 @@
-// Integration point for authentication.
+// Client-side integration point for the team's real authentication system.
 //
-// The session/login system is not implemented yet, so there is no signed-in
-// user and this returns null. When authentication lands, replace the body
-// with the real session lookup and return the authenticated user's id.
+// The backend session system (server/middleware/requireAuth.ts plus
+// server/utils/session.ts) identifies the signed-in user through an HttpOnly
+// `session` cookie set by POST /api/auth/login. This module resolves that
+// user for the Projects page: it asks the API (GET /api/auth/me), which
+// validates the cookie against the database server-side and returns the
+// authenticated user's id.
 //
-// TEMPORARY development-only adapter (CM6311 Issue #9, FR1/DR9): while the
-// real system is being built, local development can opt in to a dedicated
-// development user so the Projects page can be exercised in the browser.
-// This block is compiled out of production builds (import.meta.env.DEV is
-// replaced with `false`) and the endpoint it calls exists only when the API
-// server was started with DEV_USER_ENABLED=1 (see server/routes/devAuth.ts
-// and docs/ISSUE9_DEV_USER_REPORT.md). Delete this block together with
-// server/routes/devAuth.ts once the session system lands.
-export async function getCurrentUserId(): Promise<string | null> {
-  if (import.meta.env.DEV && import.meta.env.VITE_DEV_USER === '1') {
-    try {
-      const res = await fetch('/api/dev-auth/user')
-      if (!res.ok) return null
-      const data: unknown = await res.json()
-      if (
-        typeof data === 'object' &&
-        data !== null &&
-        'userId' in data &&
-        typeof data.userId === 'string'
-      ) {
-        return data.userId
-      }
-      return null
-    } catch {
-      // The endpoint is unavailable (e.g. the flag is off on the API side):
-      // stay in the signed-out state instead of failing the page.
-      return null
-    }
-  }
+// Returns null when there is no valid session (never signed in, logged out,
+// or the session expired), so pages show their sign-in state instead of
+// exposing or creating data with a made-up owner.
+import { api } from './api'
 
-  // Real session lookup goes here once authentication is implemented.
-  return null
+export async function getCurrentUserId(): Promise<string | null> {
+  try {
+    const { userId } = await api.getCurrentUser()
+    return userId
+  } catch {
+    // Not authenticated, the session expired, or the API is unreachable:
+    // treat it as signed out rather than failing the page.
+    return null
+  }
 }

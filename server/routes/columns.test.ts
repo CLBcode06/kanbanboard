@@ -22,15 +22,13 @@ describe('/api/columns', () => {
 
     // Create a user and a project for testing, to allow for column creation
     const { db } = await import('../db/index.ts')
-    await db
-      .insert(users)
-      .values({
-        id: '1',
-        firstName: 'Edgar',
-        lastName: 'Wright',
-        email: 'EW@example.com',
-        password: 'password',
-      })
+    await db.insert(users).values({
+      id: '1',
+      firstName: 'Edgar',
+      lastName: 'Wright',
+      email: 'EW@example.com',
+      password: 'password',
+    })
     projectId = 'project1'
     await db.insert(projects).values({ id: projectId, name: 'Board', ownerId: '1' })
   })

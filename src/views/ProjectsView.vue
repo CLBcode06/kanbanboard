@@ -6,8 +6,8 @@ import type { Project } from '../../server/db/schema'
 
 // Projects belong to a user, so the page is gated behind authentication:
 // without a signed-in user we show a sign-in state instead of listing or
-// creating projects (see src/auth.ts). The user is resolved asynchronously
-// on mount, which matches the session lookup real authentication will use.
+// creating projects. The user is resolved from the real session (see
+// src/auth.ts) asynchronously on mount.
 const userId = ref<string | null>(null)
 const authReady = ref(false)
 
@@ -24,11 +24,25 @@ async function load() {
   isLoading.value = true
   error.value = ''
   try {
-    projects.value = await api.getProjects(userId.value)
+    projects.value = await api.getProjects()
   } catch (e) {
-    error.value = (e as Error).message
+    handleAuthFailure(e)
+    if (userId.value) {
+      error.value = (e as Error).message
+    }
   } finally {
     isLoading.value = false
+  }
+}
+
+// The session may have expired between page loads: a 401 from the API means
+// the server no longer recognises our session, so return to the sign-in
+// state instead of showing stale data or a confusing error.
+function handleAuthFailure(e: unknown) {
+  if ((e as { status?: number }).status === 401) {
+    userId.value = null
+    projects.value = []
+    error.value = ''
   }
 }
 
@@ -56,12 +70,17 @@ async function createProject() {
   titleError.value = ''
   error.value = ''
   try {
-    await api.createProject({ name: title, ownerId: userId.value })
+    // Ownership comes from the authenticated session on the backend, so the
+    // client only sends the name.
+    await api.createProject({ name: title })
     newTitle.value = ''
     showForm.value = false
     await load()
   } catch (e) {
-    error.value = (e as Error).message
+    handleAuthFailure(e)
+    if (userId.value) {
+      error.value = (e as Error).message
+    }
   } finally {
     isCreating.value = false
   }
@@ -96,8 +115,14 @@ onMounted(async () => {
         Projects belong to a user, so you need to sign in before you can view or create them.
       </p>
       <RouterLink
-        to="/signUp"
+        to="/login"
         class="mt-4 inline-block rounded-md bg-brand px-4 py-2 text-sm font-medium text-white no-underline transition hover:bg-brand-hover hover:no-underline focus-visible:ring-2 focus-visible:ring-brand"
+      >
+        Sign in
+      </RouterLink>
+      <RouterLink
+        to="/signUp"
+        class="ml-2 inline-block rounded-md px-4 py-2 text-sm font-medium text-brand no-underline transition hover:underline focus-visible:ring-2 focus-visible:ring-brand"
       >
         Create an account
       </RouterLink>

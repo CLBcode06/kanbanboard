@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { api } from '../api'
+import { getCurrentUserId } from '../auth'
 
 type NavLink = { label: string; href?: string }
 
@@ -20,6 +22,32 @@ const renderedLinks = computed(() =>
 )
 
 const menuOpen = ref(false)
+
+// Whether a signed-in user exists, and the state of the logout request.
+const userId = ref<string | null>(null)
+const loggingOut = ref(false)
+
+onMounted(async () => {
+  userId.value = await getCurrentUserId()
+})
+
+async function logout() {
+  if (loggingOut.value) return
+  loggingOut.value = true
+  try {
+    await api.logout()
+  } finally {
+    loggingOut.value = false
+  }
+  userId.value = null
+  menuOpen.value = false
+  try {
+    // Full reload: drops any in-memory state and reflects the signed-out UI.
+    window.location.href = '/'
+  } catch {
+    // Navigation is not implemented in some test environments.
+  }
+}
 
 const currentPath = window.location.pathname
 function isActive(href: string) {
@@ -82,6 +110,17 @@ function linkClasses(href: string) {
           </a>
         </li>
       </ul>
+
+      <!-- Signed-in users can end their session from anywhere. -->
+      <button
+        v-if="userId"
+        type="button"
+        class="hidden rounded-md px-3 py-2 text-sm font-medium text-gray-300 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 md:block"
+        :disabled="loggingOut"
+        @click="logout"
+      >
+        {{ loggingOut ? 'Logging out…' : 'Log out' }}
+      </button>
     </nav>
 
     <div v-if="menuOpen" id="mobile-menu" class="border-t border-white/10 md:hidden">
@@ -96,6 +135,16 @@ function linkClasses(href: string) {
           >
             {{ link.label }}
           </a>
+        </li>
+        <li v-if="userId">
+          <button
+            type="button"
+            class="block w-full rounded-md px-3 py-2 text-left text-base font-medium text-gray-300 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
+            :disabled="loggingOut"
+            @click="logout"
+          >
+            {{ loggingOut ? 'Logging out…' : 'Log out' }}
+          </button>
         </li>
       </ul>
     </div>
