@@ -7,6 +7,7 @@ import { projectSettingsRouter } from './projectSettings.ts'
 import { columnsRouter } from './columns.ts'
 import { projectsRouter } from './projects.ts'
 import { issuesRouter } from './issues.ts'
+import { authRouter } from './auth.ts'
 import { anchorLinksRouter } from './anchorLinks.ts'
 
 // One place that lists every resource. New router? Add a line here.
@@ -20,4 +21,5 @@ apiRouter.use('/teams', teamsRouter)
 apiRouter.use('/columns', columnsRouter)
 apiRouter.use('/projects', projectsRouter)
 apiRouter.use('/issues', issuesRouter)
+apiRouter.use('/auth', authRouter)
 apiRouter.use('/anchor-links', anchorLinksRouter)
