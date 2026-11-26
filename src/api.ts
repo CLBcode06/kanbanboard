@@ -21,11 +21,20 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T
 }
 
+type LoginResponse = {
+  user: Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
+}
+
 export const api = {
   getUser: (id: string) => request<UserWithPosts>(`/api/users/${id}`),
   getUsers: () => request<UserWithPosts[]>('/api/users'),
   createUser: (data: Pick<NewUser, 'firstName' | 'lastName' | 'email' | 'password'>) =>
     request<User>('/api/users', { method: 'POST', body: JSON.stringify(data) }),
+  login: (data: Pick<NewUser, 'email' | 'password'>) =>
+      request<LoginResponse>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   deleteUser: (id: string) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),
 
   createPost: (data: Pick<NewPost, 'title' | 'body' | 'authorId'>) =>
