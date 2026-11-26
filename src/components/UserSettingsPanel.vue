@@ -21,18 +21,30 @@ async function run(action: () => Promise<unknown>) {
 
 const settings = ref<Setting[]>([
   {
-    key: 'username',
-    label: 'Username',
-    type: 'string',
+    key: 'email',
+    label: 'Email',
+    type: 'email',
     value: '',
-    placeholder: 'Enter a name',
-    get: () => {
-      //TODO: get username
-      return 'example-username'
+    placeholder: 'Update your email',
+    get: async () => {
+      const user = await api.getUser(userId)
+      return user ? user.email : ""
     },
-    save: (username: string) => {
+    save: async (username: string) => {
       //TODO: save username
     },
+  },
+  {
+    key: 'test-colour',
+    label: 'Test colour',
+    type: 'colour',
+    value: '#d0a21c',
+  },
+  {
+    key: 'test-colour',
+    label: 'Test colour',
+    type: 'colour',
+    value: '#d0a21c',
   },
   {
     ...USER_SETTINGS.darkMode,
@@ -41,29 +53,29 @@ const settings = ref<Setting[]>([
 ])
 
 const values = computed(() =>
-  Object.fromEntries(settings.value.filter((s) => !s.save).map((s) => [s.key, s.value])),
+    Object.fromEntries(
+        settings.value.filter(s => !s.save).map(s => [s.key, s.value])
+    )
 )
 
-onMounted(() =>
-  run(async () => {
-    const userSettings = await api.getUserSettings(userId)
-    console.log(userSettings)
-    settings.value.forEach((s) => {
-      if (s.get) {
-        s.value = s.get()
-        return
-      }
+onMounted(() => run(async () => {
+  const userSettings =  await api.getUserSettings(userId)
+  settings.value.forEach(setting => {
+    if(setting.get) {
+      setting.get().then(value => setting.value = value)
+      return
+    }
 
-      if (!userSettings.hasOwnProperty(s.key)) return
-      s.value = userSettings[s.key]
-    })
-  }),
-)
+    if(!userSettings.hasOwnProperty(setting.key)) return
+    setting.value = userSettings[setting.key]
+  })
+}))
 
 function save() {
-  settings.value.filter((s) => s.save).forEach((s) => s.save(s.value))
-  return run(() => api.updateUserSettings(userId, values.value))
+  settings.value.filter(s => s.save).forEach(s => s.save(s.value))
+  return run(() =>  api.updateUserSettings(userId, values.value))
 }
+
 </script>
 
 <template>
