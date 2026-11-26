@@ -22,15 +22,13 @@ describe('/api/projects', () => {
 
     // create a user for testing, to allow for project creation
     const { db } = await import('../db/index.ts')
-    await db
-      .insert(users)
-      .values({
-        id: '1',
-        firstName: 'Edgar',
-        lastName: 'Wright',
-        email: 'EW@example.com',
-        password: 'password',
-      })
+    await db.insert(users).values({
+      id: '1',
+      firstName: 'Edgar',
+      lastName: 'Wright',
+      email: 'EW@example.com',
+      password: 'password',
+    })
     ownerId = '1'
   })
 
