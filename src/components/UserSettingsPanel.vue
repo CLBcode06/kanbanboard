@@ -41,6 +41,12 @@ const settings = ref<Setting[]>([
     value: '#d0a21c',
   },
   {
+    key: 'test-colour',
+    label: 'Test colour',
+    type: 'colour',
+    value: '#d0a21c',
+  },
+  {
     ...USER_SETTINGS.darkMode,
     key: 'darkMode',
   },

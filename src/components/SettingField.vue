@@ -41,12 +41,12 @@ function onBoolean(e: Event) {
     <label :for="setting.key">{{ setting.label }}</label>
 
     <input
-      v-if="setting.type === 'string'"
-      :id="setting.key"
-      type="text"
-      :value="setting.value"
-      :placeholder="setting.placeholder"
-      @input="onString"
+        v-if="setting.type === 'string'"
+        :id="setting.key"
+        type="text"
+        :value="setting.value"
+        :placeholder="setting.placeholder"
+        @input="onString"
     />
 
     <input
@@ -131,7 +131,7 @@ function onBoolean(e: Event) {
   font: inherit;
   outline: none;
 }
-  
+
 .setting input[type="text"],
 .setting input[type="email"] {
   width: 14rem;
@@ -141,7 +141,7 @@ function onBoolean(e: Event) {
   width: 6rem;
   text-align: right;
 }
-  
+
 .setting input[type="text"]:focus,
 .setting input[type="email"]:focus,
 .setting input[type="color"]:focus,
@@ -156,7 +156,7 @@ function onBoolean(e: Event) {
   cursor: pointer;
   accent-color: #1c1917;
 }
-  
+
 .setting input.invalid {
   border-color: #dc2626;
 }
