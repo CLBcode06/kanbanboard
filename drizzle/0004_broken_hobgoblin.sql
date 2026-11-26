@@ -1,0 +1,34 @@
+CREATE TABLE `icons` (
+	`id` text PRIMARY KEY NOT NULL,
+	`title` text NOT NULL,
+	`alt_text` text NOT NULL,
+	`image_loc` text NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `types` (
+	`id` text PRIMARY KEY NOT NULL,
+	`title` text NOT NULL,
+	`project_id` text NOT NULL,
+	`colour_hex` integer NOT NULL,
+	`icon_id` text NOT NULL,
+	FOREIGN KEY (`project_id`) REFERENCES `projects`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`icon_id`) REFERENCES `icons`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE TABLE `issues` (
+	`id` text PRIMARY KEY NOT NULL,
+	`name` text NOT NULL,
+	`description` text NOT NULL,
+	`context` text NOT NULL,
+	`column_id` text NOT NULL,
+	`created_at` text NOT NULL,
+	`updated_at` text DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	`due_date` text,
+	`assignee_id` text,
+	`importance_weight` integer DEFAULT 0 NOT NULL,
+	`position` real DEFAULT 0 NOT NULL,
+	`type_id` text NOT NULL,
+	FOREIGN KEY (`column_id`) REFERENCES `columns`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`assignee_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null,
+	FOREIGN KEY (`type_id`) REFERENCES `types`(`id`) ON UPDATE no action ON DELETE cascade
+);
