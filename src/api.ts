@@ -44,11 +44,28 @@ export const api = {
           { method: 'PATCH', body: JSON.stringify({ settings }) }
       ).catch(e => { console.error('request failed:', e); throw e }),
 
+
+  // Kanban board related
   getColumns: (projectId: string) =>
     request<Column[]>(`/api/columns/${projectId}`),
- getProject: (projectId: string) =>
+  getProject: (projectId: string) =>
     request<ProjectWithColumns>(`/api/projects/${projectId}`),
   getIssues: (columnId: string) =>
-  request<Issue[]>(`/api/issues/${columnId}`),
+    request<Issue[]>(`/api/issues/${columnId}`),
+
+  createIssue: (data: {
+    name: string
+    description: string
+    context: string
+    columnId: string
+    typeId: string
+    importanceWeight?: number
+    dueDate?: string | null
+  }) =>
+    request<Issue>('/api/issues', { method: 'POST', body: JSON.stringify(data) }),
+  updateIssue: (id: string, data: Partial<Issue>) =>
+    request<Issue>(`/api/issues/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteIssue: (id: string) =>
+    request<void>(`/api/issues/${id}`, { method: 'DELETE' }),
 }
 

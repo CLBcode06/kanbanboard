@@ -1,12 +1,30 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
+import  IssueModal  from '../components/IssueModal.vue'
+import { ref } from 'vue'
+import type { Issue } from '../../server/db/schema/issues'
 
 const props = defineProps<{
   projectId: string
 }>()
 
-const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.projectId)
+const { sortedColumns, isLoading, error, project, fetchBoard } = useKanbanBoard(() => props.projectId)
 
+const isModalOpen = ref(false)
+const activeColumnId = ref('')
+const editingIssue = ref<Issue | null>(null)
+
+const openCreateModal = (columnId: string) => {
+  editingIssue.value = null
+  activeColumnId.value = columnId
+  isModalOpen.value = true
+}
+
+const openEditModal = (issue: Issue) => {
+  editingIssue.value = issue
+  activeColumnId.value = issue.columnId
+  isModalOpen.value = true
+}
 
 </script>
 <template>
@@ -19,8 +37,8 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
         <button
               class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
-            >
-              <!-- @click="addIssue()" implement later  --> 
+              @click ="openCreateModal('')"
+            > 
               New Issue +
           </button>
       </header>
@@ -35,8 +53,8 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
             <button
               class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
+              @click ="openCreateModal('column.id')"
             >
-              <!-- @click="addIssue(column.id)" implement later  --> 
               +
             </button>
           </header>
@@ -46,6 +64,7 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
               v-for="issue in column.issues ?? []"
               :key="issue.id"
               class="issue-card shrink-0 flex flex-col gap-2 p-3"
+              @click="openEditModal(issue)"
             >
               <h3 class="text-sm font-medium text-stone-900">
                 {{ issue.name }}
@@ -66,5 +85,13 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
         </div>
       </div>
     </div>
+    <IssueModal
+      :is-open="isModalOpen"
+      :columns="sortedColumns"
+      :default-column-id="activeColumnId"
+      :issue="editingIssue"
+      @close="isModalOpen = false"
+      @saved="fetchBoard"
+    />
   </div>
 </template>

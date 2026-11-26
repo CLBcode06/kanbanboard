@@ -2,8 +2,6 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import KanbanBoard from '@/components/KanbanBoard.vue'
-import AppFooter from '@/components/layout/AppFooter.vue'
-import AppNavbar from '@/components/layout/AppNavbar.vue'
 
 const route = useRoute()
 
