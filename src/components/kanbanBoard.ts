@@ -90,15 +90,14 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       isLoading.value = false
     }
   }
-  }
-
+  
   watch(() => toValue(projectId), fetchBoard, { immediate: true })
 
-  return {
-    sortedColumns,
-    isLoading,
-    error,
-    fetchBoard,
-    project,
-  }
+    return {
+      sortedColumns,
+      isLoading,
+      error,
+      fetchBoard,
+      project,
+    }
 }
