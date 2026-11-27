@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Setting } from '@/types/settings.ts'
+import {ref} from "vue";
 
 const setting = defineModel<Setting>({ required: true })
 
@@ -11,10 +12,17 @@ function onString(e: Event) {
   update((e.target as HTMLInputElement).value)
 }
 
+const emailInvalid = ref(false)
+function onEmail(e: Event) {
+  const input = e.target as HTMLInputElement
+  emailInvalid.value = !input.validity.valid && input.value !== ''
+  if (input.validity.valid) update(input.value)
+}
+
 function onInt(e: Event) {
   if (setting.value.type !== 'int') return
   const n = parseInt((e.target as HTMLInputElement).value, 10)
-  if (Number.isNaN(n)) return  // ignore empty / invalid input
+  if (Number.isNaN(n)) return // ignore empty / invalid input
 
   const { min, max } = setting.value
   let clamped = n
@@ -42,6 +50,25 @@ function onBoolean(e: Event) {
     />
 
     <input
+        v-else-if="setting.type === 'email'"
+        :id="setting.key"
+        type="email"
+        autocomplete="email"
+        :value="setting.value"
+        :placeholder="setting.placeholder ?? 'name@example.com'"
+        :class="{ invalid: emailInvalid }"
+        @input="onEmail"
+    />
+
+    <input
+        v-else-if="setting.type === 'colour'"
+        :id="setting.key"
+        type="color"
+        :value="setting.value"
+        @input="onString"
+    />
+
+    <input
         v-else-if="setting.type === 'int'"
         :id="setting.key"
         type="number"
@@ -53,11 +80,11 @@ function onBoolean(e: Event) {
     />
 
     <input
-        v-else-if="setting.type === 'boolean'"
-        :id="setting.key"
-        type="checkbox"
-        :checked="setting.value"
-        @change="onBoolean"
+      v-else-if="setting.type === 'boolean'"
+      :id="setting.key"
+      type="checkbox"
+      :checked="setting.value"
+      @change="onBoolean"
     />
   </div>
 </template>
@@ -86,7 +113,17 @@ function onBoolean(e: Event) {
   color: #78716c;
 }
 
+.setting input[type="color"] {
+  border: 1px solid #d6d3d1;
+  border-radius: 6px;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  outline: none;
+}
+
 .setting input[type="text"],
+.setting input[type="email"],
 .setting input[type="number"] {
   padding: 0.4rem 0.6rem;
   border: 1px solid #d6d3d1;
@@ -95,25 +132,32 @@ function onBoolean(e: Event) {
   outline: none;
 }
 
-.setting input[type="text"] {
+.setting input[type="text"],
+.setting input[type="email"] {
   width: 14rem;
 }
 
-.setting input[type="number"] {
+.setting input[type='number'] {
   width: 6rem;
   text-align: right;
 }
 
 .setting input[type="text"]:focus,
+.setting input[type="email"]:focus,
+.setting input[type="color"]:focus,
 .setting input[type="number"]:focus {
   border-color: #78716c;
   box-shadow: 0 0 0 3px rgba(120, 113, 108, 0.15);
 }
 
-.setting input[type="checkbox"] {
+.setting input[type='checkbox'] {
   width: 1.1rem;
   height: 1.1rem;
   cursor: pointer;
   accent-color: #1c1917;
+}
+
+.setting input.invalid {
+  border-color: #dc2626;
 }
 </style>

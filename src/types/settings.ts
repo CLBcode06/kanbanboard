@@ -1,14 +1,23 @@
 interface BaseSetting {
     key: string
     label: string
-    get?: function: any
-    save?: function(value: any)
+    get?: () => Promise<any>
+    save?: (value: any) => void
 }
 
 export interface StringSetting extends BaseSetting {
     type: 'string'
     value: string
     placeholder?: string
+}
+
+export interface EmailSetting extends StringSetting {
+    type: 'email'
+}
+
+export interface ColourSetting extends BaseSetting {
+    type: 'colour'
+    value: string
 }
 
 export interface IntSetting extends BaseSetting {

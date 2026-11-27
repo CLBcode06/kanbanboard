@@ -101,36 +101,42 @@ export function useSignUp(onSuccess?: () => void) {
     firstInvalidField[1].value?.focus()
   }
 
-  // Sign-up function
+  // Register a new user.
   async function signUp() {
     clearErrors()
 
+    // Stop registration if frontend validation fails.
     if (!validateForm()) {
       await focusFirstInvalidField()
       return
     }
 
-    // Create account.
     try {
+      // Send registration details to the backend.
       await api.createUser({
         firstName: firstName.value.trim(),
         lastName: lastName.value.trim(),
-        email: email.value.trim(),
+        email: email.value.trim().toLowerCase(),
         password: password.value,
       })
 
+      // Display confirmation after successful backend response.
       successMessage.value = 'Your account has been created successfully!'
 
-      // Reset form fields.
+      // Clear form fields.
       firstName.value = ''
       lastName.value = ''
       email.value = ''
       password.value = ''
       confirmPassword.value = ''
 
-      // Navigate only after successful account creation.
+      // Allow the user to see the success message.
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+
+      // Navigate after successful registration.
       onSuccess?.()
     } catch (error) {
+      // Display errors returned by the backend.
       message.value =
         error instanceof Error ? error.message : 'Something went wrong. Please try again.'
     }

@@ -1,18 +1,37 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
-import PeojectBoard from '@/views/ProjectBoard.vue'
+import Login from '../views/Login.vue'
+import ProjectBoard from '@/views/ProjectBoard.vue'
 
 const router = createRouter({
-    history: createWebHistory(),
-    routes: [
-        { path: '/', name: 'home', component: HomeView },
+  history: createWebHistory(),
+  routes: [
+    { path: '/', name: 'home', component: HomeView },
 
-        { path: '/project/:projectId', name: 'projectBoard', component: () => import('../views/ProjectBoard.vue') },
+    { path: '/project/:projectId', name: 'projectBoard', component: () => import('../views/ProjectBoard.vue') },
 
-        { path: '/settings', name: 'settings', component: () => import('../views/UserSettingsView.vue') },
+    {
+      path: '/settings',
+      name: 'settings',
+      component: () => import('../views/UserSettingsView.vue'),
+    },
 
-        { path: '/signUp', name: 'SignUp', component: () => import('../views/SignUp.vue') },
-    ],
+    { path: '/signUp', name: 'SignUp', component: () => import('../views/SignUp.vue') },
+
+    { path: '/login', name: 'Login', component: Login },
+
+    {
+      path: '/terms',
+      name: 'TermsOfService',
+      component: () => import('../views/TermsOfServices.vue'),
+    },
+
+    {
+      path: '/privacy',
+      name: 'PrivacyPolicy',
+      component: () => import('../views/PrivacyPolicy.vue'),
+    },
+  ],
 })
 
 export default router
