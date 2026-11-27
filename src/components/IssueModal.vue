@@ -129,12 +129,7 @@ const handleSubmit = async () => {
 
       <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
         Description
-        <textarea
-          v-model="form.description"
-          rows="2"
-          class="input"
-          placeholder="Add details..."
-        />
+        <textarea v-model="form.description" rows="2" class="input" placeholder="Add details..." />
       </label>
 
       <div class="grid grid-cols-2 gap-3">
