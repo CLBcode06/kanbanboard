@@ -5,16 +5,7 @@ import { anchorLinks } from '../db/schema/index.ts'
 
 export const anchorLinksRouter = Router()
 
-/**
- * GET /:projectId
- *
- * Fetches all anchor links that belong to a project, sorted by their
- * `position` in ascending order.
- *
- * @param req.params.projectId - ID of the project whose anchor links are returned.
- *
- * @returns 200 with an array of anchor links. The array is empty if the project has none.
- */
+gtyt
 anchorLinksRouter.get('/:projectId', async (req, res) => {
   const { projectId } = req.params
 
