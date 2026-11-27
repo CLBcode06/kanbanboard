@@ -7,7 +7,14 @@ import type {
   UserWithPosts,
   UserSettings,
   ProjectSettings,
+  Column,
+  Project,
+  Issue
 } from '../server/db/schema'
+
+export type ProjectWithColumns = Project & {
+  columns?: Column[]
+}
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
@@ -64,8 +71,27 @@ export const api = {
       throw e
     }),
 
-  getColumns: (projectId: string) => request<Column[]>(`/api/columns/${projectId}`),
+
+  // Kanban board related
+  getColumns: (projectId: string) =>
+    request<Column[]>(`/api/columns/${projectId}`),
   getProject: (projectId: string) =>
-    request<Project & { columns: Column[] }>(`/api/projects/${projectId}`),
-  getIssues: (columnId: string) => request<any[]>(`/api/issues/${columnId}`),
+    request<ProjectWithColumns>(`/api/projects/${projectId}`),
+  getIssues: (columnId: string) =>
+    request<Issue[]>(`/api/issues/${columnId}`),
+
+  createIssue: (data: {
+    name: string
+    description: string
+    context: string
+    columnId: string
+    typeId: string
+    importanceWeight?: number
+    dueDate?: string | null
+  }) =>
+    request<Issue>('/api/issues', { method: 'POST', body: JSON.stringify(data) }),
+  updateIssue: (id: string, data: Partial<Issue>) =>
+    request<Issue>(`/api/issues/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteIssue: (id: string) =>
+    request<void>(`/api/issues/${id}`, { method: 'DELETE' }),
 }
