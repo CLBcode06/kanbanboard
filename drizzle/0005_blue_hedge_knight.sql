@@ -1,4 +1,4 @@
-CREATE TABLE `anchor_links` (
+CREATE TABLE IF NOT EXISTS `anchor_links` (
 	`id` text PRIMARY KEY NOT NULL,
 	`title` text NOT NULL,
 	`project_id` text NOT NULL,
