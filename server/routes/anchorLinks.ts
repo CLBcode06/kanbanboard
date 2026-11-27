@@ -5,7 +5,16 @@ import { anchorLinks } from '../db/schema/index.ts'
 
 export const anchorLinksRouter = Router()
 
-// Get all anchor links for a project in order
+/**
+ * GET /:projectId
+ *
+ * Fetches all anchor links that belong to a project, sorted by their
+ * `position` in ascending order.
+ *
+ * @param req.params.projectId - ID of the project whose anchor links are returned.
+ *
+ * @returns 200 with an array of anchor links. The array is empty if the project has none.
+ */
 anchorLinksRouter.get('/:projectId', async (req, res) => {
   const { projectId } = req.params
 
@@ -17,7 +26,20 @@ anchorLinksRouter.get('/:projectId', async (req, res) => {
   res.json(result)
 })
 
-// Update an anchor link's URL (and optionally its title)
+/**
+ * PATCH /:anchorLinkId
+ *
+ * Partially updates an anchor link. Only the fields present in the request
+ * body are changed, and both values are trimmed before they are saved.
+ *
+ * @param req.params.anchorLinkId - ID of the anchor link to update.
+ * @param req.body.link - Optional new URL. Must be a string if provided.
+ * @param req.body.title - Optional new title. Must be a non-empty string if provided.
+ *
+ * @returns 200 with the updated anchor link.
+ * @returns 400 if neither `link` nor `title` is provided, or if either has an invalid value.
+ * @returns 404 if no anchor link exists with the given ID.
+ */
 anchorLinksRouter.patch('/:anchorLinkId', async (req, res) => {
   const { anchorLinkId } = req.params
   const { link, title } = req.body
