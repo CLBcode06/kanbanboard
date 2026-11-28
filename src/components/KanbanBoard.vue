@@ -2,10 +2,11 @@
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
 import { ref } from 'vue'
-import type { Issue } from '../../server/db/schema/issues'
+import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
 import '../assets/css/board.css'
+import { api } from "../api.ts"
 
 const props = defineProps<{
   projectId: string
@@ -28,6 +29,8 @@ const {
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
 const editingIssue = ref<Issue | null>(null)
+const draggedIssue = ref<Issue | null>(null)
+const dragOverColumnId = ref<string | null>(null)
 
 const openCreateModal = (columnId: string) => {
   editingIssue.value = null
@@ -40,6 +43,45 @@ const openEditModal = (issue: Issue) => {
   activeColumnId.value = issue.columnId
   isModalOpen.value = true
 }
+
+const onDragStart = (e: DragEvent, issue: Issue) => {
+  draggedIssue.value = issue
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', issue.id) // Firefox won't drag without data set
+  }
+}
+
+const onDragEnd = () => {
+  draggedIssue.value = null
+  dragOverColumnId.value = null
+}
+
+const onDrop = async (columnId: string) => {
+  const issue = draggedIssue.value
+  dragOverColumnId.value = null
+  if (!issue || issue.columnId === columnId) return
+
+  const from = sortedColumns.value.find((c) => c.id === issue.columnId)
+  const to = sortedColumns.value.find((c) => c.id === columnId)
+  if (!from || !to) return
+
+  // Put it at the end of the target column
+  const position = Math.max(-1, ...(to.issues ?? []).map((i) => i.position ?? 0)) + 1
+
+  // Optimistic update
+  from.issues = (from.issues ?? []).filter((i) => i.id !== issue.id)
+  to.issues = [...(to.issues ?? []), { ...issue, columnId, position }]
+
+  try {
+    await api.updateIssue(issue.id, { columnId, position })
+  } catch (err) {
+    console.error('Failed to move issue:', err)
+  } finally {
+    await fetchBoard()
+  }
+}
+
 </script>
 <template>
   <div class="kanban-board">
@@ -53,15 +95,15 @@ const openEditModal = (issue: Issue) => {
 
         <header class="board-header mb-4 flex items-center justify-between">
           <AnchorLinks :project-id="projectId" />
-        <div class="flex items-center gap-2">
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm
-              placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
-            placeholder="Search issues or assignees"
-            aria-label="Search issues"
-          />
+          <div class="flex items-center gap-2">
+            <input
+              v-model="searchQuery"
+              type="search"
+              class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm
+                placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
+              placeholder="Search issues or assignees"
+              aria-label="Search issues"
+            />
             <button
               class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
@@ -69,7 +111,7 @@ const openEditModal = (issue: Issue) => {
             >
               New Issue +
             </button>
-        </div>
+          </div>
         </header>
         <div
           class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
@@ -77,7 +119,12 @@ const openEditModal = (issue: Issue) => {
           <div
             v-for="column in displayColumns"
             :key="column.id"
-            class="flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5"
+            class="flex min-h-[75vh] flex-col rounded-xl border p-3.5 transition-colors"
+            :class="dragOverColumnId === column.id
+            ? 'border-stone-400 bg-stone-200/80'
+            : 'border-stone-200 bg-stone-100/80'"
+            @dragover.prevent="dragOverColumnId = column.id"
+            @drop.prevent="onDrop(column.id)"
           >
             <header class="column-header mb-3 flex items-center justify-between">
               <h2 class="column-title text-sm font-semibold">{{ column.name }}</h2>
@@ -89,21 +136,25 @@ const openEditModal = (issue: Issue) => {
                 +
               </button>
             </header>
-
-            <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto p-1">
+            <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
               <IssueCard
-                v-for="issue in column.issues ?? []"
-                :key="issue.id"
-                :issue="issue"
-                :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
-                :class="[
-                  'issue-card flex-shrink-0',
-                  isSearchActive && searchMatchIds.has(issue.id)
-                    ? 'outline outline-2 outline-amber-400'
-                    : '',
-                  isSearchActive && !searchMatchIds.has(issue.id) ? 'opacity-40 saturate-50' : '',
-                ]"
-                @edit="openEditModal"
+                  v-for="issue in column.issues ?? []"
+                  :key="issue.id"
+                  :issue="issue"
+                  :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
+                  class="issue-card shrink-0 flex flex-col gap-2 p-3"
+                  :class="[
+                    'issue-card flex-shrink-0',
+                    {
+                      'outline outline-2 outline-amber-400': isSearchActive && searchMatchIds.has(issue.id),
+                      'opacity-40 saturate-50': isSearchActive && !searchMatchIds.has(issue.id),
+                      'opacity-40': draggedIssue?.id === issue.id,
+                    },
+                  ]"
+                  draggable="true"
+                  @dragstart="onDragStart($event, issue)"
+                  @dragend="onDragEnd"
+                  @edit="openEditModal"
               />
 
               <!-- Empty column -->
