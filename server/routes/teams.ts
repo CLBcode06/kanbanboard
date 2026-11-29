@@ -1,19 +1,41 @@
 import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { ROLE_VALUES } from '../db/schema/teamMembers.ts'
-import { createTeam } from '../services/teams.ts'
+import {
+  canManageTeam,
+  createTeam,
+  getMemberRole,
+  getTeamsForUser,
+  getTeamWithMembers,
+  updateTeam,
+} from '../services/teams.ts'
 import { addUserToTeam } from '../services/teamMembers.ts'
 
 export const teamsRouter = Router()
 
+const teamTitle = z.string().trim().min(1).max(100)
+const teamDescription = z.string().trim().min(1).max(500)
+
 const createTeamBody = z.object({
-  title: z.string().trim().min(1).max(100),
-  description: z.string().trim().min(1).max(500),
+  title: teamTitle,
+  description: teamDescription,
 })
 
-const addMemberParams = z.object({
+// Both fields optional, but an empty patch is rejected so a PATCH always changes something.
+const updateTeamBody = z
+  .object({
+    title: teamTitle.optional(),
+    description: teamDescription.optional(),
+  })
+  .refine((body) => body.title !== undefined || body.description !== undefined, {
+    message: 'Provide a title or a description to update',
+  })
+
+const teamIdParams = z.object({
   teamId: z.string().uuid(),
 })
+
+const addMemberParams = teamIdParams
 
 const addMemberBody = z.object({
   userId: z.string().uuid(),
@@ -33,6 +55,77 @@ function sendValidationError(res: Response, error: z.ZodError) {
     })),
   })
 }
+
+teamsRouter.get('/', (req: Request, res, next) => {
+  try {
+    const actingUserId = getActingUserId(req)
+    if (!actingUserId) {
+      return res.status(401).json({ error: 'You must be logged in' })
+    }
+
+    res.json(getTeamsForUser(actingUserId))
+  } catch (e) {
+    next(e)
+  }
+})
+
+teamsRouter.get('/:teamId', (req: Request, res, next) => {
+  try {
+    const actingUserId = getActingUserId(req)
+    if (!actingUserId) {
+      return res.status(401).json({ error: 'You must be logged in' })
+    }
+
+    const params = teamIdParams.safeParse(req.params)
+    if (!params.success) {
+      return sendValidationError(res, params.error)
+    }
+
+    const team = getTeamWithMembers(params.data.teamId)
+    if (!team) {
+      return res.status(404).json({ error: 'Team not found' })
+    }
+
+    if (!getMemberRole(team.id, actingUserId)) {
+      return res.status(403).json({ error: 'You are not a member of this team' })
+    }
+
+    res.json(team)
+  } catch (e) {
+    next(e)
+  }
+})
+
+teamsRouter.patch('/:teamId', (req: Request, res, next) => {
+  try {
+    const actingUserId = getActingUserId(req)
+    if (!actingUserId) {
+      return res.status(401).json({ error: 'You must be logged in' })
+    }
+
+    const params = teamIdParams.safeParse(req.params)
+    if (!params.success) {
+      return sendValidationError(res, params.error)
+    }
+
+    const body = updateTeamBody.safeParse(req.body)
+    if (!body.success) {
+      return sendValidationError(res, body.error)
+    }
+
+    if (!getTeamWithMembers(params.data.teamId)) {
+      return res.status(404).json({ error: 'Team not found' })
+    }
+
+    if (!canManageTeam(getMemberRole(params.data.teamId, actingUserId))) {
+      return res.status(403).json({ error: 'You are not allowed to edit this team' })
+    }
+
+    res.json(updateTeam(params.data.teamId, body.data))
+  } catch (e) {
+    next(e)
+  }
+})
 
 teamsRouter.post('/', (req: Request, res, next) => {
   try {

@@ -53,6 +53,6 @@ export type TeamMemberDetails = {
   joinedAt: string
 }
 export type TeamWithMembers = typeof teams.$inferSelect & { members: TeamMemberDetails[] }
-export type ColumnWithIssues =typeof columns.$inferSelect & {
+export type ColumnWithIssues = typeof columns.$inferSelect & {
   issues: (typeof issues.$inferSelect)[]
 }
