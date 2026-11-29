@@ -259,3 +259,194 @@ describe('POST /api/teams/:teamId/members', () => {
     expect(await roleOf(team.id, member.id)).toBe(ROLE.DEVELOPER)
   })
 })
+
+describe('GET /api/teams', () => {
+  it("returns only the teams the user belongs to, with the user's role in each", async () => {
+    const me = await makeUser('me@example.com')
+    const other = await makeUser('other@example.com')
+    const mine = await seedTeam(me.id, ROLE.PROJECT_MANAGER)
+    await seedTeam(other.id) // not mine
+
+    const res = await api.get('/api/teams', me.id)
+
+    expect(res.status).toBe(200)
+    expect(res.json).toHaveLength(1)
+    expect(res.json[0]).toMatchObject({ id: mine.id, role: ROLE.PROJECT_MANAGER })
+  })
+
+  it('returns an empty list when the user is in no teams', async () => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.get('/api/teams', me.id)
+
+    expect(res.status).toBe(200)
+    expect(res.json).toEqual([])
+  })
+
+  it('returns 401 when nobody is logged in', async () => {
+    const res = await api.get('/api/teams')
+
+    expect(res.status).toBe(401)
+  })
+})
+
+describe('GET /api/teams/:teamId', () => {
+  it('returns the team and its members to a member, without passwords', async () => {
+    const admin = await makeUser('admin@example.com')
+    const dev = await makeUser('dev@example.com')
+    const team = await seedTeam(admin.id)
+    await db.insert(teamMembers).values({ teamId: team.id, userId: dev.id })
+
+    const res = await api.get(`/api/teams/${team.id}`, dev.id)
+
+    expect(res.status).toBe(200)
+    expect(res.json).toMatchObject({ id: team.id, title: 'Team' })
+    expect(res.json.members).toHaveLength(2)
+    expect(res.json.members).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: admin.id, role: ROLE.ADMIN }),
+        expect.objectContaining({ userId: dev.id, role: ROLE.DEVELOPER }),
+      ]),
+    )
+    expect(JSON.stringify(res.json)).not.toContain('test-password')
+  })
+
+  it('returns 403 to someone outside the team', async () => {
+    const owner = await makeUser('owner@example.com')
+    const outsider = await makeUser('outsider@example.com')
+    const team = await seedTeam(owner.id)
+
+    const res = await api.get(`/api/teams/${team.id}`, outsider.id)
+
+    expect(res.status).toBe(403)
+    expect(res.json.members).toBeUndefined()
+  })
+
+  it('returns 404 when the team does not exist', async () => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.get(`/api/teams/${crypto.randomUUID()}`, me.id)
+
+    expect(res.status).toBe(404)
+  })
+
+  it('returns 400 when the team id is not a UUID', async () => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.get('/api/teams/banana', me.id)
+
+    expect(res.status).toBe(400)
+  })
+
+  it('returns 401 when nobody is logged in', async () => {
+    const owner = await makeUser('owner@example.com')
+    const team = await seedTeam(owner.id)
+
+    const res = await api.get(`/api/teams/${team.id}`)
+
+    expect(res.status).toBe(401)
+  })
+})
+
+describe('PATCH /api/teams/:teamId', () => {
+  async function currentTeam(teamId: string) {
+    const [row] = await db.select().from(teams).where(eq(teams.id, teamId))
+    return row
+  }
+
+  it.each([ROLE.ADMIN, ROLE.PROJECT_MANAGER])(
+    'lets a %s update the title and description',
+    async (role) => {
+      const manager = await makeUser('manager@example.com')
+      const team = await seedTeam(manager.id, role)
+
+      const res = await api.patch(
+        `/api/teams/${team.id}`,
+        { title: '  Renamed  ', description: 'New desc' },
+        manager.id,
+      )
+
+      expect(res.status).toBe(200)
+      expect(res.json).toMatchObject({ id: team.id, title: 'Renamed', description: 'New desc' })
+      expect(await currentTeam(team.id)).toMatchObject({
+        title: 'Renamed',
+        description: 'New desc',
+      })
+    },
+  )
+
+  it('updates only the fields that were sent', async () => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.patch(`/api/teams/${team.id}`, { title: 'Renamed' }, admin.id)
+
+    expect(res.status).toBe(200)
+    expect(await currentTeam(team.id)).toMatchObject({ title: 'Renamed', description: 'A team' })
+  })
+
+  it('ignores fields that cannot be edited, such as ownerId', async () => {
+    const admin = await makeUser('admin@example.com')
+    const other = await makeUser('other@example.com')
+    const team = await seedTeam(admin.id)
+
+    await api.patch(`/api/teams/${team.id}`, { title: 'Renamed', ownerId: other.id }, admin.id)
+
+    expect((await currentTeam(team.id)).ownerId).toBe(admin.id)
+  })
+
+  it.each([ROLE.DEVELOPER, ROLE.SENIOR_DEVELOPER])('returns 403 to a %s', async (role) => {
+    const member = await makeUser('member@example.com')
+    const team = await seedTeam(member.id, role)
+
+    const res = await api.patch(`/api/teams/${team.id}`, { title: 'Renamed' }, member.id)
+
+    expect(res.status).toBe(403)
+    expect((await currentTeam(team.id)).title).toBe('Team')
+  })
+
+  it('returns 403 to someone outside the team', async () => {
+    const owner = await makeUser('owner@example.com')
+    const outsider = await makeUser('outsider@example.com')
+    const team = await seedTeam(owner.id)
+
+    const res = await api.patch(`/api/teams/${team.id}`, { title: 'Renamed' }, outsider.id)
+
+    expect(res.status).toBe(403)
+    expect((await currentTeam(team.id)).title).toBe('Team')
+  })
+
+  it('returns 404 when the team does not exist', async () => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.patch(`/api/teams/${crypto.randomUUID()}`, { title: 'Renamed' }, me.id)
+
+    expect(res.status).toBe(404)
+  })
+
+  it.each([
+    ['body is empty', {}],
+    ['title is only spaces', { title: '   ' }],
+    ['title is too long', { title: 'x'.repeat(101) }],
+    ['description is too long', { description: 'x'.repeat(501) }],
+  ])('returns 400 when %s', async (_label, body) => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.patch(`/api/teams/${team.id}`, body, admin.id)
+
+    expect(res.status).toBe(400)
+    expect(res.json.error).toBe('Invalid request')
+    expect(await currentTeam(team.id)).toMatchObject({ title: 'Team', description: 'A team' })
+  })
+
+  it('returns 401 when nobody is logged in', async () => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.patch(`/api/teams/${team.id}`, { title: 'Renamed' })
+
+    expect(res.status).toBe(401)
+    expect((await currentTeam(team.id)).title).toBe('Team')
+  })
+})
