@@ -12,9 +12,9 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 // Lets insertTeamMember be used both on its own and inside createTeam's transaction.
 type DbOrTx = typeof db | Tx
 
-// Roles allowed to add people to a team. A Set makes the permission check
-// a simple CAN_MANAGE_MEMBERS.has(role), and <Role> stops typos in role names.
-const CAN_MANAGE_MEMBERS = new Set<Role>([ROLE.PROJECT_MANAGER, ROLE.ADMIN])
+// Roles allowed to manage a team (add people, edit its details). A Set makes the
+// permission check a simple CAN_MANAGE_MEMBERS.has(role), and <Role> stops typos in role names.
+export const CAN_MANAGE_MEMBERS = new Set<Role>([ROLE.PROJECT_MANAGER, ROLE.ADMIN])
 
 export function insertTeamMember(conn: DbOrTx, teamId: string, userId: string, role: Role) {
   return conn.insert(teamMembers).values({ teamId, userId, role }).onConflictDoNothing().returning()

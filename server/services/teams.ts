@@ -1,7 +1,10 @@
+import { and, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { teams } from '../db/schema/teams.ts'
-import { ROLE } from '../db/schema/teamMembers.ts'
-import { insertTeamMember } from './teamMembers.ts'
+import { users } from '../db/schema/users.ts'
+import { teamMembers, ROLE, type Role } from '../db/schema/teamMembers.ts'
+import type { TeamSummary, TeamWithMembers } from '../db/schema/relations.ts'
+import { CAN_MANAGE_MEMBERS, insertTeamMember } from './teamMembers.ts'
 
 export function createTeam(ownerId: string, input: { title: string; description: string }) {
   return db.transaction((tx) => {
@@ -17,4 +20,63 @@ export function createTeam(ownerId: string, input: { title: string; description:
 
     return team
   })
+}
+
+/** Every team the user is a member of, with the user's role in each. */
+export function getTeamsForUser(userId: string): TeamSummary[] {
+  return db
+    .select({
+      id: teams.id,
+      title: teams.title,
+      description: teams.description,
+      ownerId: teams.ownerId,
+      createdAt: teams.createdAt,
+      role: teamMembers.role,
+    })
+    .from(teams)
+    .innerJoin(teamMembers, eq(teamMembers.teamId, teams.id))
+    .where(eq(teamMembers.userId, userId))
+    .orderBy(teams.title)
+    .all()
+}
+
+/** The user's role in the team, or undefined if they are not a member (or the team doesn't exist). */
+export function getMemberRole(teamId: string, userId: string): Role | undefined {
+  return db
+    .select({ role: teamMembers.role })
+    .from(teamMembers)
+    .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
+    .get()?.role
+}
+
+export function canManageTeam(role: Role | undefined): boolean {
+  return role !== undefined && CAN_MANAGE_MEMBERS.has(role)
+}
+
+/** A team with its members (never includes passwords), or undefined if it doesn't exist. */
+export function getTeamWithMembers(teamId: string): TeamWithMembers | undefined {
+  const team = db.select().from(teams).where(eq(teams.id, teamId)).get()
+  if (!team) return undefined
+
+  const members = db
+    .select({
+      userId: users.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      email: users.email,
+      role: teamMembers.role,
+      joinedAt: teamMembers.joinedAt,
+    })
+    .from(teamMembers)
+    .innerJoin(users, eq(users.id, teamMembers.userId))
+    .where(eq(teamMembers.teamId, teamId))
+    .orderBy(teamMembers.joinedAt)
+    .all()
+
+  return { ...team, members }
+}
+
+/** Update a team's details. Permission checks are the caller's job (see canManageTeam). */
+export function updateTeam(teamId: string, patch: { title?: string; description?: string }) {
+  return db.update(teams).set(patch).where(eq(teams.id, teamId)).returning().get()
 }
