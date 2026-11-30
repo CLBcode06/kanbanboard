@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { api } from '@/api.ts'
-import type { Role, TeamWithMembers, UserWithPosts } from '@/../server/db/schema'
+import type { Role, TeamWithMembers } from '@/../server/db/schema'
 
 // Comes from the URL (/teams/:teamId) via `props: true` in the router.
 const props = defineProps<{ teamId: string }>()
@@ -88,40 +88,83 @@ async function saveDetails() {
   }
 }
 
-// ---- Add member form ----
-const allUsers = ref<UserWithPosts[]>([])
-const newMemberId = ref('')
+// ---- Members list: show 5, then "See more" ----
+const MEMBERS_SHOWN = 5
+const showAllMembers = ref(false)
+const visibleMembers = computed(() => {
+  const members = team.value?.members ?? []
+  return showAllMembers.value ? members : members.slice(0, MEMBERS_SHOWN)
+})
+const hiddenCount = computed(() => Math.max(0, (team.value?.members.length ?? 0) - MEMBERS_SHOWN))
+
+// ---- Add member panel (search by exact email) ----
+type Candidate = { userId: string; firstName: string; lastName: string; email: string }
+
+const addOpen = ref(false)
+const emailInput = ref<HTMLInputElement | null>(null)
+const searchEmail = ref('')
+const candidate = ref<Candidate | null>(null)
 const newMemberRole = ref<Role>('developer')
+const searchError = ref('')
 const addError = ref('')
 const addSuccess = ref('')
-
-// Everyone not already in the team.
-const availableUsers = computed(() => {
-  const memberIds = new Set(team.value?.members.map((m) => m.userId))
-  return allUsers.value.filter((u) => !memberIds.has(u.id))
-})
 
 // Only admins may make someone an admin (the server enforces the same rule).
 const roleOptions = computed(() =>
   (Object.keys(ROLE_LABELS) as Role[]).filter((r) => r !== 'admin' || myRole.value === 'admin'),
 )
 
-async function addMember() {
+function resetAddPanel() {
+  searchEmail.value = ''
+  candidate.value = null
+  newMemberRole.value = 'developer'
+  searchError.value = ''
   addError.value = ''
   addSuccess.value = ''
-  if (!newMemberId.value) {
-    addError.value = 'Choose a user to add'
+}
+
+async function openAdd() {
+  resetAddPanel()
+  addOpen.value = true
+  await nextTick() // wait for the panel to appear before focusing the email box
+  emailInput.value?.focus()
+}
+
+function closeAdd() {
+  addOpen.value = false
+  resetAddPanel()
+}
+
+async function findCandidate() {
+  candidate.value = null
+  searchError.value = ''
+  addError.value = ''
+  addSuccess.value = ''
+  if (!searchEmail.value.trim()) {
+    searchError.value = 'Enter an email address'
     return
   }
   try {
+    candidate.value = await api.findTeamCandidate(props.teamId, userId, searchEmail.value)
+  } catch (e) {
+    searchError.value = (e as Error).message // e.g. "No user with that email"
+  }
+}
+
+async function addMember() {
+  if (!candidate.value) return
+  addError.value = ''
+  const added = candidate.value
+  try {
     await api.addTeamMember(props.teamId, userId, {
-      userId: newMemberId.value,
+      userId: added.userId,
       role: newMemberRole.value,
     })
     await loadTeam()
-    addSuccess.value = 'Member added'
-    newMemberId.value = ''
-    newMemberRole.value = 'developer'
+    // Keep the panel open, cleared, ready for the next person.
+    resetAddPanel()
+    addSuccess.value = `${added.firstName} ${added.lastName} added`
+    emailInput.value?.focus()
   } catch (e) {
     addError.value = (e as Error).message
   }
@@ -162,13 +205,6 @@ async function removeMember(memberId: string) {
 onMounted(async () => {
   await loadTeam()
   loading.value = false
-  if (canManage.value) {
-    try {
-      allUsers.value = await api.getUsers()
-    } catch (e) {
-      addError.value = (e as Error).message
-    }
-  }
 })
 </script>
 
@@ -197,75 +233,157 @@ onMounted(async () => {
 
       <!-- Members (everyone in the team can see this) -->
       <section class="mt-8">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-text-secondary">Members</h2>
-        <ul
-          class="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-background shadow-sm"
-        >
-          <li v-for="member in team.members" :key="member.userId" class="px-4 py-3">
-            <div class="flex items-center gap-4">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-text-secondary">Members</h2>
+          <button
+            v-if="canManage && !addOpen"
+            type="button"
+            class="rounded-lg border border-brand px-3 py-1 text-sm font-medium text-brand transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            @click="openAdd"
+          >
+            + Add
+          </button>
+        </div>
+
+        <div class="mt-3 overflow-hidden rounded-xl border border-border bg-background shadow-sm">
+          <!-- Add member panel (admins and project managers only) -->
+          <div v-if="addOpen" class="space-y-3 border-b border-border bg-page/60 p-4">
+            <form class="flex flex-wrap items-center gap-2" @submit.prevent="findCandidate">
+              <label class="min-w-0 flex-1">
+                <span class="sr-only">Email address</span>
+                <input
+                  ref="emailInput"
+                  v-model="searchEmail"
+                  type="email"
+                  placeholder="Email address"
+                  autocomplete="off"
+                  class="block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30"
+                />
+              </label>
+              <button type="submit" :class="buttonClass">Find</button>
+              <button
+                type="button"
+                class="rounded-lg px-3 py-2 text-sm text-text-secondary transition-colors hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                @click="closeAdd"
+              >
+                Cancel
+              </button>
+            </form>
+
+            <p v-if="searchError" class="text-sm text-red-700">{{ searchError }}</p>
+
+            <div
+              v-if="candidate"
+              class="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-3"
+            >
               <span
                 aria-hidden="true"
                 class="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-semibold text-brand"
               >
-                {{ initials(member.firstName, member.lastName) }}
+                {{ initials(candidate.firstName, candidate.lastName) }}
               </span>
               <span class="min-w-0 flex-1">
-                <span class="flex items-center gap-2">
-                  <span class="truncate font-semibold text-text-main">
-                    {{ member.firstName }} {{ member.lastName }}
-                  </span>
-                  <span
-                    v-if="member.userId === team.ownerId"
-                    class="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-text-secondary"
-                  >
-                    Owner
-                  </span>
+                <span class="block truncate font-semibold text-text-main">
+                  {{ candidate.firstName }} {{ candidate.lastName }}
                 </span>
-                <span class="block truncate text-sm text-text-secondary">
-                  {{ member.email }} · Joined {{ formatDate(member.joinedAt) }}
-                </span>
+                <span class="block truncate text-sm text-text-secondary">{{
+                  candidate.email
+                }}</span>
               </span>
-              <span
-                class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
-                :class="ROLE_PILL_CLASSES[member.role]"
-              >
-                {{ ROLE_LABELS[member.role] }}
-              </span>
-              <button
-                v-if="isAdmin && member.userId !== team.ownerId && confirmingId !== member.userId"
-                type="button"
-                class="shrink-0 rounded-md px-2 py-1 text-sm text-text-secondary transition-colors hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                @click="startRemove(member.userId)"
-              >
-                Remove
-              </button>
+              <label>
+                <span class="sr-only">Role</span>
+                <select
+                  v-model="newMemberRole"
+                  class="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30"
+                >
+                  <option v-for="role in roleOptions" :key="role" :value="role">
+                    {{ ROLE_LABELS[role] }}
+                  </option>
+                </select>
+              </label>
+              <button type="button" :class="buttonClass" @click="addMember">Add to team</button>
             </div>
 
-            <!-- Inline confirm for this row -->
-            <div v-if="confirmingId === member.userId" class="mt-3 pl-14">
-              <div class="flex flex-wrap items-center justify-end gap-2">
-                <span class="mr-auto text-sm text-text-main">
-                  Remove {{ member.firstName }} {{ member.lastName }} from this team?
+            <p v-if="addError" class="text-sm text-red-700">{{ addError }}</p>
+            <p v-if="addSuccess" class="text-sm text-green-700">{{ addSuccess }}</p>
+          </div>
+
+          <ul class="divide-y divide-border">
+            <li v-for="member in visibleMembers" :key="member.userId" class="px-4 py-3">
+              <div class="flex items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  class="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-semibold text-brand"
+                >
+                  {{ initials(member.firstName, member.lastName) }}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-center gap-2">
+                    <span class="truncate font-semibold text-text-main">
+                      {{ member.firstName }} {{ member.lastName }}
+                    </span>
+                    <span
+                      v-if="member.userId === team.ownerId"
+                      class="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-text-secondary"
+                    >
+                      Owner
+                    </span>
+                  </span>
+                  <span class="block truncate text-sm text-text-secondary">
+                    {{ member.email }} · Joined {{ formatDate(member.joinedAt) }}
+                  </span>
+                </span>
+                <span
+                  class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                  :class="ROLE_PILL_CLASSES[member.role]"
+                >
+                  {{ ROLE_LABELS[member.role] }}
                 </span>
                 <button
+                  v-if="isAdmin && member.userId !== team.ownerId && confirmingId !== member.userId"
                   type="button"
-                  class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
-                  @click="removeMember(member.userId)"
+                  class="shrink-0 rounded-md px-2 py-1 text-sm text-text-secondary transition-colors hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  @click="startRemove(member.userId)"
                 >
                   Remove
                 </button>
-                <button
-                  type="button"
-                  class="rounded-lg border border-border px-3 py-1.5 text-sm text-text-main transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                  @click="cancelRemove"
-                >
-                  Cancel
-                </button>
               </div>
-              <p v-if="removeError" class="mt-2 text-sm text-red-700">{{ removeError }}</p>
-            </div>
-          </li>
-        </ul>
+
+              <!-- Inline confirm for this row -->
+              <div v-if="confirmingId === member.userId" class="mt-3 pl-14">
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  <span class="mr-auto text-sm text-text-main">
+                    Remove {{ member.firstName }} {{ member.lastName }} from this team?
+                  </span>
+                  <button
+                    type="button"
+                    class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+                    @click="removeMember(member.userId)"
+                  >
+                    Remove
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-lg border border-border px-3 py-1.5 text-sm text-text-main transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    @click="cancelRemove"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <p v-if="removeError" class="mt-2 text-sm text-red-700">{{ removeError }}</p>
+              </div>
+            </li>
+          </ul>
+
+          <button
+            v-if="hiddenCount > 0"
+            type="button"
+            class="block w-full border-t border-border px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-page hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+            @click="showAllMembers = !showAllMembers"
+          >
+            {{ showAllMembers ? 'See less' : `See more (${hiddenCount})` }}
+          </button>
+        </div>
       </section>
 
       <!-- Manage team (admins and project managers only) -->
@@ -297,36 +415,6 @@ onMounted(async () => {
               <p v-if="editSuccess" class="mr-auto text-sm text-green-700">{{ editSuccess }}</p>
               <button type="submit" :class="buttonClass">Save</button>
             </div>
-          </form>
-
-          <!-- Add member -->
-          <form class="space-y-4 p-5" @submit.prevent="addMember">
-            <h3 class="font-semibold text-text-main">Add member</h3>
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <label class="block min-w-0 flex-1">
-                <span class="text-sm font-medium text-text-main">User</span>
-                <select v-model="newMemberId" :class="inputClass">
-                  <option value="" disabled>Choose a user…</option>
-                  <option v-for="user in availableUsers" :key="user.id" :value="user.id">
-                    {{ user.firstName }} {{ user.lastName }} ({{ user.email }})
-                  </option>
-                </select>
-              </label>
-              <label class="block sm:w-48">
-                <span class="text-sm font-medium text-text-main">Role</span>
-                <select v-model="newMemberRole" :class="inputClass">
-                  <option v-for="role in roleOptions" :key="role" :value="role">
-                    {{ ROLE_LABELS[role] }}
-                  </option>
-                </select>
-              </label>
-              <button type="submit" :class="buttonClass">Add</button>
-            </div>
-            <p v-if="availableUsers.length === 0" class="text-sm text-text-secondary">
-              Everyone is already in this team.
-            </p>
-            <p v-if="addError" class="text-sm text-red-700">{{ addError }}</p>
-            <p v-if="addSuccess" class="text-sm text-green-700">{{ addSuccess }}</p>
           </form>
         </div>
       </section>

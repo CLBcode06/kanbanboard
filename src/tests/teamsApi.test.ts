@@ -91,6 +91,24 @@ describe('team requests', () => {
     expect(lastCall().options.headers).toEqual(EXPECTED_HEADERS)
   })
 
+  it('findTeamCandidate: GET /api/teams/:teamId/candidates with the email encoded', async () => {
+    const person = {
+      userId: '55555555-5555-5555-5555-555555555555',
+      firstName: 'Ann',
+      lastName: 'Work',
+      email: 'ann+work@test.com',
+    }
+    respond(200, person)
+
+    const result = await api.findTeamCandidate(TEAM_ID, USER_ID, 'ann+work@test.com')
+
+    expect(result).toEqual(person)
+    // "+" must be sent as %2B, or the server would read it as a space.
+    expect(lastCall().url).toBe(`/api/teams/${TEAM_ID}/candidates?email=ann%2Bwork%40test.com`)
+    expect(lastCall().options.method).toBeUndefined() // plain GET
+    expect(lastCall().options.headers).toEqual(EXPECTED_HEADERS)
+  })
+
   it("throws the server's error message, e.g. when not a member", async () => {
     respond(403, { error: 'You are not a member of this team' })
 

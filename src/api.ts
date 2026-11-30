@@ -11,6 +11,8 @@ import type {
   Team,
   TeamSummary,
   TeamWithMembers,
+  Column,
+  Project,
 } from '../server/db/schema'
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
