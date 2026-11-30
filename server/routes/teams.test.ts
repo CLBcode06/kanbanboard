@@ -552,3 +552,99 @@ describe('DELETE /api/teams/:teamId/members/:userId', () => {
     expect(await roleOf(team.id, member.id)).toBe(ROLE.DEVELOPER)
   })
 })
+
+describe('GET /api/teams/:teamId/candidates', () => {
+  function candidatesUrl(teamId: string, email: string) {
+    return `/api/teams/${teamId}/candidates?email=${encodeURIComponent(email)}`
+  }
+
+  it.each([ROLE.ADMIN, ROLE.PROJECT_MANAGER])(
+    'lets a %s find someone by email, returning only public details',
+    async (role) => {
+      const manager = await makeUser('manager@example.com')
+      const target = await makeUser('target@example.com')
+      const team = await seedTeam(manager.id, role)
+
+      const res = await api.get(candidatesUrl(team.id, 'target@example.com'), manager.id)
+
+      expect(res.status).toBe(200)
+      expect(res.json).toEqual({
+        userId: target.id,
+        firstName: 'Test',
+        lastName: 'User',
+        email: 'target@example.com',
+      })
+    },
+  )
+
+  it.each([ROLE.SENIOR_DEVELOPER, ROLE.DEVELOPER])('returns 403 to a %s', async (role) => {
+    const member = await makeUser('member@example.com')
+    await makeUser('target@example.com')
+    const team = await seedTeam(member.id, role)
+
+    const res = await api.get(candidatesUrl(team.id, 'target@example.com'), member.id)
+
+    expect(res.status).toBe(403)
+    expect(res.json.email).toBeUndefined()
+  })
+
+  it('returns 403 to someone outside the team', async () => {
+    const owner = await makeUser('owner@example.com')
+    const outsider = await makeUser('outsider@example.com')
+    await makeUser('target@example.com')
+    const team = await seedTeam(owner.id)
+
+    const res = await api.get(candidatesUrl(team.id, 'target@example.com'), outsider.id)
+
+    expect(res.status).toBe(403)
+  })
+
+  it('returns 404 when nobody has that email', async () => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.get(candidatesUrl(team.id, 'nobody@example.com'), admin.id)
+
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe('No user with that email')
+  })
+
+  it('returns 409 when the person is already in the team', async () => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.get(candidatesUrl(team.id, 'admin@example.com'), admin.id)
+
+    expect(res.status).toBe(409)
+    expect(res.json.error).toBe('Already in this team')
+  })
+
+  it.each([
+    ['email is missing', (teamId: string) => `/api/teams/${teamId}/candidates`],
+    ['email is not an email', (teamId: string) => candidatesUrl(teamId, 'banana')],
+  ])('returns 400 when %s', async (_label, url) => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.get(url(team.id), admin.id)
+
+    expect(res.status).toBe(400)
+  })
+
+  it('returns 404 when the team does not exist', async () => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.get(candidatesUrl(crypto.randomUUID(), 'me@example.com'), me.id)
+
+    expect(res.status).toBe(404)
+  })
+
+  it('returns 401 when nobody is logged in', async () => {
+    const admin = await makeUser('admin@example.com')
+    const team = await seedTeam(admin.id)
+
+    const res = await api.get(candidatesUrl(team.id, 'admin@example.com'))
+
+    expect(res.status).toBe(401)
+  })
+})

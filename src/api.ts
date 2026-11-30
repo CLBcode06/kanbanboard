@@ -32,6 +32,7 @@ function asUser(userId: string) {
 }
 
 type TeamMember = { teamId: string; userId: string; role: Role; joinedAt: string }
+type TeamCandidate = { userId: string; firstName: string; lastName: string; email: string }
 
 type LoginResponse = {
   user: Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
@@ -99,6 +100,10 @@ export const api = {
   removeTeamMember: (teamId: string, userId: string, memberId: string) =>
     request<void>(`/api/teams/${teamId}/members/${memberId}`, {
       method: 'DELETE',
+      headers: asUser(userId),
+    }),
+  findTeamCandidate: (teamId: string, userId: string, email: string) =>
+    request<TeamCandidate>(`/api/teams/${teamId}/candidates?email=${encodeURIComponent(email)}`, {
       headers: asUser(userId),
     }),
 }

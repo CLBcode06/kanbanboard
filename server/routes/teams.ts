@@ -9,11 +9,7 @@ import {
   getTeamWithMembers,
   updateTeam,
 } from '../services/teams.ts'
-import {
-  addUserToTeam,
-  findCandidateByEmail,
-  removeTeamMember,
-} from '../services/teamMembers.ts'
+import { addUserToTeam, findCandidateByEmail, removeTeamMember } from '../services/teamMembers.ts'
 
 export const teamsRouter = Router()
 

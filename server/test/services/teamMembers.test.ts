@@ -4,7 +4,12 @@ import { resetTeamsDb } from '../teamsDb.ts'
 import { users } from '../../db/schema/users.ts'
 import { teams } from '../../db/schema/teams.ts'
 import { teamMembers, ROLE, type Role } from '../../db/schema/teamMembers.ts'
-import { addUserToTeam, insertTeamMember, removeTeamMember } from '../../services/teamMembers.ts'
+import {
+  addUserToTeam,
+  findCandidateByEmail,
+  insertTeamMember,
+  removeTeamMember,
+} from '../../services/teamMembers.ts'
 import { and, eq } from 'drizzle-orm'
 
 vi.mock('../../db/index.ts', () => import('../testDb.ts'))
@@ -229,5 +234,55 @@ describe('removeTeamMember', () => {
 
     expect(await roleOf(team.id, owner.id)).toBe(ROLE.ADMIN)
     expect(await roleOf(team.id, dev2.id)).toBe(ROLE.DEVELOPER)
+  })
+})
+
+describe('findCandidateByEmail', () => {
+  it('finds someone by exact email, returning only public details', async () => {
+    const owner = await makeUser('owner@example.com')
+    const dev = await makeUser('dev@example.com')
+    const team = await makeTeam(owner.id)
+    await join(team.id, owner.id, ROLE.ADMIN)
+
+    const result = findCandidateByEmail(team.id, 'dev@example.com')
+
+    expect(result).toEqual({
+      status: 'found',
+      user: { userId: dev.id, firstName: 'Test', lastName: 'User', email: 'dev@example.com' },
+    })
+  })
+
+  it('ignores capitals and surrounding spaces', async () => {
+    const owner = await makeUser('owner@example.com')
+    const dev = await makeUser('dev@example.com')
+    const team = await makeTeam(owner.id)
+
+    const result = findCandidateByEmail(team.id, '  DEV@Example.com ')
+
+    expect(result).toMatchObject({ status: 'found', user: { userId: dev.id } })
+  })
+
+  it('reports an email nobody has', async () => {
+    const owner = await makeUser('owner@example.com')
+    const team = await makeTeam(owner.id)
+
+    expect(findCandidateByEmail(team.id, 'nobody@example.com')).toEqual({ status: 'not_found' })
+  })
+
+  it('does not match part of an email', async () => {
+    const owner = await makeUser('owner@example.com')
+    await makeUser('dev@example.com')
+    const team = await makeTeam(owner.id)
+
+    expect(findCandidateByEmail(team.id, 'dev@example.co')).toEqual({ status: 'not_found' })
+  })
+
+  it('reports someone already in the team', async () => {
+    const owner = await makeUser('owner@example.com')
+    const dev = await makeUser('dev@example.com')
+    const team = await makeTeam(owner.id)
+    await join(team.id, dev.id, ROLE.DEVELOPER)
+
+    expect(findCandidateByEmail(team.id, 'dev@example.com')).toEqual({ status: 'already_member' })
   })
 })
