@@ -18,6 +18,34 @@ const ROLE_LABELS: Record<Role, string> = {
   admin: 'Admin',
 }
 
+// Pill colours per role. Full class names are written out so Tailwind can find them.
+const ROLE_PILL_CLASSES: Record<Role, string> = {
+  developer: 'bg-gray-100 text-gray-700',
+  senior_developer: 'bg-purple-50 text-purple-700',
+  project_manager: 'bg-blue-50 text-blue-700',
+  admin: 'bg-brand/10 text-brand',
+}
+
+// "Ann" + "Admin" -> "AA", for the avatar circle.
+function initials(firstName: string, lastName: string) {
+  return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
+}
+
+// The database stores UTC like "2026-11-30 12:44:02"; show it as "30 Nov 2026".
+function formatDate(dbDate: string) {
+  return new Date(`${dbDate.replace(' ', 'T')}Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+// Shared look for the form inputs and buttons.
+const inputClass =
+  'mt-1 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30'
+const buttonClass =
+  'rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
+
 // ---- Loading the team ----
 const team = ref<TeamWithMembers | null>(null)
 const loading = ref(true)
@@ -113,123 +141,125 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl px-4 py-8">
-    <RouterLink to="/teams" class="text-sm text-text-secondary hover:text-brand">
-      ← Back to my teams
+  <main class="mx-auto max-w-2xl px-4 py-10">
+    <RouterLink
+      to="/teams"
+      class="text-sm text-text-secondary outline-none transition-colors hover:text-brand focus-visible:text-brand"
+    >
+      ← My teams
     </RouterLink>
 
     <p v-if="loading" class="mt-4 text-text-secondary">Loading team…</p>
     <p v-else-if="loadError" class="mt-4 text-red-700">{{ loadError }}</p>
 
     <template v-else-if="team">
-      <header class="mt-4">
-        <h1 class="text-2xl font-semibold text-text-main">{{ team.title }}</h1>
-        <p class="mt-1 text-text-secondary">{{ team.description }}</p>
+      <header class="mt-4 flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="text-2xl font-semibold text-text-main">{{ team.title }}</h1>
+          <p class="mt-1 text-text-secondary">{{ team.description }}</p>
+        </div>
+        <span class="mt-2 shrink-0 text-sm text-text-secondary">
+          {{ team.members.length }} {{ team.members.length === 1 ? 'member' : 'members' }}
+        </span>
       </header>
 
       <!-- Members (everyone in the team can see this) -->
       <section class="mt-8">
-        <h2 class="text-lg font-semibold text-text-main">Members</h2>
-        <div class="mt-3 overflow-x-auto rounded-lg border border-border bg-background">
-          <table class="w-full text-left text-sm">
-            <thead class="border-b border-border bg-page text-text-secondary">
-              <tr>
-                <th class="px-4 py-2 font-medium">Name</th>
-                <th class="px-4 py-2 font-medium">Email</th>
-                <th class="px-4 py-2 font-medium">Role</th>
-                <th class="px-4 py-2 font-medium">Joined</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="member in team.members"
-                :key="member.userId"
-                class="border-b border-border last:border-0"
-              >
-                <td class="px-4 py-2">{{ member.firstName }} {{ member.lastName }}</td>
-                <td class="px-4 py-2 text-text-secondary">{{ member.email }}</td>
-                <td class="px-4 py-2">{{ ROLE_LABELS[member.role] }}</td>
-                <td class="px-4 py-2 text-text-secondary">{{ member.joinedAt.slice(0, 10) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-text-secondary">Members</h2>
+        <ul
+          class="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-background shadow-sm"
+        >
+          <li
+            v-for="member in team.members"
+            :key="member.userId"
+            class="flex items-center gap-4 px-4 py-3"
+          >
+            <span
+              aria-hidden="true"
+              class="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-semibold text-brand"
+            >
+              {{ initials(member.firstName, member.lastName) }}
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-semibold text-text-main">
+                {{ member.firstName }} {{ member.lastName }}
+              </span>
+              <span class="block truncate text-sm text-text-secondary">
+                {{ member.email }} · Joined {{ formatDate(member.joinedAt) }}
+              </span>
+            </span>
+            <span
+              class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
+              :class="ROLE_PILL_CLASSES[member.role]"
+            >
+              {{ ROLE_LABELS[member.role] }}
+            </span>
+          </li>
+        </ul>
       </section>
 
-      <template v-if="canManage">
-        <!-- Edit details (admins and project managers only) -->
-        <section class="mt-8 rounded-lg border border-border bg-background p-4">
-          <h2 class="text-lg font-semibold text-text-main">Edit team details</h2>
-          <form class="mt-3 space-y-3" @submit.prevent="saveDetails">
+      <!-- Manage team (admins and project managers only) -->
+      <section v-if="canManage" class="mt-8">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-text-secondary">
+          Manage team
+        </h2>
+        <div
+          class="mt-3 divide-y divide-border rounded-xl border border-border bg-background shadow-sm"
+        >
+          <!-- Team details -->
+          <form class="space-y-4 p-5" @submit.prevent="saveDetails">
+            <h3 class="font-semibold text-text-main">Team details</h3>
             <label class="block">
-              <span class="text-sm font-medium">Title</span>
-              <input
-                v-model="title"
-                maxlength="100"
-                class="mt-1 block w-full rounded-md border border-border px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              />
+              <span class="text-sm font-medium text-text-main">Title</span>
+              <input v-model="title" maxlength="100" :class="inputClass" />
             </label>
             <label class="block">
-              <span class="text-sm font-medium">Description</span>
+              <span class="text-sm font-medium text-text-main">Description</span>
               <textarea
                 v-model="description"
                 maxlength="500"
                 rows="3"
-                class="mt-1 block w-full rounded-md border border-border px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                :class="inputClass"
               ></textarea>
             </label>
-            <button
-              type="submit"
-              class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover"
-            >
-              Save
-            </button>
-            <p v-if="editError" class="text-sm text-red-700">{{ editError }}</p>
-            <p v-if="editSuccess" class="text-sm text-green-700">{{ editSuccess }}</p>
+            <div class="flex items-center justify-end gap-3">
+              <p v-if="editError" class="mr-auto text-sm text-red-700">{{ editError }}</p>
+              <p v-if="editSuccess" class="mr-auto text-sm text-green-700">{{ editSuccess }}</p>
+              <button type="submit" :class="buttonClass">Save</button>
+            </div>
           </form>
-        </section>
 
-        <!-- Add member (admins and project managers only) -->
-        <section class="mt-6 rounded-lg border border-border bg-background p-4">
-          <h2 class="text-lg font-semibold text-text-main">Add member</h2>
-          <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="addMember">
-            <label class="block min-w-60 flex-1">
-              <span class="text-sm font-medium">User</span>
-              <select
-                v-model="newMemberId"
-                class="mt-1 block w-full rounded-md border border-border px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                <option value="" disabled>Choose a user…</option>
-                <option v-for="user in availableUsers" :key="user.id" :value="user.id">
-                  {{ user.firstName }} {{ user.lastName }} ({{ user.email }})
-                </option>
-              </select>
-            </label>
-            <label class="block">
-              <span class="text-sm font-medium">Role</span>
-              <select
-                v-model="newMemberRole"
-                class="mt-1 block rounded-md border border-border px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                <option v-for="role in roleOptions" :key="role" :value="role">
-                  {{ ROLE_LABELS[role] }}
-                </option>
-              </select>
-            </label>
-            <button
-              type="submit"
-              class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover"
-            >
-              Add
-            </button>
+          <!-- Add member -->
+          <form class="space-y-4 p-5" @submit.prevent="addMember">
+            <h3 class="font-semibold text-text-main">Add member</h3>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <label class="block min-w-0 flex-1">
+                <span class="text-sm font-medium text-text-main">User</span>
+                <select v-model="newMemberId" :class="inputClass">
+                  <option value="" disabled>Choose a user…</option>
+                  <option v-for="user in availableUsers" :key="user.id" :value="user.id">
+                    {{ user.firstName }} {{ user.lastName }} ({{ user.email }})
+                  </option>
+                </select>
+              </label>
+              <label class="block sm:w-48">
+                <span class="text-sm font-medium text-text-main">Role</span>
+                <select v-model="newMemberRole" :class="inputClass">
+                  <option v-for="role in roleOptions" :key="role" :value="role">
+                    {{ ROLE_LABELS[role] }}
+                  </option>
+                </select>
+              </label>
+              <button type="submit" :class="buttonClass">Add</button>
+            </div>
+            <p v-if="availableUsers.length === 0" class="text-sm text-text-secondary">
+              Everyone is already in this team.
+            </p>
+            <p v-if="addError" class="text-sm text-red-700">{{ addError }}</p>
+            <p v-if="addSuccess" class="text-sm text-green-700">{{ addSuccess }}</p>
           </form>
-          <p v-if="availableUsers.length === 0" class="mt-2 text-sm text-text-secondary">
-            Everyone is already in this team.
-          </p>
-          <p v-if="addError" class="mt-2 text-sm text-red-700">{{ addError }}</p>
-          <p v-if="addSuccess" class="mt-2 text-sm text-green-700">{{ addSuccess }}</p>
-        </section>
-      </template>
+        </div>
+      </section>
     </template>
   </main>
 </template>
