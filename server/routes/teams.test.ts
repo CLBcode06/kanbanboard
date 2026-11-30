@@ -450,3 +450,105 @@ describe('PATCH /api/teams/:teamId', () => {
     expect((await currentTeam(team.id)).title).toBe('Team')
   })
 })
+
+describe('DELETE /api/teams/:teamId/members/:userId', () => {
+  // A team owned by `owner` (an admin), plus one extra member with the given role.
+  async function teamWithMember(role: Role) {
+    const owner = await makeUser('owner@example.com')
+    const member = await makeUser('member@example.com')
+    const team = await seedTeam(owner.id)
+    await db.insert(teamMembers).values({ teamId: team.id, userId: member.id, role })
+    return { owner, member, team }
+  }
+
+  it('lets an admin remove a developer', async () => {
+    const { owner, member, team } = await teamWithMember(ROLE.DEVELOPER)
+
+    const res = await api.delete(`/api/teams/${team.id}/members/${member.id}`, owner.id)
+
+    expect(res.status).toBe(204)
+    expect(await roleOf(team.id, member.id)).toBeUndefined()
+  })
+
+  it('lets an admin remove another admin who is not the owner', async () => {
+    const { owner, member, team } = await teamWithMember(ROLE.ADMIN)
+
+    const res = await api.delete(`/api/teams/${team.id}/members/${member.id}`, owner.id)
+
+    expect(res.status).toBe(204)
+    expect(await roleOf(team.id, member.id)).toBeUndefined()
+  })
+
+  it.each([ROLE.PROJECT_MANAGER, ROLE.SENIOR_DEVELOPER, ROLE.DEVELOPER])(
+    'returns 403 to a %s',
+    async (role) => {
+      const { owner, member, team } = await teamWithMember(role)
+
+      const res = await api.delete(`/api/teams/${team.id}/members/${owner.id}`, member.id)
+
+      expect(res.status).toBe(403)
+      expect(await roleOf(team.id, owner.id)).toBe(ROLE.ADMIN)
+    },
+  )
+
+  it('returns 403 to someone outside the team', async () => {
+    const { member, team } = await teamWithMember(ROLE.DEVELOPER)
+    const outsider = await makeUser('outsider@example.com')
+
+    const res = await api.delete(`/api/teams/${team.id}/members/${member.id}`, outsider.id)
+
+    expect(res.status).toBe(403)
+    expect(await roleOf(team.id, member.id)).toBe(ROLE.DEVELOPER)
+  })
+
+  it('returns 409 when trying to remove the owner', async () => {
+    const { owner, member, team } = await teamWithMember(ROLE.ADMIN)
+
+    const res = await api.delete(`/api/teams/${team.id}/members/${owner.id}`, member.id)
+
+    expect(res.status).toBe(409)
+    expect(res.json.error).toBe('Transfer ownership to another member before removing the owner')
+    expect(await roleOf(team.id, owner.id)).toBe(ROLE.ADMIN)
+  })
+
+  it('returns 404 when the user is not in the team', async () => {
+    const { owner, team } = await teamWithMember(ROLE.DEVELOPER)
+    const outsider = await makeUser('outsider@example.com')
+
+    const res = await api.delete(`/api/teams/${team.id}/members/${outsider.id}`, owner.id)
+
+    expect(res.status).toBe(404)
+    expect(await db.select().from(teamMembers)).toHaveLength(2)
+  })
+
+  it('returns 404 when the team does not exist', async () => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.delete(
+      `/api/teams/${crypto.randomUUID()}/members/${crypto.randomUUID()}`,
+      me.id,
+    )
+
+    expect(res.status).toBe(404)
+  })
+
+  it.each([
+    ['team id', 'banana', crypto.randomUUID()],
+    ['user id', crypto.randomUUID(), 'banana'],
+  ])('returns 400 when the %s is not a UUID', async (_label, teamId, userId) => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.delete(`/api/teams/${teamId}/members/${userId}`, me.id)
+
+    expect(res.status).toBe(400)
+  })
+
+  it('returns 401 when nobody is logged in', async () => {
+    const { member, team } = await teamWithMember(ROLE.DEVELOPER)
+
+    const res = await api.delete(`/api/teams/${team.id}/members/${member.id}`)
+
+    expect(res.status).toBe(401)
+    expect(await roleOf(team.id, member.id)).toBe(ROLE.DEVELOPER)
+  })
+})
