@@ -66,7 +66,9 @@ describe('KanbanBoard.vue', () => {
     expect(api.getProject).not.toHaveBeenCalled()
     expect(wrapper.find('h1').text()).toBe('Untitled Project')
 
-    const headings = wrapper.findAll('h2').map((h) => h.text())
+    const headings = wrapper.findAll('h2')
+    .filter((h) => !h.element.closest('dialog'))
+    .map((h) => h.text())
     expect(headings).toEqual(['To Do', 'In Progress', 'In Review', 'Done'])
   })
 
@@ -80,7 +82,9 @@ describe('KanbanBoard.vue', () => {
     expect(api.getProject).toHaveBeenCalledWith('proj-1')
     expect(wrapper.find('h1').text()).toBe('Sprint 1')
 
-    const headings = wrapper.findAll('h2').map((h) => h.text())
+    const headings = wrapper.findAll('h2')
+    .filter((h) => !h.element.closest('dialog'))
+    .map((h) => h.text())
     expect(headings).toEqual(['Backlog', 'Doing', 'Done'])
   })
 
@@ -109,10 +113,14 @@ describe('KanbanBoard.vue', () => {
     })
     await flushPromises()
 
-    // First rendered column is 'Backlog' (id: 'c0')
-    const addButton = wrapper.findAll('button').find((btn) => btn.text().includes('Add'))
-    expect(addButton).toBeDefined()
-    await addButton!.trigger('click')
+    const firstColumn = wrapper
+      .findAll('h2')
+      .find((h) => h.text() === 'Backlog')
+      ?.element.parentElement?.parentElement
+
+    const addButton = firstColumn?.querySelector('button')
+    expect(addButton).toBeTruthy()
+    addButton!.click()
     await flushPromises()
 
     const modal = wrapper.findComponent(IssueModal)
