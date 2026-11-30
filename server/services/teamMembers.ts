@@ -45,7 +45,10 @@ export function removeTeamMember(teamId: string, userId: string): RemoveMemberRe
 }
 
 export type CandidateResult =
-  | { status: 'found'; user: { userId: string; firstName: string; lastName: string; email: string } }
+  | {
+      status: 'found'
+      user: { userId: string; firstName: string; lastName: string; email: string }
+    }
   | { status: 'not_found' }
   | { status: 'already_member' }
 

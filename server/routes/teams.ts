@@ -9,7 +9,11 @@ import {
   getTeamWithMembers,
   updateTeam,
 } from '../services/teams.ts'
-import { addUserToTeam, removeTeamMember } from '../services/teamMembers.ts'
+import {
+  addUserToTeam,
+  findCandidateByEmail,
+  removeTeamMember,
+} from '../services/teamMembers.ts'
 
 export const teamsRouter = Router()
 
@@ -40,6 +44,10 @@ const addMemberParams = teamIdParams
 const memberParams = z.object({
   teamId: z.string().uuid(),
   userId: z.string().uuid(),
+})
+
+const candidateQuery = z.object({
+  email: z.string().trim().email().max(254),
 })
 
 const addMemberBody = z.object({
@@ -175,6 +183,45 @@ teamsRouter.post('/:teamId/members', async (req: Request, res, next) => {
       body.data.role,
     )
     res.status(201).json(member)
+  } catch (e) {
+    next(e)
+  }
+})
+
+teamsRouter.get('/:teamId/candidates', (req: Request, res, next) => {
+  try {
+    const actingUserId = getActingUserId(req)
+    if (!actingUserId) {
+      return res.status(401).json({ error: 'You must be logged in' })
+    }
+
+    const params = teamIdParams.safeParse(req.params)
+    if (!params.success) {
+      return sendValidationError(res, params.error)
+    }
+    const query = candidateQuery.safeParse(req.query)
+    if (!query.success) {
+      return sendValidationError(res, query.error)
+    }
+    const { teamId } = params.data
+
+    if (!getTeamWithMembers(teamId)) {
+      return res.status(404).json({ error: 'Team not found' })
+    }
+
+    if (!canManageTeam(getMemberRole(teamId, actingUserId))) {
+      return res.status(403).json({ error: 'You are not allowed to add members to this team' })
+    }
+
+    const result = findCandidateByEmail(teamId, query.data.email)
+    if (result.status === 'not_found') {
+      return res.status(404).json({ error: 'No user with that email' })
+    }
+    if (result.status === 'already_member') {
+      return res.status(409).json({ error: 'Already in this team' })
+    }
+
+    res.json(result.user)
   } catch (e) {
     next(e)
   }
