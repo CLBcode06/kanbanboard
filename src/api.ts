@@ -7,6 +7,10 @@ import type {
   UserWithPosts,
   UserSettings,
   ProjectSettings,
+  Role,
+  Team,
+  TeamSummary,
+  TeamWithMembers,
 } from '../server/db/schema'
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -20,6 +24,14 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   }
   return (res.status === 204 ? undefined : await res.json()) as T
 }
+
+// TODO: remove once sessions exist. The team routes identify the caller by this header.
+// Content-Type is repeated because passing `headers` replaces request()'s default.
+function asUser(userId: string) {
+  return { 'Content-Type': 'application/json', 'x-user-id': userId }
+}
+
+type TeamMember = { teamId: string; userId: string; role: Role; joinedAt: string }
 
 type LoginResponse = {
   user: Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
@@ -68,4 +80,20 @@ export const api = {
   getProject: (projectId: string) =>
     request<Project & { columns: Column[] }>(`/api/projects/${projectId}`),
   getIssues: (columnId: string) => request<any[]>(`/api/issues/${columnId}`),
+
+  getTeams: (userId: string) => request<TeamSummary[]>('/api/teams', { headers: asUser(userId) }),
+  getTeam: (teamId: string, userId: string) =>
+    request<TeamWithMembers>(`/api/teams/${teamId}`, { headers: asUser(userId) }),
+  updateTeam: (teamId: string, userId: string, patch: { title?: string; description?: string }) =>
+    request<Team>(`/api/teams/${teamId}`, {
+      method: 'PATCH',
+      headers: asUser(userId),
+      body: JSON.stringify(patch),
+    }),
+  addTeamMember: (teamId: string, userId: string, member: { userId: string; role?: Role }) =>
+    request<TeamMember>(`/api/teams/${teamId}/members`, {
+      method: 'POST',
+      headers: asUser(userId),
+      body: JSON.stringify(member),
+    }),
 }
