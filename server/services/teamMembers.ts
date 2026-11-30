@@ -20,6 +20,30 @@ export function insertTeamMember(conn: DbOrTx, teamId: string, userId: string, r
   return conn.insert(teamMembers).values({ teamId, userId, role }).onConflictDoNothing().returning()
 }
 
+export type RemoveMemberResult = 'removed' | 'not_member' | 'is_owner'
+
+/**
+ * Remove a user from a team. Permission checks are the caller's job (only admins may do this).
+ * The owner can't be removed; they must transfer ownership first. Because the owner is
+ * always an admin, this also guarantees every team keeps at least one admin.
+ * NOTE: if a "change role" feature is added, it must refuse to demote the owner,
+ * or that guarantee breaks.
+ */
+export function removeTeamMember(teamId: string, userId: string): RemoveMemberResult {
+  return db.transaction((tx) => {
+    const isThisMember = and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId))
+
+    const member = tx.select({ role: teamMembers.role }).from(teamMembers).where(isThisMember).get()
+    if (!member) return 'not_member'
+
+    const team = tx.select({ ownerId: teams.ownerId }).from(teams).where(eq(teams.id, teamId)).get()
+    if (team?.ownerId === userId) return 'is_owner'
+
+    tx.delete(teamMembers).where(isThisMember).run()
+    return 'removed'
+  })
+}
+
 export async function addUserToTeam(
   actingUserId: string,
   teamId: string,

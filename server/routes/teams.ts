@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
-import { ROLE_VALUES } from '../db/schema/teamMembers.ts'
+import { ROLE, ROLE_VALUES } from '../db/schema/teamMembers.ts'
 import {
   canManageTeam,
   createTeam,
@@ -9,7 +9,7 @@ import {
   getTeamWithMembers,
   updateTeam,
 } from '../services/teams.ts'
-import { addUserToTeam } from '../services/teamMembers.ts'
+import { addUserToTeam, removeTeamMember } from '../services/teamMembers.ts'
 
 export const teamsRouter = Router()
 
@@ -36,6 +36,11 @@ const teamIdParams = z.object({
 })
 
 const addMemberParams = teamIdParams
+
+const memberParams = z.object({
+  teamId: z.string().uuid(),
+  userId: z.string().uuid(),
+})
 
 const addMemberBody = z.object({
   userId: z.string().uuid(),
@@ -170,6 +175,43 @@ teamsRouter.post('/:teamId/members', async (req: Request, res, next) => {
       body.data.role,
     )
     res.status(201).json(member)
+  } catch (e) {
+    next(e)
+  }
+})
+
+teamsRouter.delete('/:teamId/members/:userId', (req: Request, res, next) => {
+  try {
+    const actingUserId = getActingUserId(req)
+    if (!actingUserId) {
+      return res.status(401).json({ error: 'You must be logged in' })
+    }
+
+    const params = memberParams.safeParse(req.params)
+    if (!params.success) {
+      return sendValidationError(res, params.error)
+    }
+    const { teamId, userId } = params.data
+
+    if (!getTeamWithMembers(teamId)) {
+      return res.status(404).json({ error: 'Team not found' })
+    }
+
+    if (getMemberRole(teamId, actingUserId) !== ROLE.ADMIN) {
+      return res.status(403).json({ error: 'Only admins can remove members' })
+    }
+
+    const result = removeTeamMember(teamId, userId)
+    if (result === 'not_member') {
+      return res.status(404).json({ error: 'That user is not a member of this team' })
+    }
+    if (result === 'is_owner') {
+      return res
+        .status(409)
+        .json({ error: 'Transfer ownership to another member before removing the owner' })
+    }
+
+    res.status(204).end()
   } catch (e) {
     next(e)
   }

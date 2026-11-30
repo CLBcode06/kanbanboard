@@ -36,6 +36,7 @@ export async function startTeamsTestServer() {
       call('POST', url, body, actingUserId),
     patch: (url: string, body?: unknown, actingUserId?: string) =>
       call('PATCH', url, body, actingUserId),
+    delete: (url: string, actingUserId?: string) => call('DELETE', url, undefined, actingUserId),
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   }
 }
