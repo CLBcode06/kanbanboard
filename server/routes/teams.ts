@@ -7,6 +7,7 @@ import {
   getMemberRole,
   getTeamsForUser,
   getTeamWithMembers,
+  transferOwnership,
   updateTeam,
 } from '../services/teams.ts'
 import { addUserToTeam, findCandidateByEmail, removeTeamMember } from '../services/teamMembers.ts'
@@ -30,6 +31,10 @@ const updateTeamBody = z
   .refine((body) => body.title !== undefined || body.description !== undefined, {
     message: 'Provide a title or a description to update',
   })
+
+const transferOwnerBody = z.object({
+  userId: z.string().uuid(),
+})
 
 const teamIdParams = z.object({
   teamId: z.string().uuid(),
@@ -131,6 +136,46 @@ teamsRouter.patch('/:teamId', (req: Request, res, next) => {
     }
 
     res.json(updateTeam(params.data.teamId, body.data))
+  } catch (e) {
+    next(e)
+  }
+})
+
+teamsRouter.patch('/:teamId/owner', (req: Request, res, next) => {
+  try {
+    const actingUserId = getActingUserId(req)
+    if (!actingUserId) {
+      return res.status(401).json({ error: 'You must be logged in' })
+    }
+
+    const params = teamIdParams.safeParse(req.params)
+    if (!params.success) {
+      return sendValidationError(res, params.error)
+    }
+    const body = transferOwnerBody.safeParse(req.body)
+    if (!body.success) {
+      return sendValidationError(res, body.error)
+    }
+    const { teamId } = params.data
+
+    const team = getTeamWithMembers(teamId)
+    if (!team) {
+      return res.status(404).json({ error: 'Team not found' })
+    }
+
+    if (team.ownerId !== actingUserId) {
+      return res.status(403).json({ error: 'Only the owner can transfer ownership' })
+    }
+
+    const result = transferOwnership(teamId, body.data.userId)
+    if (result === 'not_member') {
+      return res.status(404).json({ error: 'That user is not a member of this team' })
+    }
+    if (result === 'already_owner') {
+      return res.status(409).json({ error: 'You already own this team' })
+    }
+
+    res.json(getTeamWithMembers(teamId))
   } catch (e) {
     next(e)
   }

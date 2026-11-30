@@ -80,3 +80,28 @@ export function getTeamWithMembers(teamId: string): TeamWithMembers | undefined 
 export function updateTeam(teamId: string, patch: { title?: string; description?: string }) {
   return db.update(teams).set(patch).where(eq(teams.id, teamId)).returning().get()
 }
+
+export type TransferResult = 'transferred' | 'not_member' | 'already_owner'
+
+/**
+ * Hand a team's ownership to another member. Permission checks are the caller's job
+ * (only the current owner may do this). The new owner becomes an admin if they aren't one,
+ * which keeps the rule that the owner is always an admin. The old owner keeps their role.
+ */
+export function transferOwnership(teamId: string, newOwnerId: string): TransferResult {
+  return db.transaction((tx) => {
+    const isNewOwner = and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, newOwnerId))
+
+    const member = tx.select({ role: teamMembers.role }).from(teamMembers).where(isNewOwner).get()
+    if (!member) return 'not_member'
+
+    const team = tx.select({ ownerId: teams.ownerId }).from(teams).where(eq(teams.id, teamId)).get()
+    if (team?.ownerId === newOwnerId) return 'already_owner'
+
+    tx.update(teams).set({ ownerId: newOwnerId }).where(eq(teams.id, teamId)).run()
+    if (member.role !== ROLE.ADMIN) {
+      tx.update(teamMembers).set({ role: ROLE.ADMIN }).where(isNewOwner).run()
+    }
+    return 'transferred'
+  })
+}
