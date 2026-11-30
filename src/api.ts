@@ -96,4 +96,9 @@ export const api = {
       headers: asUser(userId),
       body: JSON.stringify(member),
     }),
+  removeTeamMember: (teamId: string, userId: string, memberId: string) =>
+    request<void>(`/api/teams/${teamId}/members/${memberId}`, {
+      method: 'DELETE',
+      headers: asUser(userId),
+    }),
 }
