@@ -44,6 +44,39 @@ export function removeTeamMember(teamId: string, userId: string): RemoveMemberRe
   })
 }
 
+export type CandidateResult =
+  | { status: 'found'; user: { userId: string; firstName: string; lastName: string; email: string } }
+  | { status: 'not_found' }
+  | { status: 'already_member' }
+
+/**
+ * Look up someone to add to a team by their exact email. Permission checks are the caller's job.
+ * Returns only public details, never the password.
+ */
+export function findCandidateByEmail(teamId: string, email: string): CandidateResult {
+  // Emails are stored trimmed and lowercased (see the users route), so match that.
+  const user = db
+    .select({
+      userId: users.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      email: users.email,
+    })
+    .from(users)
+    .where(eq(users.email, email.trim().toLowerCase()))
+    .get()
+  if (!user) return { status: 'not_found' }
+
+  const membership = db
+    .select({ role: teamMembers.role })
+    .from(teamMembers)
+    .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, user.userId)))
+    .get()
+  if (membership) return { status: 'already_member' }
+
+  return { status: 'found', user }
+}
+
 export async function addUserToTeam(
   actingUserId: string,
   teamId: string,
