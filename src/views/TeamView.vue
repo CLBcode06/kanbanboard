@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { api } from '@/api.ts'
 import type { Role, TeamWithMembers, UserWithPosts } from '@/../server/db/schema'
 
@@ -127,6 +127,38 @@ async function addMember() {
   }
 }
 
+// ---- Remove member (admins only) ----
+const router = useRouter()
+const isAdmin = computed(() => myRole.value === 'admin')
+// The member whose row is showing "Remove …?" (only one at a time).
+const confirmingId = ref<string | null>(null)
+const removeError = ref('')
+
+function startRemove(memberId: string) {
+  confirmingId.value = memberId
+  removeError.value = ''
+}
+
+function cancelRemove() {
+  confirmingId.value = null
+  removeError.value = ''
+}
+
+async function removeMember(memberId: string) {
+  removeError.value = ''
+  try {
+    await api.removeTeamMember(props.teamId, userId, memberId)
+    confirmingId.value = null
+    if (memberId === userId) {
+      await router.push('/teams') // you've left the team, so go back to your list
+      return
+    }
+    await loadTeam()
+  } catch (e) {
+    removeError.value = (e as Error).message // shown on the row being confirmed
+  }
+}
+
 onMounted(async () => {
   await loadTeam()
   loading.value = false
@@ -169,31 +201,71 @@ onMounted(async () => {
         <ul
           class="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-background shadow-sm"
         >
-          <li
-            v-for="member in team.members"
-            :key="member.userId"
-            class="flex items-center gap-4 px-4 py-3"
-          >
-            <span
-              aria-hidden="true"
-              class="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-semibold text-brand"
-            >
-              {{ initials(member.firstName, member.lastName) }}
-            </span>
-            <span class="min-w-0 flex-1">
-              <span class="block truncate font-semibold text-text-main">
-                {{ member.firstName }} {{ member.lastName }}
+          <li v-for="member in team.members" :key="member.userId" class="px-4 py-3">
+            <div class="flex items-center gap-4">
+              <span
+                aria-hidden="true"
+                class="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-semibold text-brand"
+              >
+                {{ initials(member.firstName, member.lastName) }}
               </span>
-              <span class="block truncate text-sm text-text-secondary">
-                {{ member.email }} · Joined {{ formatDate(member.joinedAt) }}
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2">
+                  <span class="truncate font-semibold text-text-main">
+                    {{ member.firstName }} {{ member.lastName }}
+                  </span>
+                  <span
+                    v-if="member.userId === team.ownerId"
+                    class="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-text-secondary"
+                  >
+                    Owner
+                  </span>
+                </span>
+                <span class="block truncate text-sm text-text-secondary">
+                  {{ member.email }} · Joined {{ formatDate(member.joinedAt) }}
+                </span>
               </span>
-            </span>
-            <span
-              class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
-              :class="ROLE_PILL_CLASSES[member.role]"
-            >
-              {{ ROLE_LABELS[member.role] }}
-            </span>
+              <span
+                class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                :class="ROLE_PILL_CLASSES[member.role]"
+              >
+                {{ ROLE_LABELS[member.role] }}
+              </span>
+              <button
+                v-if="
+                  isAdmin && member.userId !== team.ownerId && confirmingId !== member.userId
+                "
+                type="button"
+                class="shrink-0 rounded-md px-2 py-1 text-sm text-text-secondary transition-colors hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                @click="startRemove(member.userId)"
+              >
+                Remove
+              </button>
+            </div>
+
+            <!-- Inline confirm for this row -->
+            <div v-if="confirmingId === member.userId" class="mt-3 pl-14">
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <span class="mr-auto text-sm text-text-main">
+                  Remove {{ member.firstName }} {{ member.lastName }} from this team?
+                </span>
+                <button
+                  type="button"
+                  class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+                  @click="removeMember(member.userId)"
+                >
+                  Remove
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg border border-border px-3 py-1.5 text-sm text-text-main transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  @click="cancelRemove"
+                >
+                  Cancel
+                </button>
+              </div>
+              <p v-if="removeError" class="mt-2 text-sm text-red-700">{{ removeError }}</p>
+            </div>
           </li>
         </ul>
       </section>
