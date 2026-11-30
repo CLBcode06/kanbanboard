@@ -78,6 +78,19 @@ describe('team requests', () => {
     expect(lastCall().options.headers).toEqual(EXPECTED_HEADERS)
   })
 
+  it('removeTeamMember: DELETE /api/teams/:teamId/members/:memberId, acting as the given user', async () => {
+    const memberId = '44444444-4444-4444-4444-444444444444'
+    respond(204)
+
+    const result = await api.removeTeamMember(TEAM_ID, USER_ID, memberId)
+
+    expect(result).toBeUndefined() // 204 has no body
+    expect(lastCall().url).toBe(`/api/teams/${TEAM_ID}/members/${memberId}`)
+    expect(lastCall().options.method).toBe('DELETE')
+    // The header is the person doing the removing, not the member being removed.
+    expect(lastCall().options.headers).toEqual(EXPECTED_HEADERS)
+  })
+
   it("throws the server's error message, e.g. when not a member", async () => {
     respond(403, { error: 'You are not a member of this team' })
 

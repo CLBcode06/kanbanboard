@@ -232,9 +232,7 @@ onMounted(async () => {
                 {{ ROLE_LABELS[member.role] }}
               </span>
               <button
-                v-if="
-                  isAdmin && member.userId !== team.ownerId && confirmingId !== member.userId
-                "
+                v-if="isAdmin && member.userId !== team.ownerId && confirmingId !== member.userId"
                 type="button"
                 class="shrink-0 rounded-md px-2 py-1 text-sm text-text-secondary transition-colors hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 @click="startRemove(member.userId)"
