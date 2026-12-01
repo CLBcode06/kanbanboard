@@ -4,6 +4,7 @@ import IssueModal from '../components/IssueModal.vue'
 import { ref } from 'vue'
 import type { Issue } from '../../server/db/schema/issues'
 import IssueCard from './IssueCard.vue'
+import AnchorLinks from './AnchorLinks.vue'
 
 const props = defineProps<{
   projectId: string
@@ -34,6 +35,10 @@ const openEditModal = (issue: Issue) => {
     <div v-if="isLoading">Loading...</div>
     <div v-else-if="error">{{ error }}</div>
     <div v-else>
+      <h1 class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
+
+      <AnchorLinks :project-id="projectId" />
+
       <header class="flex items-center justify-between">
         <h1 class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
         <button

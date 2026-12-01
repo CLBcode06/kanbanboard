@@ -1,4 +1,3 @@
-// src/components/kanbanBoard.ts
 import { ref, computed, toValue, watch } from 'vue'
 import { api } from '../api'
 import type { Column } from '../../server/db/schema/columns'

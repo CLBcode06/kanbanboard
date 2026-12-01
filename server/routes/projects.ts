@@ -1,7 +1,8 @@
 import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
-import { columns, issues, projects } from '../db/schema/index.ts'
+import { anchorLinks, columns, issues, projects } from '../db/schema/index.ts'
+import { createDefaultAnchorLinks } from '../services/anchorLinks.ts'
 
 const DEFAULT_COLUMNS = [
   { name: 'To Do', position: 0 },
@@ -25,6 +26,9 @@ projectsRouter.get('/:projectId', async (req, res) => {
   const project = await db.query.projects.findFirst({
     where: eq(projects.id, projectId),
     with: {
+      anchorLinks: {
+        orderBy: [asc(anchorLinks.position)],
+      },
       columns: {
         orderBy: [asc(columns.position)],
         with: {
@@ -66,6 +70,8 @@ projectsRouter.post('/', (req, res) => {
         })),
       )
       .run()
+
+    createDefaultAnchorLinks(tx, newProject.id).all()
 
     return newProject
   })
