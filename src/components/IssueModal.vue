@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 import { api } from '../api'
 import type { Issue } from '../../server/db/schema/issues'
 import type { ColumnWithIssues } from './kanbanBoard'
@@ -20,6 +22,7 @@ const emit = defineEmits<{
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const isSubmitting = ref(false)
 const formError = ref<string | null>(null)
+const contextTab = ref<'write' | 'preview'>('write')
 
 const form = reactive({
   name: '',
@@ -29,6 +32,14 @@ const form = reactive({
   typeId: 'default-issue-type',
   importanceWeight: 0,
   dueDate: '',
+})
+
+const renderedContext = computed(() => {
+  if (!form.context.trim()) {
+    return '<p class="text-stone-400 italic">Nothing to preview</p>'
+  }
+  const rawHtml = marked.parse(form.context, { async: false, breaks: true }) as string
+  return DOMPurify.sanitize(rawHtml)
 })
 
 // Sync modal visibility and pre-fill form whenever opened
@@ -132,6 +143,52 @@ const handleSubmit = async () => {
         <textarea v-model="form.description" rows="2" class="input" placeholder="Add details..." />
       </label>
 
+      <div class="flex flex-col gap-1 text-xs font-medium text-stone-700">
+        <div class="flex items-center justify-between">
+          <span>Context (Markdown)</span>
+          <div class="flex rounded-md border border-stone-200 bg-stone-100 p-0.5 text-[11px]">
+            <button
+              type="button"
+              class="rounded px-2 py-0.5 transition"
+              :class="
+                contextTab === 'write'
+                  ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              "
+              @click="contextTab = 'write'"
+            >
+              Write
+            </button>
+            <button
+              type="button"
+              class="rounded px-2 py-0.5 transition"
+              :class="
+                contextTab === 'preview'
+                  ? 'bg-white font-semibold text-stone-900 shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              "
+              @click="contextTab = 'preview'"
+            >
+              Preview
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          v-if="contextTab === 'write'"
+          v-model="form.context"
+          rows="4"
+          class="input font-mono text-xs"
+          placeholder="Supports **bold**, *italics*, lists, `code`, and links..."
+        />
+
+        <div
+          v-else
+          class="markdown-preview min-h-[5.5rem] rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm font-normal text-stone-800"
+          v-html="renderedContext"
+        />
+      </div>
+
       <div class="grid grid-cols-2 gap-3">
         <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
           Column
@@ -140,12 +197,15 @@ const handleSubmit = async () => {
               {{ col.name }}
             </option>
           </select>
+
+          <select v-model="form.typeId" class="input">
+            <option value="default-issue-type">Default</option>
+            <option value="bug">Bug</option>
+            <option value="feature">Feature</option>
+          </select>
         </label>
 
-        <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
-          Context
-          <textarea v-model="form.context" rows="3" class="input" placeholder="" />
-        </label>
+        
       </div>
 
       <div class="grid grid-cols-2 gap-3">

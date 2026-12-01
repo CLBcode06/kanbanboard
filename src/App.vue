@@ -7,5 +7,6 @@ import AppNavbar from './components/layout/AppNavbar.vue'
 
 <template>
   <AppNavbar />
+  <KanbanBoard project-id="" />
   <AppFooter />
 </template>
