@@ -1,7 +1,5 @@
 // All relations live here so the table files never import each other in a circle.
 import { relations } from 'drizzle-orm'
-import { posts, type Post } from './posts.ts'
-import { users, type User } from './users.ts'
 import { columns } from './columns.ts'
 import { projects } from './projects.ts'
 import { issues } from './issues.ts'
@@ -17,9 +15,16 @@ export const usersRelations = relations(users, ({ many }) => ({
 export const postsRelations = relations(posts, ({ one }) => ({
   author: one(users, { fields: [posts.authorId], references: [users.id] }),
 }))
+import { icons } from './icons.ts'
+import { anchorLinks } from './anchorLinks.ts'
 
 export const projectsRelations = relations(projects, ({ many }) => ({
   columns: many(columns),
+  anchorLinks: many(anchorLinks),
+}))
+
+export const anchorLinksRelations = relations(anchorLinks, ({ one }) => ({
+  project: one(projects, { fields: [anchorLinks.projectId], references: [projects.id] }),
 }))
 
 export const columnsRelations = relations(columns, ({ one, many }) => ({
@@ -33,8 +38,6 @@ export const issuesRelations = relations(issues, ({ one }) => ({
 }))
 
 // Combined types for queries that use `with: { ... }`
-export type UserWithPosts = User & { posts: Post[] }
-export type PostWithAuthor = Post & { author: User }
 export type ProjectWithColumns = typeof projects.$inferSelect & {
   columns: (typeof columns.$inferSelect)[]
 }

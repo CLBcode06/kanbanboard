@@ -18,5 +18,5 @@ migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, '../../drizzle
 
 /** Empty every table and reset auto-increment ids. Call in beforeEach. */
 export function resetDb() {
-  sqlite.exec('DELETE FROM posts; DELETE FROM users; DELETE FROM sqlite_sequence;')
+  sqlite.exec('DELETE FROM users; DELETE FROM sqlite_sequence;')
 }

@@ -1,10 +1,9 @@
 // Typed wrapper around the API. Types come straight from the DB models.
 import type {
+  AnchorLink,
   NewPost,
   NewUser,
-  Post,
   User,
-  UserWithPosts,
   UserSettings,
   ProjectSettings,
   Role,
@@ -46,8 +45,6 @@ type LoginResponse = {
 }
 
 export const api = {
-  getUser: (id: string) => request<UserWithPosts>(`/api/users/${id}`),
-  getUsers: () => request<UserWithPosts[]>('/api/users'),
   createUser: (data: Pick<NewUser, 'firstName' | 'lastName' | 'email' | 'password'>) =>
     request<User>('/api/users', { method: 'POST', body: JSON.stringify(data) }),
   login: (data: Pick<NewUser, 'email' | 'password'>) =>
@@ -56,12 +53,6 @@ export const api = {
         body: JSON.stringify(data),
       }),
   deleteUser: (id: string) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),
-
-  createPost: (data: Pick<NewPost, 'title' | 'body' | 'authorId'>) =>
-    request<Post>('/api/posts', { method: 'POST', body: JSON.stringify(data) }),
-  setPublished: (id: number, published: boolean) =>
-    request<Post>(`/api/posts/${id}`, { method: 'PATCH', body: JSON.stringify({ published }) }),
-  deletePost: (id: number) => request<void>(`/api/posts/${id}`, { method: 'DELETE' }),
 
   getUserSettings: (userId: string) => request<UserSettings>(`/api/user-settings/${userId}`),
   updateUserSettings: (userId: string, settings: Record<string, any>) =>
@@ -107,6 +98,13 @@ export const api = {
     request<Issue>(`/api/issues/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteIssue: (id: string) =>
     request<void>(`/api/issues/${id}`, { method: 'DELETE' }),
+
+    getAnchorLinks: (projectId: string) => request<AnchorLink[]>(`/api/anchor-links/${projectId}`),
+    updateAnchorLink: (id: string, data: { link?: string; title?: string }) =>
+        request<AnchorLink>(`/api/anchor-links/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+    }),
 
     getTeams: (userId: string) => request<TeamSummary[]>('/api/teams', { headers: asUser(userId) }),
     getTeam: (teamId: string, userId: string) =>
