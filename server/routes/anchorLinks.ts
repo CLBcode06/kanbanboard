@@ -1,0 +1,72 @@
+import { Router } from 'express'
+import { asc, eq } from 'drizzle-orm'
+import { db } from '../db/index.ts'
+import { anchorLinks } from '../db/schema/index.ts'
+
+export const anchorLinksRouter = Router()
+
+/**
+ * GET /:projectId
+ *
+ * Fetches all anchor links that belong to a project, sorted by their
+ * `position` in ascending order.
+ *
+ * @param req.params.projectId - ID of the project whose anchor links are returned.
+ *
+ * @returns 200 with an array of anchor links. The array is empty if the project has none.
+ */
+anchorLinksRouter.get('/:projectId', async (req, res) => {
+  const { projectId } = req.params
+
+  const result = await db.query.anchorLinks.findMany({
+    where: eq(anchorLinks.projectId, projectId),
+    orderBy: [asc(anchorLinks.position)],
+  })
+
+  res.json(result)
+})
+
+
+/**
+ * PATCH /:anchorLinkId
+ *
+ * Partially updates an anchor link. Only the fields present in the request
+ * body are changed, and both values are trimmed before they are saved.
+ *
+ * @param req.params.anchorLinkId - ID of the anchor link to update.
+ * @param req.body.link - Optional new URL. Must be a string if provided.
+ * @param req.body.title - Optional new title. Must be a non-empty string if provided.
+ *
+ * @returns 200 with the updated anchor link.
+ * @returns 400 if neither `link` nor `title` is provided, or if either has an invalid value.
+ * @returns 404 if no anchor link exists with the given ID.
+ */
+anchorLinksRouter.patch('/:anchorLinkId', async (req, res) => {
+  const { anchorLinkId } = req.params
+  const { link, title } = req.body
+
+  if (link === undefined && title === undefined) {
+    return res.status(400).json({ error: 'link or title is required' })
+  }
+  if (link !== undefined && typeof link !== 'string') {
+    return res.status(400).json({ error: 'link must be a string' })
+  }
+  if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
+    return res.status(400).json({ error: 'title must be a non-empty string' })
+  }
+
+  const [updated] = await db
+    .update(anchorLinks)
+    .set({
+      ...(link !== undefined && { link: link.trim() }),
+      ...(title !== undefined && { title: title.trim() }),
+    })
+    .where(eq(anchorLinks.id, anchorLinkId))
+    .returning()
+
+  if (!updated) {
+    return res.status(404).json({ error: 'Anchor link not found' })
+  }
+
+  res.json(updated)
+})
