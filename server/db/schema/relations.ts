@@ -8,17 +8,18 @@ import { types } from './types.ts'
 import { teams } from './teams.ts'
 import type { Role } from './teamMembers.ts'
 import { sessions } from './sessions.ts'
+import { users } from './users.ts'
+import { icons } from './icons.ts'
+import { anchorLinks } from './anchorLinks.ts'
 
 export const usersRelations = relations(users, ({ many }) => ({
-  posts: many(posts),
+  // posts: many(posts),
   sessions: many(sessions),
 }))
 
-export const postsRelations = relations(posts, ({ one }) => ({
-  author: one(users, { fields: [posts.authorId], references: [users.id] }),
-}))
-import { icons } from './icons.ts'
-import { anchorLinks } from './anchorLinks.ts'
+// export const postsRelations = relations(posts, ({ one }) => ({
+//   author: one(users, { fields: [posts.authorId], references: [users.id] }),
+// }))
 
 export const projectsRelations = relations(projects, ({ many }) => ({
   columns: many(columns),
