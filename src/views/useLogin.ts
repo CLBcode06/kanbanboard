@@ -87,12 +87,14 @@ export function useLogin(onSuccess?: () => void) {
     isSubmitting.value = true
 
     try {
+      // Send login credentials to the backend.
       const response = await api.login({
         email: email.value.trim().toLowerCase(),
         password: password.value,
       })
 
-      // Update the shared authentication state.
+      // Save the authenticated user and session token
+      // to the shared authentication store.
       setAuth(response.user, response.token)
 
       successMessage.value = 'Login successful! Redirecting...'
