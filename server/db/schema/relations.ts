@@ -7,15 +7,6 @@ import { types } from './types.ts'
 // import { icons } from './icons.ts'
 import { teams } from './teams.ts'
 import type { Role } from './teamMembers.ts'
-
-export const usersRelations = relations(users, ({ many }) => ({
-  posts: many(posts),
-}))
-
-export const postsRelations = relations(posts, ({ one }) => ({
-  author: one(users, { fields: [posts.authorId], references: [users.id] }),
-}))
-import { icons } from './icons.ts'
 import { anchorLinks } from './anchorLinks.ts'
 
 export const projectsRelations = relations(projects, ({ many }) => ({
