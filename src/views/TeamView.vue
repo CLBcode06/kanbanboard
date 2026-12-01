@@ -202,6 +202,48 @@ async function removeMember(memberId: string) {
   }
 }
 
+// ---- Transfer ownership (owner only) ----
+const isOwner = computed(() => team.value?.ownerId === userId)
+// Everyone except you. They're already listed on this page, so nothing new is revealed.
+const transferOptions = computed(
+  () => team.value?.members.filter((m) => m.userId !== userId) ?? [],
+)
+const newOwnerId = ref('')
+const newOwner = computed(() => transferOptions.value.find((m) => m.userId === newOwnerId.value))
+const confirmingTransfer = ref(false)
+const transferError = ref('')
+const transferSuccess = ref('')
+
+function startTransfer() {
+  transferError.value = ''
+  transferSuccess.value = ''
+  if (!newOwner.value) {
+    transferError.value = 'Choose a member to make owner'
+    return
+  }
+  confirmingTransfer.value = true
+}
+
+function cancelTransfer() {
+  confirmingTransfer.value = false
+  transferError.value = ''
+}
+
+async function transferTeam() {
+  const chosen = newOwner.value
+  if (!chosen) return
+  transferError.value = ''
+  try {
+    // The server sends back the updated team, so there's no need to reload it.
+    team.value = await api.transferOwnership(props.teamId, userId, chosen.userId)
+    confirmingTransfer.value = false
+    newOwnerId.value = ''
+    transferSuccess.value = `${chosen.firstName} ${chosen.lastName} is now the owner`
+  } catch (e) {
+    transferError.value = (e as Error).message
+  }
+}
+
 onMounted(async () => {
   await loadTeam()
   loading.value = false
