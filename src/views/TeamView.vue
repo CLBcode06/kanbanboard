@@ -436,6 +436,11 @@ onMounted(async () => {
         <div
           class="mt-3 divide-y divide-border rounded-xl border border-border bg-background shadow-sm"
         >
+          <!-- Shown after a transfer, outside the owner-only part (which then disappears) -->
+          <p v-if="transferSuccess" class="px-5 py-3 text-sm text-green-700">
+            {{ transferSuccess }}
+          </p>
+
           <!-- Team details -->
           <form class="space-y-4 p-5" @submit.prevent="saveDetails">
             <h3 class="font-semibold text-text-main">Team details</h3>
