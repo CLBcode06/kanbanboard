@@ -1,4 +1,3 @@
-
 import { ref, nextTick } from 'vue'
 import { api } from '../api'
 
@@ -88,10 +87,14 @@ export function useLogin(onSuccess?: () => void) {
 
     try {
       // Send login credentials to the backend.
-      await api.login({
+      const response = await api.login({
         email: email.value.trim().toLowerCase(),
         password: password.value,
       })
+
+      // Store the session token and logged-in user.
+      localStorage.setItem('sessionToken', response.token)
+      localStorage.setItem('currentUser', JSON.stringify(response.user))
 
       successMessage.value = 'Login successful! Redirecting...'
 
