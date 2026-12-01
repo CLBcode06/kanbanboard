@@ -463,6 +463,69 @@ onMounted(async () => {
               <button type="submit" :class="buttonClass">Save</button>
             </div>
           </form>
+
+          <!-- Transfer ownership (owner only) -->
+          <div v-if="isOwner" class="space-y-4 p-5">
+            <div>
+              <h3 class="font-semibold text-text-main">Transfer ownership</h3>
+              <p class="mt-1 text-sm text-text-secondary">
+                The new owner becomes an admin. You'll stay an admin.
+              </p>
+            </div>
+
+            <p v-if="transferOptions.length === 0" class="text-sm text-text-secondary">
+              Add another member before you can transfer ownership.
+            </p>
+
+            <template v-else>
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <label class="block min-w-0 flex-1">
+                  <span class="text-sm font-medium text-text-main">New owner</span>
+                  <select v-model="newOwnerId" :class="inputClass" :disabled="confirmingTransfer">
+                    <option value="" disabled>Choose a member…</option>
+                    <option v-for="m in transferOptions" :key="m.userId" :value="m.userId">
+                      {{ m.firstName }} {{ m.lastName }} ({{ m.email }})
+                    </option>
+                  </select>
+                </label>
+                <button
+                  v-if="!confirmingTransfer"
+                  type="button"
+                  :class="buttonClass"
+                  @click="startTransfer"
+                >
+                  Transfer
+                </button>
+              </div>
+
+              <!-- Inline confirm -->
+              <div
+                v-if="confirmingTransfer && newOwner"
+                class="flex flex-wrap items-center justify-end gap-2"
+              >
+                <span class="mr-auto text-sm text-text-main">
+                  Make {{ newOwner.firstName }} {{ newOwner.lastName }} the owner? They'll become
+                  an admin; you'll stay an admin.
+                </span>
+                <button
+                  type="button"
+                  class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+                  @click="transferTeam"
+                >
+                  Transfer
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg border border-border px-3 py-1.5 text-sm text-text-main transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  @click="cancelTransfer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </template>
+
+            <p v-if="transferError" class="text-sm text-red-700">{{ transferError }}</p>
+          </div>
         </div>
       </section>
     </template>
