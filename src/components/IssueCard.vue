@@ -20,7 +20,7 @@ const formatDueDate = (dueDate: string | null) => {
 
 <template>
   <article
-    class="card m-0 flex shrink-0 cursor-pointer flex-col gap-2 p-3 transition hover:shadow-md"
+    class="issue-card m-0 flex shrink-0 cursor-pointer flex-col gap-2 p-3 transition hover:shadow-md"
     @click="emit('edit', issue)"
   >
     <div class="flex items-start justify-between gap-2">
