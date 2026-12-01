@@ -109,6 +109,20 @@ describe('team requests', () => {
     expect(lastCall().options.headers).toEqual(EXPECTED_HEADERS)
   })
 
+  it('transferOwnership: PATCH /api/teams/:teamId/owner with the new owner in the body', async () => {
+    const newOwnerId = '66666666-6666-6666-6666-666666666666'
+    respond(200, { id: TEAM_ID, ownerId: newOwnerId, members: [] })
+
+    const result = await api.transferOwnership(TEAM_ID, USER_ID, newOwnerId)
+
+    expect(result).toMatchObject({ ownerId: newOwnerId })
+    expect(lastCall().url).toBe(`/api/teams/${TEAM_ID}/owner`)
+    expect(lastCall().options.method).toBe('PATCH')
+    expect(JSON.parse(lastCall().options.body as string)).toEqual({ userId: newOwnerId })
+    // The header is the current owner; the body is the person taking over.
+    expect(lastCall().options.headers).toEqual(EXPECTED_HEADERS)
+  })
+
   it("throws the server's error message, e.g. when not a member", async () => {
     respond(403, { error: 'You are not a member of this team' })
 

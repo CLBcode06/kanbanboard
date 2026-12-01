@@ -205,9 +205,7 @@ async function removeMember(memberId: string) {
 // ---- Transfer ownership (owner only) ----
 const isOwner = computed(() => team.value?.ownerId === userId)
 // Everyone except you. They're already listed on this page, so nothing new is revealed.
-const transferOptions = computed(
-  () => team.value?.members.filter((m) => m.userId !== userId) ?? [],
-)
+const transferOptions = computed(() => team.value?.members.filter((m) => m.userId !== userId) ?? [])
 const newOwnerId = ref('')
 const newOwner = computed(() => transferOptions.value.find((m) => m.userId === newOwnerId.value))
 const confirmingTransfer = ref(false)
@@ -504,8 +502,8 @@ onMounted(async () => {
                 class="flex flex-wrap items-center justify-end gap-2"
               >
                 <span class="mr-auto text-sm text-text-main">
-                  Make {{ newOwner.firstName }} {{ newOwner.lastName }} the owner? They'll become
-                  an admin; you'll stay an admin.
+                  Make {{ newOwner.firstName }} {{ newOwner.lastName }} the owner? They'll become an
+                  admin; you'll stay an admin.
                 </span>
                 <button
                   type="button"
