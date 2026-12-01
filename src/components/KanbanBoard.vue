@@ -62,7 +62,7 @@ const openEditModal = (issue: Issue) => {
             <button
               class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
-              @click="openCreateModal('column.id')"
+              @click="openCreateModal(column.id)"
             >
               +
             </button>
