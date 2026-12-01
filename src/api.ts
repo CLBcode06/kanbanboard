@@ -13,7 +13,12 @@ import type {
   TeamWithMembers,
   Column,
   Project,
+  Issue
 } from '../server/db/schema'
+
+export type ProjectWithColumns = Project & {
+  columns?: Column[]
+}
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
@@ -79,39 +84,58 @@ export const api = {
       throw e
     }),
 
-  getColumns: (projectId: string) => request<Column[]>(`/api/columns/${projectId}`),
-  getProject: (projectId: string) =>
-    request<Project & { columns: Column[] }>(`/api/projects/${projectId}`),
-  getIssues: (columnId: string) => request<any[]>(`/api/issues/${columnId}`),
 
-  getTeams: (userId: string) => request<TeamSummary[]>('/api/teams', { headers: asUser(userId) }),
-  getTeam: (teamId: string, userId: string) =>
-    request<TeamWithMembers>(`/api/teams/${teamId}`, { headers: asUser(userId) }),
-  updateTeam: (teamId: string, userId: string, patch: { title?: string; description?: string }) =>
-    request<Team>(`/api/teams/${teamId}`, {
-      method: 'PATCH',
-      headers: asUser(userId),
-      body: JSON.stringify(patch),
-    }),
-  addTeamMember: (teamId: string, userId: string, member: { userId: string; role?: Role }) =>
-    request<TeamMember>(`/api/teams/${teamId}/members`, {
-      method: 'POST',
-      headers: asUser(userId),
-      body: JSON.stringify(member),
-    }),
-  removeTeamMember: (teamId: string, userId: string, memberId: string) =>
-    request<void>(`/api/teams/${teamId}/members/${memberId}`, {
-      method: 'DELETE',
-      headers: asUser(userId),
-    }),
-  findTeamCandidate: (teamId: string, userId: string, email: string) =>
-    request<TeamCandidate>(`/api/teams/${teamId}/candidates?email=${encodeURIComponent(email)}`, {
-      headers: asUser(userId),
-    }),
-  transferOwnership: (teamId: string, userId: string, newOwnerId: string) =>
-    request<TeamWithMembers>(`/api/teams/${teamId}/owner`, {
-      method: 'PATCH',
-      headers: asUser(userId),
-      body: JSON.stringify({ userId: newOwnerId }),
-    }),
+  // Kanban board related
+  getColumns: (projectId: string) =>
+    request<Column[]>(`/api/columns/${projectId}`),
+  getProject: (projectId: string) =>
+    request<ProjectWithColumns>(`/api/projects/${projectId}`),
+  getIssues: (columnId: string) =>
+    request<Issue[]>(`/api/issues/${columnId}`),
+
+  createIssue: (data: {
+    name: string
+    description: string
+    context: string
+    columnId: string
+    typeId: string
+    importanceWeight?: number
+    dueDate?: string | null
+  }) =>
+    request<Issue>('/api/issues', { method: 'POST', body: JSON.stringify(data) }),
+  updateIssue: (id: string, data: Partial<Issue>) =>
+    request<Issue>(`/api/issues/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteIssue: (id: string) =>
+    request<void>(`/api/issues/${id}`, { method: 'DELETE' }),
+
+    getTeams: (userId: string) => request<TeamSummary[]>('/api/teams', { headers: asUser(userId) }),
+    getTeam: (teamId: string, userId: string) =>
+        request<TeamWithMembers>(`/api/teams/${teamId}`, { headers: asUser(userId) }),
+    updateTeam: (teamId: string, userId: string, patch: { title?: string; description?: string }) =>
+        request<Team>(`/api/teams/${teamId}`, {
+            method: 'PATCH',
+            headers: asUser(userId),
+            body: JSON.stringify(patch),
+        }),
+    addTeamMember: (teamId: string, userId: string, member: { userId: string; role?: Role }) =>
+        request<TeamMember>(`/api/teams/${teamId}/members`, {
+            method: 'POST',
+            headers: asUser(userId),
+            body: JSON.stringify(member),
+        }),
+    removeTeamMember: (teamId: string, userId: string, memberId: string) =>
+        request<void>(`/api/teams/${teamId}/members/${memberId}`, {
+            method: 'DELETE',
+            headers: asUser(userId),
+        }),
+    findTeamCandidate: (teamId: string, userId: string, email: string) =>
+        request<TeamCandidate>(`/api/teams/${teamId}/candidates?email=${encodeURIComponent(email)}`, {
+            headers: asUser(userId),
+        }),
+    transferOwnership: (teamId: string, userId: string, newOwnerId: string) =>
+        request<TeamWithMembers>(`/api/teams/${teamId}/owner`, {
+            method: 'PATCH',
+            headers: asUser(userId),
+            body: JSON.stringify({ userId: newOwnerId }),
+        }),
 }
