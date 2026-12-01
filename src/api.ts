@@ -1,10 +1,7 @@
 // Typed wrapper around the API. Types come straight from the DB models.
 import type {
-  NewPost,
   NewUser,
-  Post,
   User,
-  UserWithPosts,
   UserSettings,
   ProjectSettings,
   Column,
@@ -33,8 +30,6 @@ type LoginResponse = {
 }
 
 export const api = {
-  getUser: (id: string) => request<UserWithPosts>(`/api/users/${id}`),
-  getUsers: () => request<UserWithPosts[]>('/api/users'),
   createUser: (data: Pick<NewUser, 'firstName' | 'lastName' | 'email' | 'password'>) =>
     request<User>('/api/users', { method: 'POST', body: JSON.stringify(data) }),
   login: (data: Pick<NewUser, 'email' | 'password'>) =>
@@ -43,12 +38,6 @@ export const api = {
         body: JSON.stringify(data),
       }),
   deleteUser: (id: string) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),
-
-  createPost: (data: Pick<NewPost, 'title' | 'body' | 'authorId'>) =>
-    request<Post>('/api/posts', { method: 'POST', body: JSON.stringify(data) }),
-  setPublished: (id: number, published: boolean) =>
-    request<Post>(`/api/posts/${id}`, { method: 'PATCH', body: JSON.stringify({ published }) }),
-  deletePost: (id: number) => request<void>(`/api/posts/${id}`, { method: 'DELETE' }),
 
   getUserSettings: (userId: string) => request<UserSettings>(`/api/user-settings/${userId}`),
   updateUserSettings: (userId: string, settings: Record<string, any>) =>
