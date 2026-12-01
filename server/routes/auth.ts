@@ -1,7 +1,9 @@
+
 import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { users } from '../db/schema/index.ts'
+import { createSession } from '../utils/session.ts'
 
 export const authRouter = Router()
 
@@ -38,8 +40,12 @@ authRouter.post('/login', async (req, res) => {
             })
         }
 
-        // Return public user information without the password
+        // Create a session token for the logged-in user
+        const token = createSession(user.id)
+
+        // Return the user and session token
         return res.status(200).json({
+            token,
             user: {
                 id: user.id,
                 firstName: user.firstName,
