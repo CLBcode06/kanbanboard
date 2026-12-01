@@ -8,7 +8,7 @@ import type { Role, TeamWithMembers } from '@/../server/db/schema'
 const props = defineProps<{ teamId: string }>()
 
 // TODO: get userId from session (hard-coded to Ann, an admin in the local dev database)
-const userId = '81d792d0-899f-418d-8674-44979247bdad'
+const userId = '6d6098ad-09a4-49ff-a232-736b5f1246e3'
 
 // Readable names for the role values stored in the database.
 const ROLE_LABELS: Record<Role, string> = {
