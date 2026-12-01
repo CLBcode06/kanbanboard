@@ -1,12 +1,34 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
+import IssueModal from '../components/IssueModal.vue'
+import { ref } from 'vue'
+import type { Issue } from '../../server/db/schema/issues'
+import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
 
 const props = defineProps<{
   projectId: string
 }>()
 
-const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.projectId)
+const { sortedColumns, isLoading, error, project, fetchBoard } = useKanbanBoard(
+  () => props.projectId,
+)
+
+const isModalOpen = ref(false)
+const activeColumnId = ref('')
+const editingIssue = ref<Issue | null>(null)
+
+const openCreateModal = (columnId: string) => {
+  editingIssue.value = null
+  activeColumnId.value = columnId
+  isModalOpen.value = true
+}
+
+const openEditModal = (issue: Issue) => {
+  editingIssue.value = issue
+  activeColumnId.value = issue.columnId
+  isModalOpen.value = true
+}
 </script>
 <template>
   <div class="kanban-board">
@@ -17,6 +39,16 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
 
       <AnchorLinks :project-id="projectId" />
 
+      <header class="flex items-center justify-between">
+        <h1 class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
+        <button
+          class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
+          title="add_issue"
+          @click="openCreateModal('')"
+        >
+          New Issue +
+        </button>
+      </header>
       <div
         class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
       >
@@ -30,25 +62,20 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
             <button
               class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
+              @click="openCreateModal('column.id')"
             >
-              <!-- @click="addIssue(column.id)" implement later  -->
               +
             </button>
           </header>
 
           <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
-            <article
+            <IssueCard
               v-for="issue in column.issues ?? []"
               :key="issue.id"
+              :issue="issue"
               class="issue-card shrink-0 flex flex-col gap-2 p-3"
-            >
-              <h3 class="text-sm font-medium text-stone-900">
-                {{ issue.name }}
-              </h3>
-              <p v-if="issue.description" class="line-clamp-2 text-xs text-stone-600">
-                {{ issue.description }}
-              </p>
-            </article>
+              @edit="openEditModal"
+            />
 
             <!-- Empty column -->
             <p
@@ -61,5 +88,13 @@ const { sortedColumns, isLoading, error, project } = useKanbanBoard(() => props.
         </div>
       </div>
     </div>
+    <IssueModal
+      :is-open="isModalOpen"
+      :columns="sortedColumns"
+      :default-column-id="activeColumnId"
+      :issue="editingIssue"
+      @close="isModalOpen = false"
+      @saved="fetchBoard"
+    />
   </div>
 </template>

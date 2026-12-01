@@ -71,14 +71,14 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     try {
       const data = await api.getProject(currentProjectId)
       project.value = data
-      const columnsWithIssues = await Promise.all(
-        (data.columns ?? []).map(async (column) => {
+
+      const rawColumns = (data.columns ?? []) as Column[]
+      const columnsWithIssues: ColumnWithIssues[] = await Promise.all(
+        rawColumns.map(async (column) => {
           const colIssues = await api.getIssues(column.id)
           return {
             ...column,
-            issues: colIssues.sort(
-              (a: { position: number }, b: { position: number }) => a.position - b.position,
-            ),
+            issues: [...colIssues].sort((a, b) => a.position - b.position),
           }
         }),
       )
@@ -89,14 +89,14 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       isLoading.value = false
     }
   }
-
+  
   watch(() => toValue(projectId), fetchBoard, { immediate: true })
 
-  return {
-    sortedColumns,
-    isLoading,
-    error,
-    fetchBoard,
-    project,
-  }
+    return {
+      sortedColumns,
+      isLoading,
+      error,
+      fetchBoard,
+      project,
+    }
 }
