@@ -6,7 +6,7 @@ import { columns } from './columns.ts'
 import { projects } from './projects.ts'
 import { issues } from './issues.ts'
 import { types } from './types.ts'
-import { icons } from './icons.ts'
+// import { icons } from './icons.ts'
 import { teams } from './teams.ts'
 import type { Role } from './teamMembers.ts'
 
