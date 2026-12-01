@@ -648,3 +648,123 @@ describe('GET /api/teams/:teamId/candidates', () => {
     expect(res.status).toBe(401)
   })
 })
+
+describe('PATCH /api/teams/:teamId/owner', () => {
+  async function ownerOf(teamId: string) {
+    const [row] = await db
+      .select({ ownerId: teams.ownerId })
+      .from(teams)
+      .where(eq(teams.id, teamId))
+    return row?.ownerId
+  }
+
+  // A team owned by `owner` (an admin), plus one extra member with the given role.
+  async function teamWithMember(role: Role) {
+    const owner = await makeUser('owner@example.com')
+    const member = await makeUser('member@example.com')
+    const team = await seedTeam(owner.id)
+    await db.insert(teamMembers).values({ teamId: team.id, userId: member.id, role })
+    return { owner, member, team }
+  }
+
+  it('lets the owner hand over to a developer, who becomes an admin', async () => {
+    const { owner, member, team } = await teamWithMember(ROLE.DEVELOPER)
+
+    const res = await api.patch(`/api/teams/${team.id}/owner`, { userId: member.id }, owner.id)
+
+    expect(res.status).toBe(200)
+    expect(res.json.ownerId).toBe(member.id)
+    expect(res.json.members).toEqual(
+      expect.arrayContaining([expect.objectContaining({ userId: member.id, role: ROLE.ADMIN })]),
+    )
+    expect(await ownerOf(team.id)).toBe(member.id)
+    expect(await roleOf(team.id, member.id)).toBe(ROLE.ADMIN)
+    expect(await roleOf(team.id, owner.id)).toBe(ROLE.ADMIN) // old owner stays admin
+  })
+
+  it.each([ROLE.ADMIN, ROLE.PROJECT_MANAGER, ROLE.SENIOR_DEVELOPER, ROLE.DEVELOPER])(
+    'returns 403 to a %s who is not the owner',
+    async (role) => {
+      const { owner, member, team } = await teamWithMember(role)
+
+      // They try to make themselves the owner.
+      const res = await api.patch(`/api/teams/${team.id}/owner`, { userId: member.id }, member.id)
+
+      expect(res.status).toBe(403)
+      expect(res.json.error).toBe('Only the owner can transfer ownership')
+      expect(await ownerOf(team.id)).toBe(owner.id)
+      expect(await roleOf(team.id, member.id)).toBe(role)
+    },
+  )
+
+  it('returns 403 to someone outside the team', async () => {
+    const { owner, team } = await teamWithMember(ROLE.DEVELOPER)
+    const outsider = await makeUser('outsider@example.com')
+
+    const res = await api.patch(`/api/teams/${team.id}/owner`, { userId: outsider.id }, outsider.id)
+
+    expect(res.status).toBe(403)
+    expect(await ownerOf(team.id)).toBe(owner.id)
+  })
+
+  it('returns 404 when the new owner is not in the team', async () => {
+    const { owner, team } = await teamWithMember(ROLE.DEVELOPER)
+    const outsider = await makeUser('outsider@example.com')
+
+    const res = await api.patch(`/api/teams/${team.id}/owner`, { userId: outsider.id }, owner.id)
+
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe('That user is not a member of this team')
+    expect(await ownerOf(team.id)).toBe(owner.id)
+  })
+
+  it('returns 409 when the owner picks themselves', async () => {
+    const { owner, team } = await teamWithMember(ROLE.DEVELOPER)
+
+    const res = await api.patch(`/api/teams/${team.id}/owner`, { userId: owner.id }, owner.id)
+
+    expect(res.status).toBe(409)
+    expect(res.json.error).toBe('You already own this team')
+  })
+
+  it('returns 404 when the team does not exist', async () => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.patch(
+      `/api/teams/${crypto.randomUUID()}/owner`,
+      { userId: crypto.randomUUID() },
+      me.id,
+    )
+
+    expect(res.status).toBe(404)
+  })
+
+  it.each([
+    ['userId is missing', {}],
+    ['userId is not a UUID', { userId: 'banana' }],
+  ])('returns 400 when %s', async (_label, body) => {
+    const { owner, team } = await teamWithMember(ROLE.DEVELOPER)
+
+    const res = await api.patch(`/api/teams/${team.id}/owner`, body, owner.id)
+
+    expect(res.status).toBe(400)
+    expect(await ownerOf(team.id)).toBe(owner.id)
+  })
+
+  it('returns 400 when the team id is not a UUID', async () => {
+    const me = await makeUser('me@example.com')
+
+    const res = await api.patch('/api/teams/banana/owner', { userId: me.id }, me.id)
+
+    expect(res.status).toBe(400)
+  })
+
+  it('returns 401 when nobody is logged in', async () => {
+    const { owner, member, team } = await teamWithMember(ROLE.DEVELOPER)
+
+    const res = await api.patch(`/api/teams/${team.id}/owner`, { userId: member.id })
+
+    expect(res.status).toBe(401)
+    expect(await ownerOf(team.id)).toBe(owner.id)
+  })
+})

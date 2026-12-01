@@ -108,4 +108,10 @@ export const api = {
     request<TeamCandidate>(`/api/teams/${teamId}/candidates?email=${encodeURIComponent(email)}`, {
       headers: asUser(userId),
     }),
+  transferOwnership: (teamId: string, userId: string, newOwnerId: string) =>
+    request<TeamWithMembers>(`/api/teams/${teamId}/owner`, {
+      method: 'PATCH',
+      headers: asUser(userId),
+      body: JSON.stringify({ userId: newOwnerId }),
+    }),
 }

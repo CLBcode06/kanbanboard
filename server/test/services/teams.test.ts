@@ -11,6 +11,7 @@ import {
   getMemberRole,
   getTeamsForUser,
   getTeamWithMembers,
+  transferOwnership,
   updateTeam,
 } from '../../services/teams.ts'
 
@@ -152,5 +153,65 @@ describe('updateTeam', () => {
 
   it('returns undefined when the team does not exist', () => {
     expect(updateTeam(crypto.randomUUID(), { title: 'Ghost' })).toBeUndefined()
+  })
+})
+
+describe('transferOwnership', () => {
+  // Reads the owner straight from the database, so the tests check what was really saved.
+  function ownerOf(teamId: string) {
+    return db.select({ ownerId: teams.ownerId }).from(teams).where(eq(teams.id, teamId)).get()
+      ?.ownerId
+  }
+
+  it('hands ownership to a developer and promotes them to admin', async () => {
+    const owner = await makeUser('owner@example.com')
+    const dev = await makeUser('dev@example.com')
+    const team = createTeam(owner.id, { title: 'Core', description: 'Core team' })
+    await db.insert(teamMembers).values({ teamId: team.id, userId: dev.id, role: ROLE.DEVELOPER })
+
+    expect(transferOwnership(team.id, dev.id)).toBe('transferred')
+    expect(ownerOf(team.id)).toBe(dev.id)
+    expect(getMemberRole(team.id, dev.id)).toBe(ROLE.ADMIN)
+  })
+
+  it('keeps an existing admin as admin', async () => {
+    const owner = await makeUser('owner@example.com')
+    const admin = await makeUser('admin@example.com')
+    const team = createTeam(owner.id, { title: 'Core', description: 'Core team' })
+    await db.insert(teamMembers).values({ teamId: team.id, userId: admin.id, role: ROLE.ADMIN })
+
+    expect(transferOwnership(team.id, admin.id)).toBe('transferred')
+    expect(ownerOf(team.id)).toBe(admin.id)
+    expect(getMemberRole(team.id, admin.id)).toBe(ROLE.ADMIN)
+  })
+
+  it('leaves the old owner in the team as an admin', async () => {
+    const owner = await makeUser('owner@example.com')
+    const dev = await makeUser('dev@example.com')
+    const team = createTeam(owner.id, { title: 'Core', description: 'Core team' })
+    await db.insert(teamMembers).values({ teamId: team.id, userId: dev.id, role: ROLE.DEVELOPER })
+
+    transferOwnership(team.id, dev.id)
+
+    expect(getMemberRole(team.id, owner.id)).toBe(ROLE.ADMIN)
+  })
+
+  it('refuses someone who is not in the team, and changes nothing', async () => {
+    const owner = await makeUser('owner@example.com')
+    const outsider = await makeUser('outsider@example.com')
+    const team = createTeam(owner.id, { title: 'Core', description: 'Core team' })
+
+    expect(transferOwnership(team.id, outsider.id)).toBe('not_member')
+    expect(ownerOf(team.id)).toBe(owner.id)
+    expect(getMemberRole(team.id, outsider.id)).toBeUndefined()
+  })
+
+  it('reports when the person already owns the team, and changes nothing', async () => {
+    const owner = await makeUser('owner@example.com')
+    const team = createTeam(owner.id, { title: 'Core', description: 'Core team' })
+
+    expect(transferOwnership(team.id, owner.id)).toBe('already_owner')
+    expect(ownerOf(team.id)).toBe(owner.id)
+    expect(getMemberRole(team.id, owner.id)).toBe(ROLE.ADMIN)
   })
 })
