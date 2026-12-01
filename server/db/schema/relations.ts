@@ -4,6 +4,17 @@ import { columns } from './columns.ts'
 import { projects } from './projects.ts'
 import { issues } from './issues.ts'
 import { types } from './types.ts'
+// import { icons } from './icons.ts'
+import { teams } from './teams.ts'
+import type { Role } from './teamMembers.ts'
+
+export const usersRelations = relations(users, ({ many }) => ({
+  posts: many(posts),
+}))
+
+export const postsRelations = relations(posts, ({ one }) => ({
+  author: one(users, { fields: [posts.authorId], references: [users.id] }),
+}))
 import { icons } from './icons.ts'
 import { anchorLinks } from './anchorLinks.ts'
 
@@ -33,6 +44,18 @@ export type ProjectWithColumns = typeof projects.$inferSelect & {
 export type ColumnWithProject = typeof columns.$inferSelect & {
   project: typeof projects.$inferSelect
 }
+// A team as seen in "my teams": the team plus the current user's role in it.
+export type TeamSummary = typeof teams.$inferSelect & { role: Role }
+// A team member as returned by the API (user details without the password).
+export type TeamMemberDetails = {
+  userId: string
+  firstName: string
+  lastName: string
+  email: string
+  role: Role
+  joinedAt: string
+}
+export type TeamWithMembers = typeof teams.$inferSelect & { members: TeamMemberDetails[] }
 export type ColumnWithIssues = typeof columns.$inferSelect & {
   issues: (typeof issues.$inferSelect)[]
 }

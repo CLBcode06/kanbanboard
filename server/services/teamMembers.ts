@@ -12,12 +12,72 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 // Lets insertTeamMember be used both on its own and inside createTeam's transaction.
 type DbOrTx = typeof db | Tx
 
-// Roles allowed to add people to a team. A Set makes the permission check
-// a simple CAN_MANAGE_MEMBERS.has(role), and <Role> stops typos in role names.
-const CAN_MANAGE_MEMBERS = new Set<Role>([ROLE.PROJECT_MANAGER, ROLE.ADMIN])
+// Roles allowed to manage a team (add people, edit its details). A Set makes the
+// permission check a simple CAN_MANAGE_MEMBERS.has(role), and <Role> stops typos in role names.
+export const CAN_MANAGE_MEMBERS = new Set<Role>([ROLE.PROJECT_MANAGER, ROLE.ADMIN])
 
 export function insertTeamMember(conn: DbOrTx, teamId: string, userId: string, role: Role) {
   return conn.insert(teamMembers).values({ teamId, userId, role }).onConflictDoNothing().returning()
+}
+
+export type RemoveMemberResult = 'removed' | 'not_member' | 'is_owner'
+
+/**
+ * Remove a user from a team. Permission checks are the caller's job (only admins may do this).
+ * The owner can't be removed; they must transfer ownership first. Because the owner is
+ * always an admin, this also guarantees every team keeps at least one admin.
+ * NOTE: if a "change role" feature is added, it must refuse to demote the owner,
+ * or that guarantee breaks.
+ */
+export function removeTeamMember(teamId: string, userId: string): RemoveMemberResult {
+  return db.transaction((tx) => {
+    const isThisMember = and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId))
+
+    const member = tx.select({ role: teamMembers.role }).from(teamMembers).where(isThisMember).get()
+    if (!member) return 'not_member'
+
+    const team = tx.select({ ownerId: teams.ownerId }).from(teams).where(eq(teams.id, teamId)).get()
+    if (team?.ownerId === userId) return 'is_owner'
+
+    tx.delete(teamMembers).where(isThisMember).run()
+    return 'removed'
+  })
+}
+
+export type CandidateResult =
+  | {
+      status: 'found'
+      user: { userId: string; firstName: string; lastName: string; email: string }
+    }
+  | { status: 'not_found' }
+  | { status: 'already_member' }
+
+/**
+ * Look up someone to add to a team by their exact email. Permission checks are the caller's job.
+ * Returns only public details, never the password.
+ */
+export function findCandidateByEmail(teamId: string, email: string): CandidateResult {
+  // Emails are stored trimmed and lowercased (see the users route), so match that.
+  const user = db
+    .select({
+      userId: users.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      email: users.email,
+    })
+    .from(users)
+    .where(eq(users.email, email.trim().toLowerCase()))
+    .get()
+  if (!user) return { status: 'not_found' }
+
+  const membership = db
+    .select({ role: teamMembers.role })
+    .from(teamMembers)
+    .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, user.userId)))
+    .get()
+  if (membership) return { status: 'already_member' }
+
+  return { status: 'found', user }
 }
 
 export async function addUserToTeam(
