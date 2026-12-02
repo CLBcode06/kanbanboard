@@ -142,3 +142,11 @@ const typeBadgeStyle = computed(() => {
     </div>
   </article>
 </template>
+
+<style scoped>
+
+.card:focus {
+  border: var(--color-brand-hover) solid 3px;
+}
+
+</style>
