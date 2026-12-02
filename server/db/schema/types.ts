@@ -1,6 +1,6 @@
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
 import { projects } from './index.ts'
-import { icons } from './icons.ts'
+// import { icons } from './icons.ts'
 
 export const types = sqliteTable('types', {
   id: text('id')
@@ -11,7 +11,10 @@ export const types = sqliteTable('types', {
     .notNull()
     .references(() => projects.id, { onDelete: 'cascade' }),
   colourHex: integer('colour_hex').notNull(),
-  iconId: text('icon_id')
-    .notNull()
-    .references(() => icons.id, { onDelete: 'cascade' }),
+//   iconId: text('icon_id')
+//     .notNull()
+//     .references(() => icons.id, { onDelete: 'cascade' }),
 })
+
+export type Type = typeof types.$inferSelect
+export type NewType = typeof types.$inferInsert

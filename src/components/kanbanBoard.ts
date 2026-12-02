@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { Column } from '../../server/db/schema/columns'
 import type { Project } from '../../server/db/schema/projects'
 import type { Issue } from '../../server/db/schema/issues'
+import type { Type } from '../../server/db/schema/types'
 
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-0', name: 'To Do', projectId: '', createdAt: '', position: 0 },
@@ -56,6 +57,7 @@ const getDefaultBoard = (): ColumnWithIssues[] =>
 export function useKanbanBoard(projectId: string | (() => string)) {
   const project = ref<Project | null>(null)
   const columns = ref<ColumnWithIssues[]>(getDefaultBoard())
+  const types = ref<Type[]>([])
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
@@ -72,7 +74,8 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     try {
       const data = await api.getProject(currentProjectId)
       project.value = data
-
+      const fetchedTypes = await api.getTypes(currentProjectId)
+      types.value = fetchedTypes
       const rawColumns = (data.columns ?? []) as Column[]
       const columnsWithIssues: ColumnWithIssues[] = await Promise.all(
         rawColumns.map(async (column) => {
@@ -95,6 +98,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
 
     return {
       sortedColumns,
+      types,
       isLoading,
       error,
       fetchBoard,

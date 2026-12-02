@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import type { Issue } from '../../server/db/schema/issues'
+import { computed } from 'vue'
 
-defineProps<{
-  issue: Issue
-}>()
-
-const emit = defineEmits<{
-  edit: [issue: Issue]
-}>()
 
 const formatDueDate = (dueDate: string | null) => {
   if (!dueDate) return null
@@ -16,6 +10,95 @@ const formatDueDate = (dueDate: string | null) => {
     month: 'short',
   })
 }
+
+const props = defineProps<{
+  issue: Issue
+  assigneeName?: string | null
+}>()
+
+const emit = defineEmits<{
+  edit: [issue: Issue]
+}>()
+
+const typeMeta = computed(() => {
+  const raw = (props.issue.typeId || '').toLowerCase()
+  if (raw.includes('bug')) {
+    return { label: 'BUG', className: 'issue-type-badge--bug' }
+  }
+  if (raw.includes('feat')) {
+    return { label: 'FEAT', className: 'issue-type-badge--feat' }
+  }
+  return { label: 'TASK', className: 'issue-type-badge--default' }
+})
+
+const deadlineMeta = computed(() => {
+  if (!props.issue.dueDate) {
+    return {
+      label: null,
+      urgencyClass: 'issue-card--none',
+      pillClass: '',
+    }
+  }
+
+  const now = new Date()
+  const due = new Date(props.issue.dueDate)
+  const diffMs = due.getTime() - now.getTime()
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
+
+  if (diffDays < 0) {
+    const overdueDays = Math.abs(diffDays)
+    return {
+      label: `Past Due (${overdueDays}d ago)`,
+      urgencyClass: 'issue-card--overdue',
+      pillClass: 'issue-due-pill--overdue',
+    }
+  }
+
+  if (diffDays === 0) {
+    return {
+      label: 'Due Today',
+      urgencyClass: 'issue-card--urgent',
+      pillClass: 'issue-due-pill--urgent',
+    }
+  }
+
+  if (diffDays <= 2) {
+    return {
+      label: `Due in ${diffDays}d`,
+      urgencyClass: 'issue-card--urgent',
+      pillClass: 'issue-due-pill--urgent',
+    }
+  }
+
+  if (diffDays <= 7) {
+    return {
+      label: `Due in ${diffDays}d`,
+      urgencyClass: 'issue-card--soon',
+      pillClass: 'issue-due-pill--soon',
+    }
+  }
+
+  return {
+    label: `Due in ${diffDays}d`,
+    urgencyClass: 'issue-card--normal',
+    pillClass: 'issue-due-pill--normal',
+  }
+})
+
+const displayAssignee = computed(() => {
+  if (props.assigneeName?.trim()) return props.assigneeName.trim()
+  if (props.issue.assigneeId?.trim()) return props.issue.assigneeId.trim()
+  return 'Unassigned'
+})
+
+const assigneeInitials = computed(() => {
+  if (displayAssignee.value === 'Unassigned') return '?'
+  const parts = displayAssignee.value.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+  }
+  return displayAssignee.value.slice(0, 2).toUpperCase()
+})
 </script>
 
 <template>

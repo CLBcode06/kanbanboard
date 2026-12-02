@@ -6,7 +6,8 @@ import type {
   ProjectSettings,
   Column,
   Project,
-  Issue
+  Issue,
+  Type
 } from '../server/db/schema'
 
 export type ProjectWithColumns = Project & {
@@ -83,4 +84,6 @@ export const api = {
     request<Issue>(`/api/issues/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteIssue: (id: string) =>
     request<void>(`/api/issues/${id}`, { method: 'DELETE' }),
+  getTypes: (projectId: string) =>
+    request<Type[]>(`/api/types/${projectId}`),
 }
