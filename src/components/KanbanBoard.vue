@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
-import { ref } from 'vue'
+import { ref, nextTick } from 'vue'
 import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import { api } from "../api.ts"
@@ -45,29 +45,93 @@ const onDragEnd = () => {
   dragOverColumnId.value = null
 }
 
-const onDrop = async (columnId: string) => {
-  const issue = draggedIssue.value
-  dragOverColumnId.value = null
-  if (!issue || issue.columnId === columnId) return
+const isMoving = ref(false)
+
+const moveIssue = async (issue: Issue, columnId: string) => {
+  if (issue.columnId === columnId) return
 
   const from = sortedColumns.value.find((c) => c.id === issue.columnId)
   const to = sortedColumns.value.find((c) => c.id === columnId)
   if (!from || !to) return
 
-  // Put it at the end of the target column
   const position = Math.max(-1, ...(to.issues ?? []).map((i) => i.position ?? 0)) + 1
 
-  // Optimistic update
+  // Optimistic update (this runs synchronously, before the first await)
   from.issues = (from.issues ?? []).filter((i) => i.id !== issue.id)
   to.issues = [...(to.issues ?? []), { ...issue, columnId, position }]
 
+  isMoving.value = true
   try {
     await api.updateIssue(issue.id, { columnId, position })
   } catch (err) {
     console.error('Failed to move issue:', err)
   } finally {
     await fetchBoard()
+    isMoving.value = false
   }
+}
+
+const onDrop = async (columnId: string) => {
+  const issue = draggedIssue.value
+  dragOverColumnId.value = null
+  if (issue) await moveIssue(issue, columnId)
+}
+
+const focusIssue = async (id: string) => {
+  await nextTick()
+  document.querySelector<HTMLElement>(`[data-issue-id="${id}"]`)?.focus()
+}
+
+const reorderIssue = async (issue: Issue, direction: -1 | 1) => {
+  const column = sortedColumns.value.find((c) => c.id === issue.columnId)
+  if (!column?.issues) return
+
+  const list = [...column.issues]
+  const idx = list.findIndex((i) => i.id === issue.id)
+  const newIdx = idx + direction
+  if (idx === -1 || newIdx < 0 || newIdx >= list.length) return // already at top/bottom
+
+      ;[list[idx], list[newIdx]] = [list[newIdx], list[idx]]
+
+  // Renumber the whole column so null/duplicate positions get cleaned up too
+  const renumbered = list.map((i, index) => ({ ...i, position: index }))
+  const changed = renumbered.filter((i, index) => i.position !== list[index].position)
+
+  // Optimistic update (runs before the first await)
+  column.issues = renumbered
+
+  isMoving.value = true
+  try {
+    await Promise.all(changed.map((i) => api.updateIssue(i.id, { position: i.position })))
+  } catch (err) {
+    console.error('Failed to reorder issue:', err)
+  } finally {
+    await fetchBoard()
+    isMoving.value = false
+  }
+}
+
+const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
+  if (!e.altKey || e.target !== e.currentTarget) return
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+  e.preventDefault() // stops browser Back and page scrolling
+  if (isMoving.value) return
+
+  let action: Promise<void> | undefined
+
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    action = reorderIssue(issue, e.key === 'ArrowUp' ? -1 : 1)
+  } else {
+    const cols = sortedColumns.value
+    const idx = cols.findIndex((c) => c.id === issue.columnId)
+    const target = cols[idx + (e.key === 'ArrowRight' ? 1 : -1)]
+    if (target) action = moveIssue(issue, target.id)
+  }
+
+  if (!action) return
+  await focusIssue(issue.id) // after the optimistic update
+  await action
+  await focusIssue(issue.id) // after fetchBoard re-renders
 }
 
 </script>
@@ -104,7 +168,7 @@ const onDrop = async (columnId: string) => {
             <button
               class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
-              @click="openCreateModal('column.id')"
+              @click="openCreateModal(column.id)"
             >
               +
             </button>
@@ -115,11 +179,15 @@ const onDrop = async (columnId: string) => {
                 v-for="issue in column.issues ?? []"
                 :key="issue.id"
                 :issue="issue"
-                class="issue-card shrink-0 flex flex-col gap-2 p-3"
+                :data-issue-id="issue.id"
+                tabindex="0"
+                aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
                 :class="{ 'opacity-40': draggedIssue?.id === issue.id }"
                 draggable="true"
                 @dragstart="onDragStart($event, issue)"
                 @dragend="onDragEnd"
+                @keydown="onCardKeydown($event, issue)"
                 @edit="openEditModal"
             />
 
