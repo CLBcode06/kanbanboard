@@ -18,6 +18,13 @@
     white-space: nowrap;
   }
 
+  .board-container {
+    width: 100%;
+    max-width: 70rem; 
+    margin-inline: auto;
+    padding: 1.5rem 1rem;
+  }
+
   /* Compact primary CTA button for the board header */
   .btn-board-primary {
     display: inline-flex;
