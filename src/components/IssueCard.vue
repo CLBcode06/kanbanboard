@@ -1,18 +1,11 @@
 <script setup lang="ts">
 import type { Issue } from '../../server/db/schema/issues'
+import type { Type } from '../../server/db/schema/types'
 import { computed } from 'vue'
-
-
-const formatDueDate = (dueDate: string | null) => {
-  if (!dueDate) return null
-  return new Date(dueDate).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-  })
-}
 
 const props = defineProps<{
   issue: Issue
+  issueType?: Type | null 
   assigneeName?: string | null
 }>()
 
@@ -21,14 +14,8 @@ const emit = defineEmits<{
 }>()
 
 const typeMeta = computed(() => {
-  const raw = (props.issue.typeId || '').toLowerCase()
-  if (raw.includes('bug')) {
-    return { label: 'BUG', className: 'issue-type-badge--bug' }
-  }
-  if (raw.includes('feat')) {
-    return { label: 'FEAT', className: 'issue-type-badge--feat' }
-  }
-  return { label: 'TASK', className: 'issue-type-badge--default' }
+  const name = props.issueType?.title?.trim() || 'TASK'
+  return { label: name.toUpperCase(), className: 'issue-type-badge' }
 })
 
 const deadlineMeta = computed(() => {
@@ -99,6 +86,23 @@ const assigneeInitials = computed(() => {
   }
   return displayAssignee.value.slice(0, 2).toUpperCase()
 })
+
+
+const typeBadgeStyle = computed(() => {
+  const rawColor = props.issueType?.colourHex
+  if (rawColor === null || rawColor === undefined) return undefined
+
+  const hex =
+    typeof rawColor === 'number'
+      ? `#${rawColor.toString(16).padStart(6, '0')}`
+      : String(rawColor)
+
+  return {
+    borderColor: hex,
+    color: hex,
+    backgroundColor: `color-mix(in srgb, ${hex} 12%, transparent)`,
+  }
+})
 </script>
 
 <template>
@@ -106,23 +110,44 @@ const assigneeInitials = computed(() => {
     class="issue-card m-0 flex shrink-0 cursor-pointer flex-col gap-2 p-3 transition hover:shadow-md"
     @click="emit('edit', issue)"
   >
-    <div class="flex items-start justify-between gap-2">
-      <h3 class="text-sm font-medium text-stone-900">
-        {{ issue.name }}
-      </h3>
+  <div class="flex items-center justify-between gap-2">
+      <span
+        class="issue-type-badge"
+        :class="typeMeta.className"
+        :style="typeBadgeStyle"
+      >
+        {{ typeMeta.label }}
+      </span>
+
+      <span
+        v-if="deadlineMeta.label"
+        class="issue-due-pill"
+        :class="deadlineMeta.pillClass"
+      >
+        <span aria-hidden="true">⏰</span>
+        <span>{{ deadlineMeta.label }}</span>
+      </span>
     </div>
 
-    <p v-if="issue.description" class="line-clamp-2 text-xs text-stone-600">
-      {{ issue.description }}
-    </p>
+    <!-- Middle: Issue Title -->
+    <h3 class="mt-3 text-base font-bold leading-snug text-text-main">
+      {{ issue.name }}
+    </h3>
 
-    <div
-      v-if="issue.dueDate"
-      class="mt-1 flex items-center justify-between gap-2 text-xs text-stone-500"
-    >
-      <time v-if="issue.dueDate" :datetime="issue.dueDate" class="shrink-0 font-medium">
-        {{ formatDueDate(issue.dueDate) }}
-      </time>
+    <!-- Footer: Assignee Avatar + Name -->
+    <div class="border-border mt-3.5 flex items-center gap-2.5 border-t pt-3">
+      <span
+        class="issue-avatar"
+        :class="{ 'issue-avatar--unassigned': displayAssignee === 'Unassigned' }"
+      >
+        {{ assigneeInitials }}
+      </span>
+      <span
+        class="truncate text-xs font-medium"
+        :class="displayAssignee === 'Unassigned' ? 'text-text-secondary italic' : 'text-text-secondary'"
+      >
+        {{ displayAssignee }}
+      </span>
     </div>
   </article>
 </template>

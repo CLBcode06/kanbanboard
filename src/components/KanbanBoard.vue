@@ -10,7 +10,7 @@ const props = defineProps<{
   projectId: string
 }>()
 
-const { sortedColumns, isLoading, error, project, fetchBoard } = useKanbanBoard(
+const { sortedColumns, isLoading, error, project, fetchBoard, types } = useKanbanBoard(
   () => props.projectId,
 )
 
@@ -70,6 +70,7 @@ const openEditModal = (issue: Issue) => {
                 v-for="issue in column.issues ?? []"
                 :key="issue.id"
                 :issue="issue"
+                :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
                 class="issue-card flex-shrink-0"
                 @edit="openEditModal"
               />
