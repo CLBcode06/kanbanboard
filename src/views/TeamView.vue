@@ -1,14 +1,26 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { api } from '@/api.ts'
+import { currentUser } from '@/stores/auth'
 import type { Role, TeamWithMembers } from '@/../server/db/schema'
 
 // Comes from the URL (/teams/:teamId) via `props: true` in the router.
 const props = defineProps<{ teamId: string }>()
 
-// TODO: get userId from session (hard-coded to Ann, an admin in the local dev database)
-const userId = '6d6098ad-09a4-49ff-a232-736b5f1246e3'
+const router = useRouter()
+
+// The logged-in user's id ('' while logged out and being redirected to /login).
+const myId = computed(() => currentUser.value?.id ?? '')
+
+// Send logged-out visitors to the login page (also covers an expired saved session).
+watch(
+  currentUser,
+  (user) => {
+    if (!user) void router.replace('/login')
+  },
+  { immediate: true },
+)
 
 // Readable names for the role values stored in the database.
 const ROLE_LABELS: Record<Role, string> = {
@@ -52,13 +64,13 @@ const loading = ref(true)
 const loadError = ref('')
 
 // The current user's role, found in the members list the server already sent.
-const myRole = computed(() => team.value?.members.find((m) => m.userId === userId)?.role)
+const myRole = computed(() => team.value?.members.find((m) => m.userId === myId.value)?.role)
 // Only decides what to SHOW; the server still checks permissions on every request.
 const canManage = computed(() => myRole.value === 'admin' || myRole.value === 'project_manager')
 
 async function loadTeam() {
   try {
-    team.value = await api.getTeam(props.teamId, userId)
+    team.value = await api.getTeam(props.teamId)
     title.value = team.value.title
     description.value = team.value.description
     loadError.value = ''
@@ -77,7 +89,7 @@ async function saveDetails() {
   editError.value = ''
   editSuccess.value = ''
   try {
-    await api.updateTeam(props.teamId, userId, {
+    await api.updateTeam(props.teamId, {
       title: title.value,
       description: description.value,
     })
@@ -145,7 +157,7 @@ async function findCandidate() {
     return
   }
   try {
-    candidate.value = await api.findTeamCandidate(props.teamId, userId, searchEmail.value)
+    candidate.value = await api.findTeamCandidate(props.teamId, searchEmail.value)
   } catch (e) {
     searchError.value = (e as Error).message // e.g. "No user with that email"
   }
@@ -156,7 +168,7 @@ async function addMember() {
   addError.value = ''
   const added = candidate.value
   try {
-    await api.addTeamMember(props.teamId, userId, {
+    await api.addTeamMember(props.teamId, {
       userId: added.userId,
       role: newMemberRole.value,
     })
@@ -171,7 +183,6 @@ async function addMember() {
 }
 
 // ---- Remove member (admins only) ----
-const router = useRouter()
 const isAdmin = computed(() => myRole.value === 'admin')
 // The member whose row is showing "Remove …?" (only one at a time).
 const confirmingId = ref<string | null>(null)
@@ -190,9 +201,9 @@ function cancelRemove() {
 async function removeMember(memberId: string) {
   removeError.value = ''
   try {
-    await api.removeTeamMember(props.teamId, userId, memberId)
+    await api.removeTeamMember(props.teamId, memberId)
     confirmingId.value = null
-    if (memberId === userId) {
+    if (memberId === myId.value) {
       await router.push('/teams') // you've left the team, so go back to your list
       return
     }
@@ -203,9 +214,11 @@ async function removeMember(memberId: string) {
 }
 
 // ---- Transfer ownership (owner only) ----
-const isOwner = computed(() => team.value?.ownerId === userId)
+const isOwner = computed(() => team.value?.ownerId === myId.value)
 // Everyone except you. They're already listed on this page, so nothing new is revealed.
-const transferOptions = computed(() => team.value?.members.filter((m) => m.userId !== userId) ?? [])
+const transferOptions = computed(
+  () => team.value?.members.filter((m) => m.userId !== myId.value) ?? [],
+)
 const newOwnerId = ref('')
 const newOwner = computed(() => transferOptions.value.find((m) => m.userId === newOwnerId.value))
 const confirmingTransfer = ref(false)
@@ -233,7 +246,7 @@ async function transferTeam() {
   transferError.value = ''
   try {
     // The server sends back the updated team, so there's no need to reload it.
-    team.value = await api.transferOwnership(props.teamId, userId, chosen.userId)
+    team.value = await api.transferOwnership(props.teamId, chosen.userId)
     confirmingTransfer.value = false
     newOwnerId.value = ''
     transferSuccess.value = `${chosen.firstName} ${chosen.lastName} is now the owner`
@@ -243,6 +256,7 @@ async function transferTeam() {
 }
 
 onMounted(async () => {
+  if (!currentUser.value) return // being redirected to /login
   await loadTeam()
   loading.value = false
 })
