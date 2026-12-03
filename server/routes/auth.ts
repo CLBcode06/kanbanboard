@@ -2,16 +2,17 @@ import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { users } from '../db/schema/index.ts'
+import { createSession, getSession } from '../utils/session.ts'
 
 export const authRouter = Router()
 
+// Login and create a session
 authRouter.post('/login', async (req, res) => {
     const { email, password } = req.body as {
         email?: string
         password?: string
     }
 
-    // Check that both fields have been provided
     if (
         typeof email !== 'string' ||
         typeof password !== 'string' ||
@@ -26,20 +27,20 @@ authRouter.post('/login', async (req, res) => {
     const normalisedEmail = email.trim().toLowerCase()
 
     try {
-        // Find the user using their email address
         const user = await db.query.users.findFirst({
             where: eq(users.email, normalisedEmail),
         })
 
-        // Check whether the user exists and the password matches
         if (!user || user.password !== password) {
             return res.status(401).json({
                 error: 'Invalid email or password',
             })
         }
 
-        // Return public user information without the password
+        const token = createSession(user.id)
+
         return res.status(200).json({
+            token,
             user: {
                 id: user.id,
                 firstName: user.firstName,
@@ -55,4 +56,46 @@ authRouter.post('/login', async (req, res) => {
             error: 'Something went wrong',
         })
     }
+})
+
+// Restore the current user from an existing session
+authRouter.get('/me', (req, res) => {
+    const authHeader = req.headers.authorization
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({
+            error: 'Session not found',
+        })
+    }
+
+    const token = authHeader.substring(7)
+    const session = getSession(token)
+
+    if (!session) {
+        return res.status(401).json({
+            error: 'Session expired or invalid',
+        })
+    }
+
+    const user = db
+        .select()
+        .from(users)
+        .where(eq(users.id, session.userId))
+        .get()
+
+    if (!user) {
+        return res.status(401).json({
+            error: 'User not found',
+        })
+    }
+
+    return res.status(200).json({
+        user: {
+            id: user.id,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            email: user.email,
+            createdAt: user.createdAt,
+        },
+    })
 })

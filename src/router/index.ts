@@ -16,6 +16,15 @@ const router = createRouter({
       component: () => import('../views/UserSettingsView.vue'),
     },
 
+    { path: '/teams', name: 'teams', component: () => import('../views/TeamsView.vue') },
+
+    {
+      path: '/teams/:teamId',
+      name: 'team',
+      component: () => import('../views/TeamView.vue'),
+      props: true,
+    },
+
     { path: '/signUp', name: 'SignUp', component: () => import('../views/SignUp.vue') },
 
     { path: '/login', name: 'Login', component: Login },

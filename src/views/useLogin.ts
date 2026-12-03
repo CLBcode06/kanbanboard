@@ -1,6 +1,6 @@
-
 import { ref, nextTick } from 'vue'
 import { api } from '../api'
+import { setAuth } from '../stores/auth'
 
 type FieldName = 'email' | 'password'
 
@@ -88,10 +88,14 @@ export function useLogin(onSuccess?: () => void) {
 
     try {
       // Send login credentials to the backend.
-      await api.login({
+      const response = await api.login({
         email: email.value.trim().toLowerCase(),
         password: password.value,
       })
+
+      // Save the authenticated user and session token
+      // to the shared authentication store.
+      setAuth(response.user, response.token)
 
       successMessage.value = 'Login successful! Redirecting...'
 
