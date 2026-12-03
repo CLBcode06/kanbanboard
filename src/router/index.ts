@@ -8,6 +8,12 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView },
 
+    {
+      path: '/projects',
+      name: 'projects',
+      component: () => import('../views/ProjectsView.vue'),
+    },
+
     { path: '/project/:projectId', name: 'projectBoard', component: () => import('../views/ProjectBoard.vue') },
 
     {

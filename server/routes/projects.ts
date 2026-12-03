@@ -3,6 +3,7 @@ import { asc, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { anchorLinks, columns, issues, projects } from '../db/schema/index.ts'
 import { createDefaultAnchorLinks } from '../services/anchorLinks.ts'
+import { requireSession } from '../middleware/requireSession.ts'
 
 const DEFAULT_COLUMNS = [
   { name: 'To Do', position: 0 },
@@ -13,14 +14,34 @@ const DEFAULT_COLUMNS = [
 
 export const projectsRouter = Router()
 
-// List all projects (will need to add user filtering later)
-projectsRouter.get('/', async (_req, res) => {
-  const allProjects = await db.query.projects.findMany()
-  res.json(allProjects)
+// Every project route requires a valid session. requireSession verifies the
+// Bearer token and attaches the authenticated user's ID to req.userId.
+projectsRouter.use(requireSession)
+
+// List the authenticated user's projects only.
+projectsRouter.get('/', async (req, res) => {
+  const userId = req.userId
+  if (!userId) {
+    return res.status(401).json({ error: 'Authentication required' })
+  }
+
+  const userProjects = await db.query.projects.findMany({
+    where: eq(projects.ownerId, userId),
+    orderBy: [asc(projects.createdAt)],
+  })
+
+  res.json(userProjects)
 })
 
-// Get a single project and its sorted columns for the Kanban board
+// Get a single project and its sorted columns for the Kanban board.
+// Non-owners get the same 404 as a missing project, so a project's
+// existence is never leaked.
 projectsRouter.get('/:projectId', async (req, res) => {
+  const userId = req.userId
+  if (!userId) {
+    return res.status(401).json({ error: 'Authentication required' })
+  }
+
   const { projectId } = req.params
 
   const project = await db.query.projects.findFirst({
@@ -40,24 +61,30 @@ projectsRouter.get('/:projectId', async (req, res) => {
     },
   })
 
-  if (!project) {
+  if (!project || project.ownerId !== userId) {
     return res.status(404).json({ error: 'Project not found' })
   }
 
   res.json(project)
 })
 
-// create project
+// Create a project for the authenticated user. The owner is always derived
+// from the verified session; any client-provided ownerId is ignored.
 projectsRouter.post('/', (req, res) => {
-  const { name, ownerId } = req.body
-  if (typeof name !== 'string' || !name?.trim() || !ownerId) {
-    return res.status(400).json({ error: 'Project name and owner ID are required' })
+  const userId = req.userId
+  if (!userId) {
+    return res.status(401).json({ error: 'Authentication required' })
+  }
+
+  const { name } = req.body as { name?: unknown }
+  if (typeof name !== 'string' || !name.trim()) {
+    return res.status(400).json({ error: 'Project name is required' })
   }
 
   const created = db.transaction((tx) => {
     const [newProject] = tx
       .insert(projects)
-      .values({ name: name.trim(), ownerId: ownerId })
+      .values({ name: name.trim(), ownerId: userId })
       .returning()
       .all()
 
@@ -79,8 +106,58 @@ projectsRouter.post('/', (req, res) => {
   res.status(201).json(created)
 })
 
-projectsRouter.delete('/:projectId', async (req, res) => {
+// Rename a project. Non-owners get a 404, matching the detail route.
+projectsRouter.patch('/:projectId', async (req, res) => {
+  const userId = req.userId
+  if (!userId) {
+    return res.status(401).json({ error: 'Authentication required' })
+  }
+
   const { projectId } = req.params
-  await db.delete(projects).where(eq(projects.id, projectId))
+  const { name } = req.body as { name?: unknown }
+
+  if (typeof name !== 'string' || !name.trim()) {
+    return res.status(400).json({ error: 'Project name is required' })
+  }
+
+  const existing = await db.query.projects.findFirst({
+    where: eq(projects.id, projectId),
+  })
+
+  if (!existing || existing.ownerId !== userId) {
+    return res.status(404).json({ error: 'Project not found' })
+  }
+
+  const [updated] = await db
+    .update(projects)
+    .set({ name: name.trim() })
+    .where(eq(projects.id, projectId))
+    .returning()
+
+  res.json(updated)
+})
+
+// Delete a project. Only the owner may delete; missing projects are 404 and
+// other users' projects are 403 (this is a destructive action, so the caller
+// gets explicit feedback rather than a disguised 404).
+projectsRouter.delete('/:projectId', async (req, res) => {
+  const userId = req.userId
+  if (!userId) {
+    return res.status(401).json({ error: 'Authentication required' })
+  }
+
+  const existing = await db.query.projects.findFirst({
+    where: eq(projects.id, req.params.projectId),
+  })
+
+  if (!existing) {
+    return res.status(404).json({ error: 'Project not found' })
+  }
+
+  if (existing.ownerId !== userId) {
+    return res.status(403).json({ error: 'You do not own this project' })
+  }
+
+  await db.delete(projects).where(eq(projects.id, req.params.projectId))
   res.status(204).send()
 })
