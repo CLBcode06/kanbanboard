@@ -70,6 +70,9 @@ export const api = {
   getIssues: (columnId: string) =>
     request<Issue[]>(`/api/issues/${columnId}`),
 
+  getProjectMembers: (projectId: string) =>
+    request<{ id: string; name: string }[]>(`/api/projects/${projectId}/members`),
+
   createIssue: (data: {
     name: string
     description: string

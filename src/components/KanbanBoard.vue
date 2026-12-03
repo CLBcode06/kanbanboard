@@ -5,6 +5,9 @@ import { ref } from 'vue'
 import type { Issue } from '../../server/db/schema/issues'
 import IssueCard from './IssueCard.vue'
 import '../assets/css/board.css'
+import type { AssigneeOption } from './IssueModal.vue'
+
+
 
 const props = defineProps<{
   projectId: string
@@ -17,6 +20,7 @@ const { sortedColumns, isLoading, error, project, fetchBoard, types } = useKanba
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
 const editingIssue = ref<Issue | null>(null)
+const projectAssignees = ref<AssigneeOption[]>([])
 
 const openCreateModal = (columnId: string) => {
   editingIssue.value = null
@@ -91,6 +95,7 @@ const openEditModal = (issue: Issue) => {
       :is-open="isModalOpen"
       :columns="sortedColumns"
       :issue-types="types"
+      :assignees="projectAssignees"
       :default-column-id="activeColumnId"
       :issue="editingIssue"
       @close="isModalOpen = false"

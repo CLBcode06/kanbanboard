@@ -5,6 +5,8 @@ import type { Column } from '../../server/db/schema/columns'
 import type { Project } from '../../server/db/schema/projects'
 import type { Issue } from '../../server/db/schema/issues'
 import type { Type } from '../../server/db/schema/types'
+import type { AssigneeOption } from './IssueModal.vue'
+
 
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-0', name: 'To Do', projectId: '', createdAt: '', position: 0 },
@@ -60,6 +62,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const types = ref<Type[]>([])
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+  const projectAssignees = ref<AssigneeOption[]>([])
 
   const sortedColumns = computed(() =>
     [...columns.value].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
@@ -76,6 +79,11 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       project.value = data
       const fetchedTypes = await api.getTypes(currentProjectId)
       types.value = fetchedTypes
+      const members = await api.getProjectMembers(props.projectId)
+      projectAssignees.value = members.map((m) => ({
+        id: m.id, 
+        name: m.name,
+      }))
       const rawColumns = (data.columns ?? []) as Column[]
       const columnsWithIssues: ColumnWithIssues[] = await Promise.all(
         rawColumns.map(async (column) => {
