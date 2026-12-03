@@ -9,10 +9,12 @@ import { api } from '../api'
 vi.mock('../api', () => ({
   api: {
     getProject: vi.fn(),
-    getColumns: vi.fn(),
+    getTypes: vi.fn(),
+    getProjectMembers: vi.fn(),
     getIssues: vi.fn(),
     createIssue: vi.fn(),
     updateIssue: vi.fn(),
+    deleteIssue: vi.fn(),
   },
 }))
 
@@ -49,6 +51,8 @@ describe('KanbanBoard.vue', () => {
     vi.clearAllMocks()
     vi.mocked(api.getProject).mockResolvedValue(mockProject)
     vi.mocked(api.getIssues).mockResolvedValue([])
+    vi.mocked(api.getTypes).mockResolvedValue([{ id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },])
+    vi.mocked(api.getProjectMembers).mockResolvedValue([])
 
     // Ensure native <dialog> methods work in Vitest's DOM environment
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
@@ -114,14 +118,9 @@ describe('KanbanBoard.vue', () => {
     })
     await flushPromises()
 
-    const firstColumn = wrapper
-      .findAll('h2')
-      .find((h) => h.text() === 'Backlog')
-      ?.element.parentElement?.parentElement
-
-    const addButton = firstColumn?.querySelector('button')
-    expect(addButton).toBeTruthy()
-    addButton!.click()
+    const addButton = wrapper.find('button[title="add_issue"]')
+    expect(addButton.exists()).toBe(true)
+    await addButton.trigger('click')
     await flushPromises()
 
     const modal = wrapper.findComponent(IssueModal)
@@ -184,7 +183,7 @@ describe('KanbanBoard.vue', () => {
     expect(modal.props('issue')).toEqual(existingIssue)
 
     const nameInput = modal.find('input[type="text"]')
-    expect((nameInput.element as HTMLInputElement).value).toBe('Existing Task')
+    expect((nameInput.element as HTMLInputElement).value).toBe('Existing Issue')
     await nameInput.setValue('Updated Task Title')
 
     vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>

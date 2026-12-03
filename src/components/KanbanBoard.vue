@@ -7,8 +7,6 @@ import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
 import '../assets/css/board.css'
 
-
-
 const props = defineProps<{
   projectId: string
 }>()
@@ -23,7 +21,7 @@ const editingIssue = ref<Issue | null>(null)
 
 const openCreateModal = (columnId: string) => {
   editingIssue.value = null
-  activeColumnId.value = columnId
+  activeColumnId.value = columnId || sortedColumns.value[0]?.id || ''
   isModalOpen.value = true
 }
 

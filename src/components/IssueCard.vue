@@ -108,6 +108,7 @@ const typeBadgeStyle = computed(() => {
 <template>
   <article
     class="issue-card m-0 flex shrink-0 cursor-pointer flex-col gap-2 p-3 transition hover:shadow-md"
+    :class="deadlineMeta.urgencyClass"
     @click="emit('edit', issue)"
   >
   <div class="flex items-center justify-between gap-2">
@@ -124,7 +125,6 @@ const typeBadgeStyle = computed(() => {
         class="issue-due-pill"
         :class="deadlineMeta.pillClass"
       >
-        <span aria-hidden="true">⏰</span>
         <span>{{ deadlineMeta.label }}</span>
       </span>
     </div>

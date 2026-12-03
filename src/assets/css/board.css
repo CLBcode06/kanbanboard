@@ -277,13 +277,7 @@
     color: #b91c1c;
   }
 
-  .issue-due-pill--urgent {
-    background-color: #fff7ed;
-    border-color: #fdba74;
-    color: #c2410c;
-  }
-
-  .issue-due-pill--soon {
+  .issue-due-pill--urgent, .issue-due-pill--soon {
     background-color: #fefce8;
     border-color: #fde047;
     color: #a16207;
@@ -313,4 +307,20 @@
   .issue-avatar--unassigned {
     background-color: var(--color-border);
     color: var(--color-text-secondary);
+  }
+
+  .issue-card.due-overdue {
+    border-left-color: #dc2626; /* red-600 */
+  }
+
+  .issue-card.due-urgent, .issue-card.due-soon {
+    border-left-color: #d97706; /* amber-600 */
+  }
+
+  .issue-card.due-normal {
+    border-left-color: #16a34a; /* green-600 */
+  }
+
+  .issue-card.due-none {
+    border-left-color: var(--color-border);
   }

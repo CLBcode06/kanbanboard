@@ -95,14 +95,29 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     try {
       const data = await api.getProject(currentProjectId)
       project.value = data
-      const fetchedTypes = await api.getTypes(currentProjectId)
-      types.value = fetchedTypes
-      const members = await api.getProjectMembers(currentProjectId)
-      projectAssignees.value = members.map((m: { id: any; name: any }) => ({
-        id: m.id, 
-        name: m.name,
-      }))
-      const rawColumns = (data.columns ?? []) as Column[]
+
+      // Safely fetch types (fallback to defaults if /api/types/:id isn't mounted yet)
+      try {
+        const fetchedTypes = await api.getTypes(currentProjectId)
+        types.value = fetchedTypes.length > 0 ? fetchedTypes : DEFAULT_ISSUE_TYPES
+      } catch {
+        types.value = DEFAULT_ISSUE_TYPES
+      }
+
+      // Safely fetch project members (fallback to empty list if /api/projects/:id/members isn't mounted yet)
+      try {
+        const members = await api.getProjectMembers(currentProjectId)
+        projectAssignees.value = members.map((m) => ({
+          id: m.id,
+          name: m.name,
+        }))
+      } catch {
+        projectAssignees.value = []
+      }
+
+      // Use nested columns if GET /api/projects/:id returns them, otherwise fetch via /api/columns/:id
+      const rawColumns = data.columns ?? (await api.getColumns(currentProjectId))
+
       const columnsWithIssues: ColumnWithIssues[] = await Promise.all(
         rawColumns.map(async (column) => {
           const colIssues = await api.getIssues(column.id)
