@@ -5,7 +5,6 @@ import { ref } from 'vue'
 import type { Issue } from '../../server/db/schema/issues'
 import IssueCard from './IssueCard.vue'
 import '../assets/css/board.css'
-import type { AssigneeOption } from './IssueModal.vue'
 
 
 
@@ -13,14 +12,13 @@ const props = defineProps<{
   projectId: string
 }>()
 
-const { sortedColumns, isLoading, error, project, fetchBoard, types } = useKanbanBoard(
+const { sortedColumns, types, projectAssignees, isLoading, error, fetchBoard, project } = useKanbanBoard(
   () => props.projectId,
 )
 
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
 const editingIssue = ref<Issue | null>(null)
-const projectAssignees = ref<AssigneeOption[]>([])
 
 const openCreateModal = (columnId: string) => {
   editingIssue.value = null

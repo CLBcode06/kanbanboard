@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import KanbanBoard from '../components/KanbanBoard.vue'
 import IssueModal from '../components/IssueModal.vue'
 import IssueCard from '../components/IssueCard.vue'
+import type { Issue } from '../../server/db/schema/issues'
 import { api } from '../api'
 
 vi.mock('../api', () => ({
@@ -28,19 +29,19 @@ const mockProject = {
   ],
 }
 
-const existingIssue = {
+const existingIssue: Issue = {
   id: 'issue-1',
-  name: 'Existing Task',
-  description: 'Initial description',
-  context: 'Frontend',
+  name: 'Existing Issue',
+  description: '...',
+  context: '...',
   columnId: 'c0',
-  createdAt: '',
-  updatedAt: '',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
   dueDate: null,
   assigneeId: null,
   importanceWeight: 'medium',
   position: 0,
-  typeId: 'default-issue-type',
+  typeId: 'type-1',
 }
 
 describe('KanbanBoard.vue', () => {

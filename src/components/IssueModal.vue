@@ -42,6 +42,15 @@ const formError = ref<string | null>(null)
 const contextTab = ref<'write' | 'preview'>('write')
 const isCopied = ref(false)
 
+const toDateTimeLocalValue = (isoString: string | null | undefined): string => {
+  if (!isoString) return ''
+  const date = new Date(isoString)
+  if (Number.isNaN(date.getTime())) return ''
+
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 const form = reactive({
   name: '',
   description: '',
@@ -101,7 +110,7 @@ watch(
         form.columnId = props.issue.columnId
         form.typeId = props.issue.typeId
         form.importanceWeight = props.issue.importanceWeight
-        form.dueDate = props.issue.dueDate ? props.issue.dueDate.slice(0, 10) : ''
+        form.dueDate = props.issue.dueDate ? form.dueDate = toDateTimeLocalValue(props.issue.dueDate) : ''
       } else {
         // Create mode
         form.name = ''
@@ -316,7 +325,7 @@ const handleDelete = async () => {
 
         <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
           Due Date
-          <input v-model="form.dueDate" type="date" class="input" />
+          <input v-model="form.dueDate" type="datetime-local" class="input" />
         </label>
       </div>
 

@@ -26,7 +26,7 @@ const DEFAULT_ISSUES: Issue[] = [
     updatedAt: '',
     importanceWeight: 'medium',
     position: 0,
-    typeId: '',
+    typeId: 'bug',
     dueDate: null,
     assigneeId: null,
   },
@@ -39,11 +39,26 @@ const DEFAULT_ISSUES: Issue[] = [
     createdAt: '',
     updatedAt: '',
     importanceWeight: 'medium',
-    position: 1,
-    typeId: '',
+    position: 0,
+    typeId: 'feature',
     dueDate: null,
     assigneeId: null,
   },
+]
+
+const DEFAULT_ISSUE_TYPES: Type[] = [
+  {
+    id: 'feature',
+    title: 'Feature',
+    projectId: '',
+    colourHex: 0x00ff00,
+  },
+  {
+    id: 'bug',
+    title: 'Bug',
+    projectId: '',
+    colourHex: 0xff0000,
+  }
 ]
 
 export type ColumnWithIssues = Column & { issues?: Issue[] }
@@ -59,7 +74,7 @@ const getDefaultBoard = (): ColumnWithIssues[] =>
 export function useKanbanBoard(projectId: string | (() => string)) {
   const project = ref<Project | null>(null)
   const columns = ref<ColumnWithIssues[]>(getDefaultBoard())
-  const types = ref<Type[]>([])
+  const types = ref<Type[]>(DEFAULT_ISSUE_TYPES)
   const isLoading = ref(false)
   const error = ref<string | null>(null)
   const projectAssignees = ref<AssigneeOption[]>([])
@@ -70,7 +85,11 @@ export function useKanbanBoard(projectId: string | (() => string)) {
 
   const fetchBoard = async () => {
     const currentProjectId = toValue(projectId)
-    if (!currentProjectId) return
+    if (!currentProjectId) {
+      columns.value = getDefaultBoard()
+      types.value = DEFAULT_ISSUE_TYPES
+      return
+    }
 
     isLoading.value = true
     error.value = null
@@ -79,8 +98,8 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       project.value = data
       const fetchedTypes = await api.getTypes(currentProjectId)
       types.value = fetchedTypes
-      const members = await api.getProjectMembers(props.projectId)
-      projectAssignees.value = members.map((m) => ({
+      const members = await api.getProjectMembers(currentProjectId)
+      projectAssignees.value = members.map((m: { id: any; name: any }) => ({
         id: m.id, 
         name: m.name,
       }))
@@ -107,6 +126,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     return {
       sortedColumns,
       types,
+      projectAssignees,
       isLoading,
       error,
       fetchBoard,
