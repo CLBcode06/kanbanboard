@@ -39,12 +39,10 @@ const openEditModal = (issue: Issue) => {
       <div v-if="isLoading">Loading...</div>
       <div v-else-if="error">{{ error }}</div>
       <div v-else>
-        <h1 class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
-
-      <AnchorLinks :project-id="projectId" />
+      <h1 class="board-title mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
 
       <header class="board-header mb-4 flex items-center justify-between">
-          <h1 class="board-title mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
+        <AnchorLinks :project-id="projectId" />
           <button
             class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
             title="add_issue"
