@@ -28,7 +28,7 @@ const {
   confirmPasswordInput,
   signUp,
 } = useSignUp(() => {
-  void router.push('/')
+  void router.push('/home')
 })
 
 // Keep input references available for Vue's template.
