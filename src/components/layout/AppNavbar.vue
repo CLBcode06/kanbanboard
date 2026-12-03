@@ -11,7 +11,7 @@ const navLinks: NavLink[] = [
   { label: 'Home', href: '/' },
   { label: 'Settings', href: '/settings' },
   { label: 'Teams', href: '/teams' },
-  { label: 'Projects' },
+  { label: 'Projects', href: '/projects' },
   { label: 'Board' },
   { label: 'Settings' },
 ]

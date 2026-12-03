@@ -1,10 +1,8 @@
 
 import type {
     AnchorLink,
-    NewPost,
     NewUser,
     User,
-    UserSettings,
     ProjectSettings,
     Role,
     Team,
@@ -109,7 +107,7 @@ export const api = {
         }),
 
     getUserSettings: (userId: string) =>
-        request<UserSettings>(`/api/user-settings/${userId}`),
+        request<Record<string, any>>(`/api/user-settings/${userId}`),
 
     updateUserSettings: (userId: string, settings: Record<string, any>) =>
         request<Record<string, any>>(`/api/user-settings/${userId}`, {
@@ -138,6 +136,28 @@ export const api = {
 
     getProject: (projectId: string) =>
         request<ProjectWithColumns>(`/api/projects/${projectId}`),
+
+    // Projects page (Issue #9). The owner is always derived from the session
+    // server-side, so the client never sends an ownerId.
+    listProjects: () =>
+        request<Project[]>('/api/projects'),
+
+    createProject: (data: { name: string }) =>
+        request<Project>('/api/projects', {
+            method: 'POST',
+            body: JSON.stringify(data),
+        }),
+
+    renameProject: (id: string, data: { name: string }) =>
+        request<Project>(`/api/projects/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+        }),
+
+    deleteProject: (id: string) =>
+        request<void>(`/api/projects/${id}`, {
+            method: 'DELETE',
+        }),
 
     getIssues: (columnId: string) =>
         request<Issue[]>(`/api/issues/${columnId}`),
