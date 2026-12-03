@@ -6,7 +6,8 @@ import ProjectBoard from '@/views/ProjectBoard.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomeView },
+    // Redirect the default application route to Sign Up
+    { path: '/', redirect: '/signUp' },
 
     { path: '/project/:projectId', name: 'projectBoard', component: () => import('../views/ProjectBoard.vue') },
 
