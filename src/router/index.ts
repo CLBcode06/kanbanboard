@@ -9,6 +9,8 @@ const router = createRouter({
     // Redirect the default application route to Sign Up
     { path: '/', redirect: '/signUp' },
 
+    { path: '/home', name: 'home', component: HomeView },
+
     { path: '/project/:projectId', name: 'projectBoard', component: () => import('../views/ProjectBoard.vue') },
 
     {
