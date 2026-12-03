@@ -11,8 +11,10 @@ export interface StringSetting extends BaseSetting {
     placeholder?: string
 }
 
-export interface EmailSetting extends StringSetting {
+export interface EmailSetting extends BaseSetting {
     type: 'email'
+    value: string
+    placeholder?: string
 }
 
 export interface ColourSetting extends BaseSetting {
@@ -33,4 +35,4 @@ export interface BooleanSetting extends BaseSetting {
     value: boolean
 }
 
-export type Setting = StringSetting | IntSetting | BooleanSetting
+export type Setting = StringSetting | EmailSetting | ColourSetting | IntSetting | BooleanSetting

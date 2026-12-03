@@ -4,9 +4,10 @@ import type { Setting } from '@/types/settings'
 import SettingField from './SettingField.vue'
 import { api } from '@/api.ts'
 import { USER_SETTINGS } from '@/../server/db/schema'
+import { currentUser } from '../stores/auth'
 
-//TODO: get userId
-const userId = 'userIdHere'
+// The authenticated user comes from the shared auth store (see App.vue).
+const userId = computed(() => currentUser.value?.id ?? '')
 
 const error = ref('')
 
@@ -26,11 +27,8 @@ const settings = ref<Setting[]>([
     type: 'email',
     value: '',
     placeholder: 'Update your email',
-    get: async () => {
-      const user = await api.getUser(userId)
-      return user ? user.email : ""
-    },
-    save: async (username: string) => {
+    get: async () => currentUser.value?.email ?? '',
+    save: async (_username: string) => {
       //TODO: save username
     },
   },
@@ -59,7 +57,7 @@ const values = computed(() =>
 )
 
 onMounted(() => run(async () => {
-  const userSettings =  await api.getUserSettings(userId)
+  const userSettings = await api.getUserSettings(userId.value)
   settings.value.forEach(setting => {
     if(setting.get) {
       setting.get().then(value => setting.value = value)
@@ -72,8 +70,8 @@ onMounted(() => run(async () => {
 }))
 
 function save() {
-  settings.value.filter(s => s.save).forEach(s => s.save(s.value))
-  return run(() =>  api.updateUserSettings(userId, values.value))
+  settings.value.filter(s => s.save).forEach(s => s.save?.(s.value))
+  return run(() => api.updateUserSettings(userId.value, values.value))
 }
 
 </script>
