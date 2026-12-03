@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { integer, sqliteTable, text, real } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, real } from 'drizzle-orm/sqlite-core'
 import { users } from './users.ts'
 import { columns } from './columns.ts'
 import { types } from './types.ts'
