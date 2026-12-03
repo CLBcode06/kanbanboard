@@ -76,7 +76,8 @@ export const api = {
     context: string
     columnId: string
     typeId: string
-    importanceWeight?: number
+    importanceWeight?: 'low' | 'medium' | 'high' | 'critical'
+    position?: number
     dueDate?: string | null
   }) =>
     request<Issue>('/api/issues', { method: 'POST', body: JSON.stringify(data) }),

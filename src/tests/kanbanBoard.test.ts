@@ -38,7 +38,7 @@ const existingIssue = {
   updatedAt: '',
   dueDate: null,
   assigneeId: null,
-  importanceWeight: 1,
+  importanceWeight: 'medium',
   position: 0,
   typeId: 'default-issue-type',
 }

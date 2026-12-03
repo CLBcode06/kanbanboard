@@ -20,7 +20,9 @@ export const issues = sqliteTable('issues', {
     .default(sql`CURRENT_TIMESTAMP`),
   dueDate: text('due_date'),
   assigneeId: text('assignee_id').references(() => users.id, { onDelete: 'set null' }),
-  importanceWeight: integer('importance_weight').notNull().default(0),
+  importanceWeight: text('importance_weight', { enum: ['low', 'medium', 'high', 'critical'] })
+  .notNull()
+  .default('medium'),
   position: real('position').notNull().default(0),
   typeId: text('type_id')
     .notNull()

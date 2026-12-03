@@ -90,6 +90,7 @@ const openEditModal = (issue: Issue) => {
     <IssueModal
       :is-open="isModalOpen"
       :columns="sortedColumns"
+      :issue-types="types"
       :default-column-id="activeColumnId"
       :issue="editingIssue"
       @close="isModalOpen = false"
