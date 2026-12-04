@@ -11,9 +11,19 @@ const props = defineProps<{
   projectId: string
 }>()
 
-const { sortedColumns, types, projectAssignees, isLoading, error, fetchBoard, project } = useKanbanBoard(
-  () => props.projectId,
-)
+const {
+  sortedColumns,
+  displayColumns,
+  searchQuery,
+  isSearchActive,
+  searchMatchIds,
+  types,
+  projectAssignees,
+  isLoading,
+  error,
+  fetchBoard,
+  project,
+} = useKanbanBoard(() => props.projectId)
 
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
@@ -41,19 +51,29 @@ const openEditModal = (issue: Issue) => {
 
       <header class="board-header mb-4 flex items-center justify-between">
         <AnchorLinks :project-id="projectId" />
-          <button
-            class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
-            title="add_issue"
-            @click="openCreateModal('')"
-          >
-            New Issue +
-          </button>
+        <div class="flex items-center gap-2">
+          <input
+            v-model="searchQuery"
+            type="search"
+            class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm
+              placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
+            placeholder="Search issues or assignees"
+            aria-label="Search issues"
+          />
+            <button
+              class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
+              title="add_issue"
+              @click="openCreateModal('')"
+            >
+              New Issue +
+            </button>
+        </div>
         </header>
         <div
           class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
         >
           <div
-            v-for="column in sortedColumns"
+            v-for="column in displayColumns"
             :key="column.id"
             class=" flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5"
           >
@@ -68,13 +88,19 @@ const openEditModal = (issue: Issue) => {
               </button>
             </header>
 
-            <div class=" flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
+            <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto p-1">
               <IssueCard
                 v-for="issue in column.issues ?? []"
                 :key="issue.id"
                 :issue="issue"
                 :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
-                class="issue-card flex-shrink-0"
+                :class="[
+                  'issue-card flex-shrink-0',
+                  isSearchActive && searchMatchIds.has(issue.id)
+                    ? 'outline outline-2 outline-amber-400'
+                    : '',
+                  isSearchActive && !searchMatchIds.has(issue.id) ? 'opacity-40 saturate-50' : '',
+                ]"
                 @edit="openEditModal"
               />
 
