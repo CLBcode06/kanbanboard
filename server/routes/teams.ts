@@ -57,10 +57,6 @@ const addMemberBody = z.object({
   role: z.enum(ROLE_VALUES).optional(),
 })
 
-// Reads the session token the frontend sends ("Authorization: Bearer <token>")
-// and returns the logged-in user's id, or undefined if there's no valid session.
-// TODO: once requireAuth reads the Bearer header, use teamsRouter.use(requireAuth)
-// and return req.userId here instead.
 function getActingUserId(req: Request): string | undefined {
   const header = req.header('authorization')
   if (!header?.startsWith('Bearer ')) return undefined
