@@ -5,7 +5,10 @@ import Login from '../views/Login.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomeView },
+    // Redirect the default application route to Sign Up
+    { path: '/', redirect: '/signUp' },
+
+    { path: '/home', name: 'home', component: HomeView },
 
     {
       path: '/projects',
