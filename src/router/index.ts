@@ -6,8 +6,8 @@ import { sessionToken } from '../stores/auth'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    // Projects is the default landing page. Unauthenticated visitors are
-    // redirected on to /login by the auth guard below.
+    // Projects is the default landing page. It is public; unauthenticated
+    // visitors see the page's own sign-in prompt instead of being redirected.
     { path: '/', redirect: '/projects' },
 
     // The legacy Home page still exists in the codebase (HomeView.vue) but
@@ -18,7 +18,6 @@ const router = createRouter({
       path: '/projects',
       name: 'projects',
       component: () => import('../views/ProjectsView.vue'),
-      meta: { requiresAuth: true },
     },
 
     {
@@ -32,7 +31,6 @@ const router = createRouter({
       path: '/settings',
       name: 'settings',
       component: () => import('../views/UserSettingsView.vue'),
-      meta: { requiresAuth: true },
     },
 
     {
