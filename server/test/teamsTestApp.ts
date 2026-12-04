@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net'
 import express from 'express'
 import { apiRouter } from '../routes/index.ts'
+import { createSession } from '../utils/session.ts'
 
 export async function startTeamsTestServer() {
   const app = express()
@@ -13,7 +14,9 @@ export async function startTeamsTestServer() {
 
   async function call(method: string, url: string, body?: unknown, actingUserId?: string) {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (actingUserId) headers['x-user-id'] = actingUserId
+    // Log the acting user in for this request: create a real session and send its
+    // token, exactly like the frontend does after login.
+    if (actingUserId) headers.Authorization = `Bearer ${createSession(actingUserId)}`
 
     const res = await fetch(baseUrl + url, {
       method,
