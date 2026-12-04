@@ -9,7 +9,6 @@ import { teams } from './teams.ts'
 import type { Role } from './teamMembers.ts'
 import { sessions } from './sessions.ts'
 import { users } from './users.ts'
-import { icons } from './icons.ts'
 import { anchorLinks } from './anchorLinks.ts'
 
 export const usersRelations = relations(users, ({ many }) => ({
