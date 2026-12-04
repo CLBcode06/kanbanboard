@@ -1,18 +1,19 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
-import { startTestServer } from '../test/testApp.ts'
+import { startAuthedTestServer } from '../test/authedTestApp.ts'
 import { users } from '../db/schema/index.ts'
 import type { AnchorLink } from '../db/schema/index.ts'
 
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
 
 describe('/api/anchor-links', () => {
-  let api: Awaited<ReturnType<typeof startTestServer>>
+  let api: Awaited<ReturnType<typeof startAuthedTestServer>>
   let projectId: string
+  let token: string
   let links: AnchorLink[]
 
   beforeAll(async () => {
-    api = await startTestServer()
+    api = await startAuthedTestServer()
   })
 
   afterAll(async () => {
@@ -31,8 +32,21 @@ describe('/api/anchor-links', () => {
       password: 'test-password',
     })
 
-    // Creating a project through the API also creates its default links
-    const project = await api.post('/api/projects', { name: 'Board', ownerId: '1' })
+    // Creating a project through the API also creates its default links.
+    // Projects are session-protected (Issue #9), so log in first and let the
+    // server derive the owner from the session.
+    const login = await api.post('/api/auth/login', {
+      email: 'test@example.com',
+      password: 'test-password',
+    })
+    token = login.json.token as string
+    api.setAuthToken(token)
+
+    const project = await api.post(
+      '/api/projects',
+      { name: 'Board' },
+      { Authorization: `Bearer ${token}` },
+    )
     projectId = project.json.id
     links = (await api.get(`/api/anchor-links/${projectId}`)).json
   })
@@ -57,7 +71,7 @@ describe('/api/anchor-links', () => {
     })
 
     it('returns an empty list after the project is deleted', async () => {
-      await api.delete(`/api/projects/${projectId}`)
+      await api.delete(`/api/projects/${projectId}`, { Authorization: `Bearer ${token}` })
 
       const res = await api.get(`/api/anchor-links/${projectId}`)
 

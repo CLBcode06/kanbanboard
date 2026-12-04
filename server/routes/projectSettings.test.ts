@@ -1,32 +1,40 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
-import { startTestServer } from '../test/testApp.ts'
+import { startAuthedTestServer } from '../test/authedTestApp.ts'
 import { DEFAULT_PROJECT_SETTINGS, DEFAULT_USER_SETTINGS } from '../db/schema'
 
 // Swap the real database file for an in-memory one
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
 
-let api: Awaited<ReturnType<typeof startTestServer>>
+let api: Awaited<ReturnType<typeof startAuthedTestServer>>
 let projectId: string
 
 beforeAll(async () => {
-  api = await startTestServer()
+  api = await startAuthedTestServer()
 })
 afterAll(() => api.close())
-beforeEach(() => {
+beforeEach(async () => {
   resetDb()
 
-  const { json: user } = await api.post('/api/users', {
+  await api.post('/api/users', {
     firstName: 'Ada',
     lastName: 'Lovelace',
     email: 'ada@example.com',
     password: 'pw-ada'
   })
 
-  const { json: project} = await api.post('/api/projects', {
-    name: 'New Project',
-    ownerId: user.id
-  });
+  const login = await api.post('/api/auth/login', {
+    email: 'ada@example.com',
+    password: 'pw-ada'
+  })
+  const token = login.json.token as string
+  api.setAuthToken(token)
+
+  const { json: project } = await api.post(
+    '/api/projects',
+    { name: 'New Project' },
+    { Authorization: `Bearer ${token}` }
+  )
   projectId = project.id
 })
 

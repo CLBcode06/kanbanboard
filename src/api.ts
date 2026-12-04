@@ -1,10 +1,8 @@
 
 import type {
     AnchorLink,
-    NewPost,
     NewUser,
     User,
-    UserSettings,
     ProjectSettings,
     Role,
     Team,
@@ -13,6 +11,7 @@ import type {
     Column,
     Project,
     Issue,
+    Type,
 } from '../server/db/schema'
 
 import { sessionToken } from './stores/auth'
@@ -20,6 +19,12 @@ import { sessionToken } from './stores/auth'
 export type ProjectWithColumns = Project & {
     columns?: Column[]
 }
+
+// The assignee's public profile as returned by GET /api/issues/:columnId
+// (same shape the users routes expose, minus the password).
+export type IssueAssignee = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
+
+export type IssueWithAssignee = Issue & { assignee?: IssueAssignee | null }
 
 type CurrentUser = Pick<
     User,
@@ -90,6 +95,13 @@ export const api = {
             body: JSON.stringify(data),
         }),
 
+    // Invalidate the current session server-side. The Authorization header
+    // is attached automatically by request().
+    logout: () =>
+        request<void>('/api/auth/logout', {
+            method: 'POST',
+        }),
+
     // Retrieve the user associated with the currently stored session token.
     getCurrentUser: () =>
         request<CurrentUserResponse>('/api/auth/me'),
@@ -100,7 +112,7 @@ export const api = {
         }),
 
     getUserSettings: (userId: string) =>
-        request<UserSettings>(`/api/user-settings/${userId}`),
+        request<Record<string, any>>(`/api/user-settings/${userId}`),
 
     updateUserSettings: (userId: string, settings: Record<string, any>) =>
         request<Record<string, any>>(`/api/user-settings/${userId}`, {
@@ -130,16 +142,42 @@ export const api = {
     getProject: (projectId: string) =>
         request<ProjectWithColumns>(`/api/projects/${projectId}`),
 
-    getIssues: (columnId: string) =>
-        request<Issue[]>(`/api/issues/${columnId}`),
+    // Projects page (Issue #9). The owner is always derived from the session
+    // server-side, so the client never sends an ownerId.
+    listProjects: () =>
+        request<Project[]>('/api/projects'),
 
-    createIssue: (data: {
+    createProject: (data: { name: string }) =>
+        request<Project>('/api/projects', {
+            method: 'POST',
+            body: JSON.stringify(data),
+        }),
+
+    renameProject: (id: string, data: { name: string }) =>
+        request<Project>(`/api/projects/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+        }),
+
+    deleteProject: (id: string) =>
+        request<void>(`/api/projects/${id}`, {
+            method: 'DELETE',
+        }),
+
+    getIssues: (columnId: string) =>
+        request<IssueWithAssignee[]>(`/api/issues/${columnId}`),
+
+    getProjectMembers: (projectId: string) =>
+    request<{ id: string; name: string }[]>(`/api/projects/${projectId}/members`),
+
+  createIssue: (data: {
         name: string
         description: string
         context: string
         columnId: string
         typeId: string
-        importanceWeight?: number
+        importanceWeight?: 'low' | 'medium' | 'high' | 'critical'
+    position?: number
         dueDate?: string | null
     }) =>
         request<Issue>('/api/issues', {
@@ -204,4 +242,6 @@ export const api = {
             method: 'PATCH',
             body: JSON.stringify({ userId: newOwnerId }),
         }),
+  getTypes: (projectId: string) =>
+    request<Type[]>(`/api/types/${projectId}`),
 }

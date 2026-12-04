@@ -4,9 +4,10 @@ import type { Setting } from '@/types/settings'
 import SettingField from './SettingField.vue'
 import { api } from '@/api.ts'
 import { USER_SETTINGS } from '@/../server/db/schema'
+import { currentUser } from '../stores/auth'
 
-//TODO: get userId
-const userId = 'userIdHere'
+// The authenticated user comes from the shared auth store (see App.vue).
+const userId = computed(() => currentUser.value?.id ?? '')
 
 const error = ref('')
 
@@ -26,11 +27,8 @@ const settings = ref<Setting[]>([
     type: 'email',
     value: '',
     placeholder: 'Update your email',
-    get: async () => {
-      const user = await api.getUser(userId)
-      return user ? user.email : ""
-    },
-    save: async (username: string) => {
+    get: async () => currentUser.value?.email ?? '',
+    save: async (_username: string) => {
       //TODO: save username
     },
   },
@@ -58,22 +56,28 @@ const values = computed(() =>
     )
 )
 
-onMounted(() => run(async () => {
-  const userSettings =  await api.getUserSettings(userId)
-  settings.value.forEach(setting => {
-    if(setting.get) {
-      setting.get().then(value => setting.value = value)
-      return
-    }
+onMounted(() => {
+  // Personal settings are private. Skip the request entirely for signed-out
+  // visitors so the public Settings page doesn't trigger a 401/404.
+  if (!currentUser.value) return
 
-    if(!userSettings.hasOwnProperty(setting.key)) return
-    setting.value = userSettings[setting.key]
+  run(async () => {
+    const userSettings = await api.getUserSettings(userId.value)
+    settings.value.forEach(setting => {
+      if(setting.get) {
+        setting.get().then(value => setting.value = value)
+        return
+      }
+
+      if(!userSettings.hasOwnProperty(setting.key)) return
+      setting.value = userSettings[setting.key]
+    })
   })
-}))
+})
 
 function save() {
-  settings.value.filter(s => s.save).forEach(s => s.save(s.value))
-  return run(() =>  api.updateUserSettings(userId, values.value))
+  settings.value.filter(s => s.save).forEach(s => s.save?.(s.value))
+  return run(() => api.updateUserSettings(userId.value, values.value))
 }
 
 </script>
@@ -87,7 +91,7 @@ function save() {
       v-model="settings[i]"
     />
 
-    <button class="save_button" @click="save">Save</button>
+    <button class="save_button" :disabled="!currentUser" @click="save">Save</button>
 
     <p v-if="error" class="text-red-700">{{ error }}</p>
   </div>

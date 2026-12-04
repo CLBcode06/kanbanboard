@@ -9,7 +9,6 @@ import { teams } from './teams.ts'
 import type { Role } from './teamMembers.ts'
 import { sessions } from './sessions.ts'
 import { users } from './users.ts'
-import { icons } from './icons.ts'
 import { anchorLinks } from './anchorLinks.ts'
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -38,6 +37,7 @@ export const columnsRelations = relations(columns, ({ one, many }) => ({
 export const issuesRelations = relations(issues, ({ one }) => ({
   column: one(columns, { fields: [issues.columnId], references: [columns.id] }),
   type: one(types, { fields: [issues.typeId], references: [types.id] }),
+  assignee: one(users, { fields: [issues.assigneeId], references: [users.id] }),
 }))
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
