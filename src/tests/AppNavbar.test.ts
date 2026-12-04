@@ -32,6 +32,7 @@ function makeRouter() {
 function mountNavbar() {
   const router = makeRouter()
   const wrapper = mount(AppNavbar, {
+    attachTo: document.body,
     global: { plugins: [router] },
   })
   return { wrapper, router }
@@ -64,6 +65,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  document.body.innerHTML = ''
   window.history.pushState({}, '', '/')
   localStorage.clear()
   currentUser.value = null
@@ -128,7 +130,7 @@ describe('AppNavbar', () => {
     ])
 
     expect(wrapper.text()).not.toContain('Log In')
-    expect(desktopTrigger(wrapper).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-controls="${desktopMenuId}"]`).exists()).toBe(true)
   })
 
   it('no longer shows Home or Board anywhere', () => {
@@ -166,7 +168,7 @@ describe('AppNavbar', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('a[href="/login"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Teams')
-    expect(desktopTrigger(wrapper).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-controls="${desktopMenuId}"]`).exists()).toBe(true)
 
     // Log out again: back to the Log In button.
     currentUser.value = null
@@ -297,7 +299,8 @@ describe('AppNavbar', () => {
 
     finishLogout()
     await flushPromises()
-    expect(redOption(wrapper).attributes('disabled')).toBeUndefined()
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(currentUser.value).toBeNull()
   })
 
   it('opens and closes the mobile menu with the toggle button', async () => {
