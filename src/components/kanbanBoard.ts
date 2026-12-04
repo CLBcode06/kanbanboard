@@ -1,5 +1,5 @@
 import { ref, computed, toValue, watch } from 'vue'
-import { api } from '../api'
+import { api, type IssueWithAssignee } from '../api'
 import type { Column } from '../../server/db/schema/columns'
 import type { Project } from '../../server/db/schema/projects'
 import type { Issue } from '../../server/db/schema/issues'
@@ -42,7 +42,7 @@ const DEFAULT_ISSUES: Issue[] = [
   },
 ]
 
-export type ColumnWithIssues = Column & { issues?: Issue[] }
+export type ColumnWithIssues = Column & { issues?: IssueWithAssignee[] }
 
 const getDefaultBoard = (): ColumnWithIssues[] =>
   DEFAULT_COLUMNS.map((col) => ({
@@ -52,15 +52,62 @@ const getDefaultBoard = (): ColumnWithIssues[] =>
     ),
   }))
 
+const getAssigneeName = (issue: IssueWithAssignee): string => {
+  const assignee = issue.assignee
+  if (!assignee) return ''
+  return `${assignee.firstName} ${assignee.lastName}`.trim()
+}
+
+// Case-insensitive partial match against an issue's title, description and
+// the name of its assigned user.
+const isIssueMatch = (issue: IssueWithAssignee, query: string): boolean =>
+  issue.name.toLocaleLowerCase().includes(query) ||
+  issue.description.toLocaleLowerCase().includes(query) ||
+  getAssigneeName(issue).toLocaleLowerCase().includes(query)
+
 export function useKanbanBoard(projectId: string | (() => string)) {
   const project = ref<Project | null>(null)
   const columns = ref<ColumnWithIssues[]>(getDefaultBoard())
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
+  // Search state. Empty (or whitespace-only) query means "no search active".
+  const searchQuery = ref('')
+  const normalizedQuery = computed(() => searchQuery.value.trim().toLocaleLowerCase())
+  const isSearchActive = computed(() => normalizedQuery.value !== '')
+
   const sortedColumns = computed(() =>
     [...columns.value].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   )
+
+  // Ids of the issues that match the current query (empty when inactive).
+  const searchMatchIds = computed(() => {
+    const query = normalizedQuery.value
+    if (!query) return new Set<string>()
+    const allIssues = sortedColumns.value.flatMap((column) => column.issues ?? [])
+    return new Set(
+      allIssues.filter((issue) => isIssueMatch(issue, query)).map((issue) => issue.id),
+    )
+  })
+
+  // Columns as rendered: while a search is active, matching issues are moved
+  // to the top of their column (relative order preserved within both groups).
+  // This is display-only: `columns` keeps the stored order, so clearing the
+  // search restores the board exactly and nothing is persisted.
+  const displayColumns = computed(() => {
+    if (!isSearchActive.value) return sortedColumns.value
+    const matchIds = searchMatchIds.value
+    return sortedColumns.value.map((column) => {
+      const columnIssues = column.issues ?? []
+      return {
+        ...column,
+        issues: [
+          ...columnIssues.filter((issue) => matchIds.has(issue.id)),
+          ...columnIssues.filter((issue) => !matchIds.has(issue.id)),
+        ],
+      }
+    })
+  })
 
   const fetchBoard = async () => {
     const currentProjectId = toValue(projectId)
@@ -89,14 +136,18 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       isLoading.value = false
     }
   }
-  
+
   watch(() => toValue(projectId), fetchBoard, { immediate: true })
 
-    return {
-      sortedColumns,
-      isLoading,
-      error,
-      fetchBoard,
-      project,
-    }
+  return {
+    sortedColumns,
+    displayColumns,
+    searchQuery,
+    isSearchActive,
+    searchMatchIds,
+    isLoading,
+    error,
+    fetchBoard,
+    project,
+  }
 }

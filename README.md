@@ -31,7 +31,7 @@ cd <repo-folder>
 npm install
 
 # 3. Allow the packages that need install scripts, then run those scripts
-npm install-scripts approve better-sqlite3 esbuild
+npm install-scripts approve esbuild
 npm rebuild
 
 # 4. Start the app
@@ -236,14 +236,14 @@ it('returns 400 when the title is missing', async () => {
 ## Troubleshooting
 
 **`Could not locate the bindings file` / `better-sqlite3` errors**
-The native module wasn't built. Run:
+better-sqlite3 ships prebuilt binaries, so it normally needs no build step. Don't approve it in `allowScripts` — approving makes npm run `node-gyp rebuild`, which fails on machines without a C++ compiler.
+
+Only if you're on an unsupported platform, install Visual Studio Build Tools with the "Desktop development with C++" workload (Windows), then compile from source:
 
 ```bash
 npm install-scripts approve better-sqlite3
 npm rebuild better-sqlite3
 ```
-
-If it still fails, check you're on Node 22 or 24 LTS. On Windows, other versions may need Visual Studio Build Tools to compile it.
 
 **`EBADENGINE Unsupported engine` warnings**
 Your Node version is too old. Upgrade to Node 22 or 24 LTS, then reinstall (see Requirements).

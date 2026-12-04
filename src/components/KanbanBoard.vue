@@ -10,9 +10,17 @@ const props = defineProps<{
   projectId: string
 }>()
 
-const { sortedColumns, isLoading, error, project, fetchBoard } = useKanbanBoard(
-  () => props.projectId,
-)
+const {
+  sortedColumns,
+  displayColumns,
+  searchQuery,
+  isSearchActive,
+  searchMatchIds,
+  isLoading,
+  error,
+  project,
+  fetchBoard,
+} = useKanbanBoard(() => props.projectId)
 
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
@@ -41,19 +49,29 @@ const openEditModal = (issue: Issue) => {
 
       <header class="flex items-center justify-between">
         <h1 class="mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
-        <button
-          class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
-          title="add_issue"
-          @click="openCreateModal('')"
-        >
-          New Issue +
-        </button>
+        <div class="flex items-center gap-2">
+          <input
+            v-model="searchQuery"
+            type="search"
+            class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm
+              placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
+            placeholder="Search issues or assignees"
+            aria-label="Search issues"
+          />
+          <button
+            class="btn !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
+            title="add_issue"
+            @click="openCreateModal('')"
+          >
+            New Issue +
+          </button>
+        </div>
       </header>
       <div
         class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
       >
         <div
-          v-for="column in sortedColumns"
+          v-for="column in displayColumns"
           :key="column.id"
           class="flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5"
         >
@@ -73,7 +91,11 @@ const openEditModal = (issue: Issue) => {
               v-for="issue in column.issues ?? []"
               :key="issue.id"
               :issue="issue"
-              class="issue-card shrink-0 flex flex-col gap-2 p-3"
+              :class="[
+                'issue-card shrink-0 flex flex-col gap-2 p-3',
+                isSearchActive && searchMatchIds.has(issue.id) ? 'ring-2 ring-amber-400' : '',
+                isSearchActive && !searchMatchIds.has(issue.id) ? 'opacity-40 saturate-50' : '',
+              ]"
               @edit="openEditModal"
             />
 

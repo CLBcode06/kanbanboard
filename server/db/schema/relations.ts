@@ -38,6 +38,7 @@ export const columnsRelations = relations(columns, ({ one, many }) => ({
 export const issuesRelations = relations(issues, ({ one }) => ({
   column: one(columns, { fields: [issues.columnId], references: [columns.id] }),
   type: one(types, { fields: [issues.typeId], references: [types.id] }),
+  assignee: one(users, { fields: [issues.assigneeId], references: [users.id] }),
 }))
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({

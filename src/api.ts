@@ -19,6 +19,12 @@ export type ProjectWithColumns = Project & {
     columns?: Column[]
 }
 
+// The assignee's public profile as returned by GET /api/issues/:columnId
+// (same shape the users routes expose, minus the password).
+export type IssueAssignee = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
+
+export type IssueWithAssignee = Issue & { assignee?: IssueAssignee | null }
+
 type CurrentUser = Pick<
     User,
     'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'
@@ -151,7 +157,7 @@ export const api = {
         }),
 
     getIssues: (columnId: string) =>
-        request<Issue[]>(`/api/issues/${columnId}`),
+        request<IssueWithAssignee[]>(`/api/issues/${columnId}`),
 
     createIssue: (data: {
         name: string
