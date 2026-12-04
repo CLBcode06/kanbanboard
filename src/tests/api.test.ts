@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api.ts'
+import { sessionToken } from '../stores/auth.ts'
 
 // Replace the browser's fetch with a fake so we can see exactly what api.ts sends
 const fetchMock = vi.fn()
@@ -88,6 +89,22 @@ describe('requests', () => {
 
     expect(lastCall().url).toBe('/api/posts/9')
     expect(lastCall().options.method).toBe('DELETE')
+  })
+
+  it('logout: POST /api/auth/logout with the session token', async () => {
+    sessionToken.value = 'token-abc'
+    respond(204)
+
+    await api.logout()
+
+    expect(lastCall().url).toBe('/api/auth/logout')
+    expect(lastCall().options.method).toBe('POST')
+    expect(lastCall().options.headers).toEqual({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer token-abc',
+    })
+
+    sessionToken.value = null
   })
 })
 

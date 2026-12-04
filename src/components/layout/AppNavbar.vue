@@ -1,25 +1,29 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import LogoutDropdown from './LogoutDropdown.vue'
+import { currentUser } from '../../stores/auth'
 
-type NavLink = { label: string; href?: string }
+type NavLink = { label: string; href?: string; authOnly?: boolean }
 
 // Data-driven navigation. A link without an `href` is intentionally hidden:
 // its destination does not exist in the app yet, so we never render dead links.
-// Enable one by adding its real href, for example:
-//   { label: 'Projects', href: '/projects' }
+// `authOnly` links are only shown to logged-in users.
 const navLinks: NavLink[] = [
-  { label: 'Home', href: '/' },
-  { label: 'Settings', href: '/settings' },
-  { label: 'Teams', href: '/teams' },
   { label: 'Projects', href: '/projects' },
-  { label: 'Board' },
-  { label: 'Settings' },
+  { label: 'Settings', href: '/settings' },
+  { label: 'Teams', href: '/teams', authOnly: true },
 ]
 
-// Only render links whose destination actually exists.
+// Only render links whose destination exists and whose visibility rules pass.
 const renderedLinks = computed(() =>
-  navLinks.filter((link): link is NavLink & { href: string } => link.href !== undefined),
+  navLinks.filter(
+    (link): link is NavLink & { href: string } =>
+      link.href !== undefined && (!link.authOnly || currentUser.value !== null),
+  ),
 )
+
+// Authenticated users land on Projects; everyone else keeps the public root.
+const brandHref = computed(() => (currentUser.value ? '/projects' : '/'))
 
 const menuOpen = ref(false)
 
@@ -41,7 +45,7 @@ function linkClasses(href: string) {
       class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3"
     >
       <a
-        href="/"
+        :href="brandHref"
         class="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900"
       >
         <span
@@ -72,18 +76,28 @@ function linkClasses(href: string) {
         </svg>
       </button>
 
-      <ul class="hidden items-center gap-1 md:flex">
-        <li v-for="link in renderedLinks" :key="link.href">
-          <a
-            :href="link.href"
-            class="rounded-md px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand"
-            :class="linkClasses(link.href)"
-            :aria-current="isActive(link.href) ? 'page' : undefined"
-          >
-            {{ link.label }}
-          </a>
-        </li>
-      </ul>
+      <div class="hidden items-center gap-1 md:flex">
+        <ul class="flex items-center gap-1">
+          <li v-for="link in renderedLinks" :key="link.href">
+            <a
+              :href="link.href"
+              class="rounded-md px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand"
+              :class="linkClasses(link.href)"
+              :aria-current="isActive(link.href) ? 'page' : undefined"
+            >
+              {{ link.label }}
+            </a>
+          </li>
+        </ul>
+        <LogoutDropdown v-if="currentUser" menu-id="logout-menu-desktop" />
+        <a
+          v-else
+          href="/login"
+          class="rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white outline-none transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          Log In
+        </a>
+      </div>
     </nav>
 
     <div v-if="menuOpen" id="mobile-menu" class="border-t border-white/10 md:hidden">
@@ -97,6 +111,17 @@ function linkClasses(href: string) {
             @click="menuOpen = false"
           >
             {{ link.label }}
+          </a>
+        </li>
+        <li v-if="currentUser">
+          <LogoutDropdown menu-id="logout-menu-mobile" />
+        </li>
+        <li v-else>
+          <a
+            href="/login"
+            class="block rounded-md bg-blue-600 px-3 py-2 text-center text-base font-semibold text-white outline-none transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Log In
           </a>
         </li>
       </ul>

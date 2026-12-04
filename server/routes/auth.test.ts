@@ -135,3 +135,29 @@ describe('POST /api/auth/login', () => {
         })
     })
 })
+
+describe('POST /api/auth/logout', () => {
+    it('invalidates the session so /me rejects the token afterwards', async () => {
+        await registerAda()
+        const { json: login } = await api.post('/api/auth/login', {
+            email: ada.email,
+            password: ada.password,
+        })
+        const token = login.token as string
+
+        const logoutRes = await api.post('/api/auth/logout', undefined, {
+            Authorization: `Bearer ${token}`,
+        })
+        expect(logoutRes.status).toBe(204)
+
+        const meRes = await api.get('/api/auth/me', {
+            Authorization: `Bearer ${token}`,
+        })
+        expect(meRes.status).toBe(401)
+    })
+
+    it('returns 204 without a token (idempotent logout)', async () => {
+        const res = await api.post('/api/auth/logout')
+        expect(res.status).toBe(204)
+    })
+})

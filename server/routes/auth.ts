@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { users } from '../db/schema/index.ts'
-import { createSession, getSession } from '../utils/session.ts'
+import { createSession, deleteSession, getSession } from '../utils/session.ts'
 
 export const authRouter = Router()
 
@@ -56,6 +56,18 @@ authRouter.post('/login', async (req, res) => {
             error: 'Something went wrong',
         })
     }
+})
+
+// Invalidate the session identified by the request's Bearer token.
+// Always succeeds (idempotent) so logging out without a token is harmless.
+authRouter.post('/logout', (req, res) => {
+    const authHeader = req.headers.authorization
+
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+        deleteSession(authHeader.substring(7))
+    }
+
+    return res.status(204).send()
 })
 
 // Restore the current user from an existing session

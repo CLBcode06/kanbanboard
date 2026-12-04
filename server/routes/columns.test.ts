@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
 import { startTestServer } from '../test/testApp.ts'
-import { users, projects, columns } from '../db/schema/index.ts'
+import { users, projects, columns, sessions } from '../db/schema/index.ts'
 
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
 
@@ -31,6 +31,14 @@ describe('/api/columns', () => {
     })
     projectId = 'project1'
     await db.insert(projects).values({ id: projectId, name: 'Board', ownerId: '1' })
+
+    // Columns are session-protected, so give the test client a valid session.
+    await db.insert(sessions).values({
+      token: 'test-token',
+      userId: '1',
+      expiresAt: Date.now() + 60_000,
+    })
+    api.setAuthToken('test-token')
   })
 
   it('returns columns sorted by position', async () => {
