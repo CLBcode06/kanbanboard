@@ -2,8 +2,12 @@ import { Router } from 'express'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '../db'
 import { userSettings, DEFAULT_USER_SETTINGS } from '../db/schema'
+import { requireSession } from '../middleware/requireSession.ts'
 
 export const userSettingsRouter = Router()
+
+// User settings are private, so only authenticated users may read or edit them.
+userSettingsRouter.use(requireSession)
 
 userSettingsRouter.get('/:userId', async (req: Request, res: Response) => {
   const row = await db.query.userSettings.findFirst({

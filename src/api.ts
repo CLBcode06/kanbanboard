@@ -95,6 +95,13 @@ export const api = {
             body: JSON.stringify(data),
         }),
 
+    // Invalidate the current session server-side. The Authorization header
+    // is attached automatically by request().
+    logout: () =>
+        request<void>('/api/auth/logout', {
+            method: 'POST',
+        }),
+
     // Retrieve the user associated with the currently stored session token.
     getCurrentUser: () =>
         request<CurrentUserResponse>('/api/auth/me'),

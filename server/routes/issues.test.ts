@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
 import { startTestServer } from '../test/testApp.ts'
-import { users, projects, columns, types, issues, icons } from '../db/schema/index.ts'
+import { users, projects, columns, types, issues, icons, sessions } from '../db/schema/index.ts'
 
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
 
@@ -52,6 +52,14 @@ describe('/api/issues', () => {
     await db
       .insert(types)
       .values({ id: typeId, title: 'Feature', projectId: 'project1', colourHex: 0 })
+
+    // Issues are session-protected, so give the test client a valid session.
+    await db.insert(sessions).values({
+      token: 'test-token',
+      userId: '1',
+      expiresAt: Date.now() + 60_000,
+    })
+    api.setAuthToken('test-token')
   })
 
   it('returns issues for a column sorted by position', async () => {
