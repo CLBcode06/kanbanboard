@@ -51,9 +51,7 @@ const settings = ref<Setting[]>([
 ])
 
 const values = computed(() =>
-    Object.fromEntries(
-        settings.value.filter(s => !s.save).map(s => [s.key, s.value])
-    )
+  Object.fromEntries(settings.value.filter((s) => !s.save).map((s) => [s.key, s.value])),
 )
 
 onMounted(() => {
@@ -76,10 +74,9 @@ onMounted(() => {
 })
 
 function save() {
-  settings.value.filter(s => s.save).forEach(s => s.save?.(s.value))
+  settings.value.filter((s) => s.save).forEach((s) => s.save?.(s.value))
   return run(() => api.updateUserSettings(userId.value, values.value))
 }
-
 </script>
 
 <template>

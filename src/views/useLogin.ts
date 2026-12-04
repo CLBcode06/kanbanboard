@@ -56,10 +56,10 @@ export function useLogin(onSuccess?: () => void) {
   // Focus the first invalid input.
   async function focusFirstInvalidField() {
     const firstInvalidField = (
-        [
-          ['email', emailInput],
-          ['password', passwordInput],
-        ] as const
+      [
+        ['email', emailInput],
+        ['password', passwordInput],
+      ] as const
     ).find(([field]) => errors.value[field])
 
     if (!firstInvalidField) {
@@ -110,9 +110,7 @@ export function useLogin(onSuccess?: () => void) {
     } catch (error) {
       // Display the backend error message when available.
       message.value =
-          error instanceof Error
-              ? error.message
-              : 'Something went wrong. Please try again.'
+        error instanceof Error ? error.message : 'Something went wrong. Please try again.'
     } finally {
       isSubmitting.value = false
     }

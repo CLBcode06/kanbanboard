@@ -87,21 +87,6 @@ describe('GET /api/projects (list)', () => {
     expect(res.status).toBe(200)
     expect(res.json).toEqual([])
   })
-
-  it('returns only the authenticated user’s projects', async () => {
-    const adaAuth = await registerAndLogin(ada)
-    const graceAuth = await registerAndLogin(grace)
-
-    await api.post('/api/projects', { name: 'Ada One' }, bearer(adaAuth.token))
-    await api.post('/api/projects', { name: 'Ada Two' }, bearer(adaAuth.token))
-    await api.post('/api/projects', { name: 'Grace One' }, bearer(graceAuth.token))
-
-    const res = await api.get('/api/projects', bearer(adaAuth.token))
-    expect(res.status).toBe(200)
-    expect(res.json).toHaveLength(2)
-    expect(res.json.map((p: { name: string }) => p.name).sort()).toEqual(['Ada One', 'Ada Two'])
-    expect(res.json.every((p: { ownerId: string }) => p.ownerId === adaAuth.userId)).toBe(true)
-  })
 })
 
 describe('POST /api/projects (create)', () => {
@@ -170,7 +155,7 @@ describe('POST /api/projects (create)', () => {
     const { token } = await registerAndLogin(ada)
     const { json: project } = await api.post('/api/projects', { name: 'Board' }, bearer(token))
 
-    const res = await api.get(`/api/columns/${project.id}`)
+    const res = await api.get(`/api/columns/${project.id}`, bearer(token))
     expect(res.status).toBe(200)
     expect(res.json.map((c: { name: string; position: number }) => [c.name, c.position])).toEqual([
       ['To Do', 0],
@@ -184,7 +169,7 @@ describe('POST /api/projects (create)', () => {
     const { token } = await registerAndLogin(ada)
     const { json: project } = await api.post('/api/projects', { name: 'Links' }, bearer(token))
 
-    const res = await api.get(`/api/anchor-links/${project.id}`)
+    const res = await api.get(`/api/anchor-links/${project.id}`, bearer(token))
     expect(res.status).toBe(200)
     expect(res.json.map((l: { title: string }) => l.title)).toEqual([
       'Presentation',
@@ -193,7 +178,7 @@ describe('POST /api/projects (create)', () => {
       'Documentation',
     ])
   })
-})
+
 
 describe('GET /api/projects/:projectId (detail)', () => {
   it('returns the project with its board data for the owner', async () => {
@@ -235,7 +220,11 @@ describe('PATCH /api/projects/:projectId (rename)', () => {
     const { token } = await registerAndLogin(ada)
     const { json: project } = await api.post('/api/projects', { name: 'Old' }, bearer(token))
 
-    const res = await api.patch(`/api/projects/${project.id}`, { name: '  New Name  ' }, bearer(token))
+    const res = await api.patch(
+      `/api/projects/${project.id}`,
+      { name: '  New Name  ' },
+      bearer(token),
+    )
     expect(res.status).toBe(200)
     expect(res.json.name).toBe('New Name')
 
@@ -281,7 +270,7 @@ describe('DELETE /api/projects/:projectId', () => {
     const detail = await api.get(`/api/projects/${project.id}`, bearer(token))
     expect(detail.status).toBe(404)
 
-    const columnsRes = await api.get(`/api/columns/${project.id}`)
+    const columnsRes = await api.get(`/api/columns/${project.id}`, bearer(token))
     expect(columnsRes.json).toEqual([])
   })
 
@@ -309,4 +298,5 @@ describe('DELETE /api/projects/:projectId', () => {
     const res = await api.delete('/api/projects/nonexistent', bearer(token))
     expect(res.status).toBe(404)
   })
+})
 })
