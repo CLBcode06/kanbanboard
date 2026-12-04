@@ -13,8 +13,8 @@ const DEFAULT_COLUMNS = [
 ]
 
 const DEFAULT_TYPES = [
-  { id: 'feature', title: 'Feature', colourHex: 0x3b82f6 },
-  { id: 'bug', title: 'Bug', colourHex: 0xef4444 },
+  { title: 'Feature', colourHex: 0x3b82f6 },
+  { title: 'Bug', colourHex: 0xef4444 },
 ]
 
 export const projectsRouter = Router()
@@ -106,7 +106,6 @@ projectsRouter.post('/', (req, res) => {
     tx.insert(types)
       .values(
         DEFAULT_TYPES.map((type) => ({
-          id: type.id,
           title: type.title,
           colourHex: type.colourHex,
           projectId: newProject.id,
