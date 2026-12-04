@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { onMounted, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { api } from '@/api.ts'
+import { currentUser } from '@/stores/auth'
 import type { Role, TeamSummary } from '@/../server/db/schema'
 
-// TODO: get userId from session (hard-coded to Ann, an admin in the local dev database)
-const userId = '6d6098ad-09a4-49ff-a232-736b5f1246e3'
+const router = useRouter()
+
+// Send logged-out visitors to the login page. This also covers a saved session that
+// turns out to be expired: main.ts checks it on start-up and clears currentUser if invalid.
+watch(
+  currentUser,
+  (user) => {
+    if (!user) void router.replace('/login')
+  },
+  { immediate: true },
+)
 
 // Readable names for the role values stored in the database.
 const ROLE_LABELS: Record<Role, string> = {
@@ -33,8 +43,9 @@ const loading = ref(true)
 const error = ref('')
 
 onMounted(async () => {
+  if (!currentUser.value) return // being redirected to /login
   try {
-    teams.value = await api.getTeams(userId)
+    teams.value = await api.getTeams()
   } catch (e) {
     error.value = (e as Error).message
   } finally {
