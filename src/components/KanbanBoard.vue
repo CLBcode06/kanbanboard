@@ -47,10 +47,12 @@ const openEditModal = (issue: Issue) => {
       <div v-if="isLoading">Loading...</div>
       <div v-else-if="error">{{ error }}</div>
       <div v-else>
-      <h1 class="board-title mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
+        <h1 class="board-title mb-4 text-xl font-bold">
+          {{ project?.name ?? 'Untitled Project' }}
+        </h1>
 
-      <header class="board-header mb-4 flex items-center justify-between">
-        <AnchorLinks :project-id="projectId" />
+        <header class="board-header mb-4 flex items-center justify-between">
+          <AnchorLinks :project-id="projectId" />
         <div class="flex items-center gap-2">
           <input
             v-model="searchQuery"
@@ -75,7 +77,7 @@ const openEditModal = (issue: Issue) => {
           <div
             v-for="column in displayColumns"
             :key="column.id"
-            class=" flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5"
+            class="flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5"
           >
             <header class="column-header mb-3 flex items-center justify-between">
               <h2 class="column-title text-sm font-semibold">{{ column.name }}</h2>

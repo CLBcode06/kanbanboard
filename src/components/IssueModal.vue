@@ -110,7 +110,9 @@ watch(
         form.columnId = props.issue.columnId
         form.typeId = props.issue.typeId
         form.importanceWeight = props.issue.importanceWeight
-        form.dueDate = props.issue.dueDate ? form.dueDate = toDateTimeLocalValue(props.issue.dueDate) : ''
+        form.dueDate = props.issue.dueDate
+          ? (form.dueDate = toDateTimeLocalValue(props.issue.dueDate))
+          : ''
       } else {
         // Create mode
         form.name = ''
@@ -206,10 +208,10 @@ const handleDelete = async () => {
     <form class="flex flex-col gap-4" @submit.prevent="handleSubmit">
       <div class="flex items-center justify-between">
         <div>
-            <h2 class="text-lg font-semibold text-stone-900">
+          <h2 class="text-lg font-semibold text-stone-900">
             {{ issue ? 'Edit Issue' : 'New Issue' }}
-            </h2>
-            <p v-if="issue && formattedUpdatedAt" class="mt-0.5 text-xs text-stone-500">
+          </h2>
+          <p v-if="issue && formattedUpdatedAt" class="mt-0.5 text-xs text-stone-500">
             Last updated {{ formattedUpdatedAt }}
           </p>
         </div>
@@ -250,7 +252,7 @@ const handleDelete = async () => {
               <span aria-hidden="true">{{ isCopied ? '✓' : '📋' }}</span>
               <span>{{ isCopied ? 'Copied!' : 'Copy Markdown' }}</span>
             </button>
-            
+
             <button
               type="button"
               class="rounded px-2 py-0.5 transition"
@@ -352,9 +354,7 @@ const handleDelete = async () => {
         <span v-else />
 
         <div class="flex items-center gap-2">
-          <button type="button" class="btn-board-secondary" @click="emit('close')">
-            Cancel
-          </button>
+          <button type="button" class="btn-board-secondary" @click="emit('close')">Cancel</button>
           <button type="submit" class="btn-board-primary" :disabled="isSubmitting">
             {{ isSubmitting ? 'Saving...' : issue ? 'Save Changes' : 'Create Issue' }}
           </button>

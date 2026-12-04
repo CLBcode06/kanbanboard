@@ -51,7 +51,9 @@ describe('KanbanBoard.vue', () => {
     vi.clearAllMocks()
     vi.mocked(api.getProject).mockResolvedValue(mockProject)
     vi.mocked(api.getIssues).mockResolvedValue([])
-    vi.mocked(api.getTypes).mockResolvedValue([{ id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },])
+    vi.mocked(api.getTypes).mockResolvedValue([
+      { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+    ])
     vi.mocked(api.getProjectMembers).mockResolvedValue([])
 
     // Ensure native <dialog> methods work in Vitest's DOM environment
@@ -71,9 +73,10 @@ describe('KanbanBoard.vue', () => {
     expect(api.getProject).not.toHaveBeenCalled()
     expect(wrapper.find('h1').text()).toBe('Untitled Project')
 
-    const headings = wrapper.findAll('h2')
-    .filter((h) => !h.element.closest('dialog'))
-    .map((h) => h.text())
+    const headings = wrapper
+      .findAll('h2')
+      .filter((h) => !h.element.closest('dialog'))
+      .map((h) => h.text())
     expect(headings).toEqual(['To Do', 'In Progress', 'In Review', 'Done'])
   })
 
@@ -87,9 +90,10 @@ describe('KanbanBoard.vue', () => {
     expect(api.getProject).toHaveBeenCalledWith('proj-1')
     expect(wrapper.find('h1').text()).toBe('Sprint 1')
 
-    const headings = wrapper.findAll('h2')
-    .filter((h) => !h.element.closest('dialog'))
-    .map((h) => h.text())
+    const headings = wrapper
+      .findAll('h2')
+      .filter((h) => !h.element.closest('dialog'))
+      .map((h) => h.text())
     expect(headings).toEqual(['Backlog', 'Doing', 'Done'])
   })
 

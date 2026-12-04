@@ -30,7 +30,6 @@ anchorLinksRouter.get('/:projectId', async (req, res) => {
   res.json(result)
 })
 
-
 /**
  * PATCH /:anchorLinkId
  *

@@ -50,5 +50,3 @@ describe('userSettings table', () => {
     expect(found?.settings).toMatchObject(DEFAULT_USER_SETTINGS)
   })
 })
-
-// TODO: write project settings tests

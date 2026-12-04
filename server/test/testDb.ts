@@ -18,5 +18,22 @@ migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, '../../drizzle
 
 /** Empty every table and reset auto-increment ids. Call in beforeEach. */
 export function resetDb() {
-  sqlite.exec('DELETE FROM users; DELETE FROM sqlite_sequence;')
+  const tables = sqlite
+    .prepare(
+      `SELECT name FROM sqlite_master
+       WHERE type = 'table'
+         AND name NOT LIKE 'sqlite_%'
+         AND name != '__drizzle_migrations'`,
+    )
+    .all() as { name: string }[]
+
+  sqlite.pragma('foreign_keys = OFF')
+  try {
+    for (const { name } of tables) {
+      sqlite.exec(`DELETE FROM "${name}";`)
+    }
+    sqlite.exec(`DELETE FROM sqlite_sequence;`)
+  } finally {
+    sqlite.pragma('foreign_keys = ON')
+  }
 }
