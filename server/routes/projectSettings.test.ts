@@ -20,19 +20,19 @@ beforeEach(async () => {
     firstName: 'Ada',
     lastName: 'Lovelace',
     email: 'ada@example.com',
-    password: 'pw-ada'
+    password: 'pw-ada',
   })
 
   const login = await api.post('/api/auth/login', {
     email: 'ada@example.com',
-    password: 'pw-ada'
+    password: 'pw-ada',
   })
   const token = login.json.token as string
 
   const { json: project } = await api.post(
     '/api/projects',
     { name: 'New Project' },
-    { Authorization: `Bearer ${token}` }
+    { Authorization: `Bearer ${token}` },
   )
   projectId = project.id
 })

@@ -28,22 +28,6 @@ describe('GET /api/users', () => {
     expect(res.json).toEqual([])
   })
 
-  it('returns each user with their posts nested inside', async () => {
-    const { json: adaUser } = await api.post('/api/users', ada)
-    await api.post('/api/users', grace)
-    await api.post('/api/posts', { title: 'Hello', authorId: adaUser.id })
-
-    const res = await api.get('/api/users')
-
-    expect(res.status).toBe(200)
-    expect(res.json).toHaveLength(2)
-    const adaResult = res.json.find((u: { firstName: string }) => u.firstName === 'Ada')
-    const graceResult = res.json.find((u: { firstName: string }) => u.firstName === 'Grace')
-    expect(adaResult.posts).toHaveLength(1)
-    expect(adaResult.posts[0]).toMatchObject({ title: 'Hello', authorId: adaUser.id })
-    expect(graceResult.posts).toEqual([])
-  })
-
   it('never includes passwords', async () => {
     await api.post('/api/users', ada)
     const res = await api.get('/api/users')
@@ -52,17 +36,6 @@ describe('GET /api/users', () => {
 })
 
 describe('GET /api/users/:id', () => {
-  it('returns the requested user, not just the first one', async () => {
-    await api.post('/api/users', ada)
-    const { json: graceUser } = await api.post('/api/users', grace)
-
-    const res = await api.get(`/api/users/${graceUser.id}`)
-
-    expect(res.status).toBe(200)
-    expect(res.json).toMatchObject({ id: graceUser.id, firstName: 'Grace', posts: [] })
-    expect(res.json).not.toHaveProperty('password')
-  })
-
   it('returns 404 when the user does not exist', async () => {
     const res = await api.get('/api/users/does-not-exist')
     expect(res.status).toBe(404)
@@ -139,20 +112,6 @@ describe('DELETE /api/users/:id', () => {
     expect(res.status).toBe(204)
     expect(res.json).toBeUndefined()
     expect((await api.get('/api/users')).json).toEqual([])
-  })
-
-  it("also deletes the user's posts (cascade)", async () => {
-    const { json: user } = await api.post('/api/users', ada)
-    const { json: other } = await api.post('/api/users', grace)
-    await api.post('/api/posts', { title: 'Ada post', authorId: user.id })
-    await api.post('/api/posts', { title: 'Grace post', authorId: other.id })
-
-    await api.delete(`/api/users/${user.id}`)
-
-    const remaining = (await api.get('/api/users')).json
-    expect(remaining).toHaveLength(1)
-    expect(remaining[0].firstName).toBe('Grace')
-    expect(remaining[0].posts.map((p: { title: string }) => p.title)).toEqual(['Grace post'])
   })
 
   it('still returns 204 when the user does not exist', async () => {

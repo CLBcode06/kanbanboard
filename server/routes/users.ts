@@ -17,7 +17,6 @@ const publicUser = {
 usersRouter.get('/', async (_req, res) => {
   const result = await db.query.users.findMany({
     columns: { password: false },
-    with: { posts: true },
   })
   res.json(result)
 })
@@ -26,7 +25,6 @@ usersRouter.get('/:id', async (req, res) => {
   const user = await db.query.users.findFirst({
     where: eq(users.id, req.params.id),
     columns: { password: false },
-    with: { posts: true },
   })
   if (!user) return res.status(404).json({ error: 'User not found' })
   res.json(user)

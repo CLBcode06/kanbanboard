@@ -8,94 +8,85 @@ export const authRouter = Router()
 
 // Login and create a session
 authRouter.post('/login', async (req, res) => {
-    const { email, password } = req.body as {
-        email?: string
-        password?: string
+  const { email, password } = req.body as {
+    email?: string
+    password?: string
+  }
+
+  if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
+    return res.status(400).json({
+      error: 'Email and password are required',
+    })
+  }
+
+  const normalisedEmail = email.trim().toLowerCase()
+
+  try {
+    const user = await db.query.users.findFirst({
+      where: eq(users.email, normalisedEmail),
+    })
+
+    if (!user || user.password !== password) {
+      return res.status(401).json({
+        error: 'Invalid email or password',
+      })
     }
 
-    if (
-        typeof email !== 'string' ||
-        typeof password !== 'string' ||
-        !email.trim() ||
-        !password
-    ) {
-        return res.status(400).json({
-            error: 'Email and password are required',
-        })
-    }
+    const token = createSession(user.id)
 
-    const normalisedEmail = email.trim().toLowerCase()
+    return res.status(200).json({
+      token,
+      user: {
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        createdAt: user.createdAt,
+      },
+    })
+  } catch (e) {
+    console.error(e)
 
-    try {
-        const user = await db.query.users.findFirst({
-            where: eq(users.email, normalisedEmail),
-        })
-
-        if (!user || user.password !== password) {
-            return res.status(401).json({
-                error: 'Invalid email or password',
-            })
-        }
-
-        const token = createSession(user.id)
-
-        return res.status(200).json({
-            token,
-            user: {
-                id: user.id,
-                firstName: user.firstName,
-                lastName: user.lastName,
-                email: user.email,
-                createdAt: user.createdAt,
-            },
-        })
-    } catch (e) {
-        console.error(e)
-
-        return res.status(500).json({
-            error: 'Something went wrong',
-        })
-    }
+    return res.status(500).json({
+      error: 'Something went wrong',
+    })
+  }
 })
 
 // Restore the current user from an existing session
 authRouter.get('/me', (req, res) => {
-    const authHeader = req.headers.authorization
+  const authHeader = req.headers.authorization
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({
-            error: 'Session not found',
-        })
-    }
-
-    const token = authHeader.substring(7)
-    const session = getSession(token)
-
-    if (!session) {
-        return res.status(401).json({
-            error: 'Session expired or invalid',
-        })
-    }
-
-    const user = db
-        .select()
-        .from(users)
-        .where(eq(users.id, session.userId))
-        .get()
-
-    if (!user) {
-        return res.status(401).json({
-            error: 'User not found',
-        })
-    }
-
-    return res.status(200).json({
-        user: {
-            id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            email: user.email,
-            createdAt: user.createdAt,
-        },
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      error: 'Session not found',
     })
+  }
+
+  const token = authHeader.substring(7)
+  const session = getSession(token)
+
+  if (!session) {
+    return res.status(401).json({
+      error: 'Session expired or invalid',
+    })
+  }
+
+  const user = db.select().from(users).where(eq(users.id, session.userId)).get()
+
+  if (!user) {
+    return res.status(401).json({
+      error: 'User not found',
+    })
+  }
+
+  return res.status(200).json({
+    user: {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      createdAt: user.createdAt,
+    },
+  })
 })

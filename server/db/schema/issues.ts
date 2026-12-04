@@ -21,8 +21,8 @@ export const issues = sqliteTable('issues', {
   dueDate: text('due_date'),
   assigneeId: text('assignee_id').references(() => users.id, { onDelete: 'set null' }),
   importanceWeight: text('importance_weight', { enum: ['low', 'medium', 'high', 'critical'] })
-  .notNull()
-  .default('medium'),
+    .notNull()
+    .default('medium'),
   position: real('position').notNull().default(0),
   typeId: text('type_id')
     .notNull()

@@ -337,7 +337,12 @@ async function confirmDelete() {
           Cancel
         </button>
 
-        <button type="button" :class="dangerButtonClass" :disabled="isDeleting" @click="confirmDelete">
+        <button
+          type="button"
+          :class="dangerButtonClass"
+          :disabled="isDeleting"
+          @click="confirmDelete"
+        >
           {{ isDeleting ? 'Deleting…' : 'Delete project' }}
         </button>
       </div>

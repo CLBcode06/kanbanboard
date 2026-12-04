@@ -1,4 +1,3 @@
-
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
 import { startTestServer } from '../test/testApp.ts'
@@ -9,7 +8,7 @@ vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
 let api: Awaited<ReturnType<typeof startTestServer>>
 
 beforeAll(async () => {
-    api = await startTestServer()
+  api = await startTestServer()
 })
 
 afterAll(() => api.close())
@@ -17,121 +16,121 @@ afterAll(() => api.close())
 beforeEach(() => resetDb())
 
 const ada = {
-    firstName: 'Ada',
-    lastName: 'Lovelace',
-    email: 'ada@example.com',
-    password: 'pw-ada',
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  email: 'ada@example.com',
+  password: 'pw-ada',
 }
 
 // Create a registered user before testing login
 async function registerAda() {
-    return api.post('/api/users', ada)
+  return api.post('/api/users', ada)
 }
 
 describe('POST /api/auth/login', () => {
-    it('logs in a user with correct credentials and returns 200', async () => {
-        const { json: registeredUser } = await registerAda()
+  it('logs in a user with correct credentials and returns 200', async () => {
+    const { json: registeredUser } = await registerAda()
 
-        const res = await api.post('/api/auth/login', {
-            email: ada.email,
-            password: ada.password,
-        })
-
-        expect(res.status).toBe(200)
-        expect(res.json.user).toMatchObject({
-            id: registeredUser.id,
-            firstName: 'Ada',
-            lastName: 'Lovelace',
-            email: 'ada@example.com',
-        })
+    const res = await api.post('/api/auth/login', {
+      email: ada.email,
+      password: ada.password,
     })
 
-    it('returns the user creation date after successful login', async () => {
-        await registerAda()
+    expect(res.status).toBe(200)
+    expect(res.json.user).toMatchObject({
+      id: registeredUser.id,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+    })
+  })
 
-        const res = await api.post('/api/auth/login', {
-            email: ada.email,
-            password: ada.password,
-        })
+  it('returns the user creation date after successful login', async () => {
+    await registerAda()
 
-        expect(res.status).toBe(200)
-        expect(res.json.user.createdAt).toEqual(expect.any(String))
+    const res = await api.post('/api/auth/login', {
+      email: ada.email,
+      password: ada.password,
     })
 
-    it('does not return the user password', async () => {
-        await registerAda()
+    expect(res.status).toBe(200)
+    expect(res.json.user.createdAt).toEqual(expect.any(String))
+  })
 
-        const res = await api.post('/api/auth/login', {
-            email: ada.email,
-            password: ada.password,
-        })
+  it('does not return the user password', async () => {
+    await registerAda()
 
-        expect(res.status).toBe(200)
-        expect(res.json.user).not.toHaveProperty('password')
+    const res = await api.post('/api/auth/login', {
+      email: ada.email,
+      password: ada.password,
     })
 
-    it('returns 401 when the password is incorrect', async () => {
-        await registerAda()
+    expect(res.status).toBe(200)
+    expect(res.json.user).not.toHaveProperty('password')
+  })
 
-        const res = await api.post('/api/auth/login', {
-            email: ada.email,
-            password: 'wrong-password',
-        })
+  it('returns 401 when the password is incorrect', async () => {
+    await registerAda()
 
-        expect(res.status).toBe(401)
-        expect(res.json).toEqual({
-            error: 'Invalid email or password',
-        })
+    const res = await api.post('/api/auth/login', {
+      email: ada.email,
+      password: 'wrong-password',
     })
 
-    it('returns 401 when the email does not exist', async () => {
-        const res = await api.post('/api/auth/login', {
-            email: 'unknown@example.com',
-            password: 'pw-ada',
-        })
+    expect(res.status).toBe(401)
+    expect(res.json).toEqual({
+      error: 'Invalid email or password',
+    })
+  })
 
-        expect(res.status).toBe(401)
-        expect(res.json).toEqual({
-            error: 'Invalid email or password',
-        })
+  it('returns 401 when the email does not exist', async () => {
+    const res = await api.post('/api/auth/login', {
+      email: 'unknown@example.com',
+      password: 'pw-ada',
     })
 
-    it('trims whitespace and ignores email capitalisation', async () => {
-        await registerAda()
+    expect(res.status).toBe(401)
+    expect(res.json).toEqual({
+      error: 'Invalid email or password',
+    })
+  })
 
-        const res = await api.post('/api/auth/login', {
-            email: '  ADA@Example.com  ',
-            password: ada.password,
-        })
+  it('trims whitespace and ignores email capitalisation', async () => {
+    await registerAda()
 
-        expect(res.status).toBe(200)
-        expect(res.json.user.email).toBe('ada@example.com')
+    const res = await api.post('/api/auth/login', {
+      email: '  ADA@Example.com  ',
+      password: ada.password,
     })
 
-    it.each([
-        ['email is missing', { password: ada.password }],
-        ['password is missing', { email: ada.email }],
-        ['email is empty', { email: '', password: ada.password }],
-        ['password is empty', { email: ada.email, password: '' }],
-        ['body is empty', {}],
-    ])('returns 400 when %s', async (_label, body) => {
-        const res = await api.post('/api/auth/login', body)
+    expect(res.status).toBe(200)
+    expect(res.json.user.email).toBe('ada@example.com')
+  })
 
-        expect(res.status).toBe(400)
-        expect(res.json).toEqual({
-            error: 'Email and password are required',
-        })
+  it.each([
+    ['email is missing', { password: ada.password }],
+    ['password is missing', { email: ada.email }],
+    ['email is empty', { email: '', password: ada.password }],
+    ['password is empty', { email: ada.email, password: '' }],
+    ['body is empty', {}],
+  ])('returns 400 when %s', async (_label, body) => {
+    const res = await api.post('/api/auth/login', body)
+
+    expect(res.status).toBe(400)
+    expect(res.json).toEqual({
+      error: 'Email and password are required',
+    })
+  })
+
+  it('returns 400 when email or password is not a string', async () => {
+    const res = await api.post('/api/auth/login', {
+      email: 123,
+      password: 'pw-ada',
     })
 
-    it('returns 400 when email or password is not a string', async () => {
-        const res = await api.post('/api/auth/login', {
-            email: 123,
-            password: 'pw-ada',
-        })
-
-        expect(res.status).toBe(400)
-        expect(res.json).toEqual({
-            error: 'Email and password are required',
-        })
+    expect(res.status).toBe(400)
+    expect(res.json).toEqual({
+      error: 'Email and password are required',
     })
+  })
 })

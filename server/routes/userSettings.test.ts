@@ -20,7 +20,7 @@ beforeEach(() => {
     firstName: 'Ada',
     lastName: 'Lovelace',
     email: 'ada@example.com',
-    password: 'pw-ada'
+    password: 'pw-ada',
   })
   userId = user.id
 })

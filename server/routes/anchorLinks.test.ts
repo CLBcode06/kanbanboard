@@ -52,12 +52,7 @@ describe('/api/anchor-links', () => {
 
   describe('GET /:projectId', () => {
     it('returns the four default links of a new project, in order', () => {
-      expect(links.map((l) => l.title)).toEqual([
-        'Presentation',
-        'Demo',
-        'Report',
-        'Documentation',
-      ])
+      expect(links.map((l) => l.title)).toEqual(['Presentation', 'Demo', 'Report', 'Documentation'])
       expect(links.map((l) => l.position)).toEqual([0, 1, 2, 3])
       expect(links.every((l) => l.link === '' && l.projectId === projectId)).toBe(true)
     })

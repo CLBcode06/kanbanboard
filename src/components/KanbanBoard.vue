@@ -11,9 +11,8 @@ const props = defineProps<{
   projectId: string
 }>()
 
-const { sortedColumns, types, projectAssignees, isLoading, error, fetchBoard, project } = useKanbanBoard(
-  () => props.projectId,
-)
+const { sortedColumns, types, projectAssignees, isLoading, error, fetchBoard, project } =
+  useKanbanBoard(() => props.projectId)
 
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
@@ -37,10 +36,12 @@ const openEditModal = (issue: Issue) => {
       <div v-if="isLoading">Loading...</div>
       <div v-else-if="error">{{ error }}</div>
       <div v-else>
-      <h1 class="board-title mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
+        <h1 class="board-title mb-4 text-xl font-bold">
+          {{ project?.name ?? 'Untitled Project' }}
+        </h1>
 
-      <header class="board-header mb-4 flex items-center justify-between">
-        <AnchorLinks :project-id="projectId" />
+        <header class="board-header mb-4 flex items-center justify-between">
+          <AnchorLinks :project-id="projectId" />
           <button
             class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
             title="add_issue"
@@ -55,7 +56,7 @@ const openEditModal = (issue: Issue) => {
           <div
             v-for="column in sortedColumns"
             :key="column.id"
-            class=" flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5"
+            class="flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5"
           >
             <header class="column-header mb-3 flex items-center justify-between">
               <h2 class="column-title text-sm font-semibold">{{ column.name }}</h2>
@@ -68,7 +69,7 @@ const openEditModal = (issue: Issue) => {
               </button>
             </header>
 
-            <div class=" flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
+            <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
               <IssueCard
                 v-for="issue in column.issues ?? []"
                 :key="issue.id"

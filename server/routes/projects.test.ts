@@ -219,7 +219,11 @@ describe('PATCH /api/projects/:projectId (rename)', () => {
     const { token } = await registerAndLogin(ada)
     const { json: project } = await api.post('/api/projects', { name: 'Old' }, bearer(token))
 
-    const res = await api.patch(`/api/projects/${project.id}`, { name: '  New Name  ' }, bearer(token))
+    const res = await api.patch(
+      `/api/projects/${project.id}`,
+      { name: '  New Name  ' },
+      bearer(token),
+    )
     expect(res.status).toBe(200)
     expect(res.json.name).toBe('New Name')
 

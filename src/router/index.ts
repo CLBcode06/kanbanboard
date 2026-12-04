@@ -17,7 +17,11 @@ const router = createRouter({
       component: () => import('../views/ProjectsView.vue'),
     },
 
-    { path: '/project/:projectId', name: 'projectBoard', component: () => import('../views/ProjectBoard.vue') },
+    {
+      path: '/project/:projectId',
+      name: 'projectBoard',
+      component: () => import('../views/ProjectBoard.vue'),
+    },
 
     {
       path: '/settings',

@@ -51,29 +51,28 @@ const settings = ref<Setting[]>([
 ])
 
 const values = computed(() =>
-    Object.fromEntries(
-        settings.value.filter(s => !s.save).map(s => [s.key, s.value])
-    )
+  Object.fromEntries(settings.value.filter((s) => !s.save).map((s) => [s.key, s.value])),
 )
 
-onMounted(() => run(async () => {
-  const userSettings = await api.getUserSettings(userId.value)
-  settings.value.forEach(setting => {
-    if(setting.get) {
-      setting.get().then(value => setting.value = value)
-      return
-    }
+onMounted(() =>
+  run(async () => {
+    const userSettings = await api.getUserSettings(userId.value)
+    settings.value.forEach((setting) => {
+      if (setting.get) {
+        setting.get().then((value) => (setting.value = value))
+        return
+      }
 
-    if(!userSettings.hasOwnProperty(setting.key)) return
-    setting.value = userSettings[setting.key]
-  })
-}))
+      if (!userSettings.hasOwnProperty(setting.key)) return
+      setting.value = userSettings[setting.key]
+    })
+  }),
+)
 
 function save() {
-  settings.value.filter(s => s.save).forEach(s => s.save?.(s.value))
+  settings.value.filter((s) => s.save).forEach((s) => s.save?.(s.value))
   return run(() => api.updateUserSettings(userId.value, values.value))
 }
-
 </script>
 
 <template>

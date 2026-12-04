@@ -1,4 +1,3 @@
-
 import { createApp } from 'vue'
 import './style.css'
 import App from './App.vue'
@@ -13,16 +12,16 @@ app.mount('#app')
 // Restore the logged-in user in the background.
 // This no longer blocks the page from rendering.
 async function restoreSession() {
-    const token = sessionToken.value
+  const token = sessionToken.value
 
-    if (!token) return
+  if (!token) return
 
-    try {
-        const response = await api.getCurrentUser()
-        setAuth(response.user, token)
-    } catch {
-        clearAuth()
-    }
+  try {
+    const response = await api.getCurrentUser()
+    setAuth(response.user, token)
+  } catch {
+    clearAuth()
+  }
 }
 
 void restoreSession()
