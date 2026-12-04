@@ -3,6 +3,9 @@ import { api, type IssueWithAssignee } from '../api'
 import type { Column } from '../../server/db/schema/columns'
 import type { Project } from '../../server/db/schema/projects'
 import type { Issue } from '../../server/db/schema/issues'
+import type { Type } from '../../server/db/schema/types'
+import type { AssigneeOption } from './IssueModal.vue'
+
 
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-0', name: 'To Do', projectId: '', createdAt: '', position: 0 },
@@ -20,9 +23,9 @@ const DEFAULT_ISSUES: Issue[] = [
     columnId: 'default-0',
     createdAt: '',
     updatedAt: '',
-    importanceWeight: 0,
+    importanceWeight: 'medium',
     position: 0,
-    typeId: '',
+    typeId: 'bug',
     dueDate: null,
     assigneeId: null,
   },
@@ -34,11 +37,26 @@ const DEFAULT_ISSUES: Issue[] = [
     columnId: 'default-2',
     createdAt: '',
     updatedAt: '',
-    importanceWeight: 0,
-    position: 1,
-    typeId: '',
+    importanceWeight: 'medium',
+    position: 0,
+    typeId: 'feature',
     dueDate: null,
     assigneeId: null,
+  },
+]
+
+const DEFAULT_ISSUE_TYPES: Type[] = [
+  {
+    id: 'feature',
+    title: 'Feature',
+    projectId: '',
+    colourHex: 0x00ff00,
+  },
+  {
+    id: 'bug',
+    title: 'Bug',
+    projectId: '',
+    colourHex: 0xff0000,
   },
 ]
 
@@ -68,8 +86,10 @@ const isIssueMatch = (issue: IssueWithAssignee, query: string): boolean =>
 export function useKanbanBoard(projectId: string | (() => string)) {
   const project = ref<Project | null>(null)
   const columns = ref<ColumnWithIssues[]>(getDefaultBoard())
+  const types = ref<Type[]>(DEFAULT_ISSUE_TYPES)
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+  const projectAssignees = ref<AssigneeOption[]>([])
 
   // Search state. Empty (or whitespace-only) query means "no search active".
   const searchQuery = ref('')
@@ -111,7 +131,11 @@ export function useKanbanBoard(projectId: string | (() => string)) {
 
   const fetchBoard = async () => {
     const currentProjectId = toValue(projectId)
-    if (!currentProjectId) return
+    if (!currentProjectId) {
+      columns.value = getDefaultBoard()
+      types.value = DEFAULT_ISSUE_TYPES
+      return
+    }
 
     isLoading.value = true
     error.value = null
@@ -119,7 +143,28 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       const data = await api.getProject(currentProjectId)
       project.value = data
 
-      const rawColumns = (data.columns ?? []) as Column[]
+      // Safely fetch types (fallback to defaults if /api/types/:id isn't mounted yet)
+      try {
+        const fetchedTypes = await api.getTypes(currentProjectId)
+        types.value = fetchedTypes.length > 0 ? fetchedTypes : DEFAULT_ISSUE_TYPES
+      } catch {
+        types.value = DEFAULT_ISSUE_TYPES
+      }
+
+      // Safely fetch project members (fallback to empty list if /api/projects/:id/members isn't mounted yet)
+      try {
+        const members = await api.getProjectMembers(currentProjectId)
+        projectAssignees.value = members.map((m) => ({
+          id: m.id,
+          name: m.name,
+        }))
+      } catch {
+        projectAssignees.value = []
+      }
+
+      // Use nested columns if GET /api/projects/:id returns them, otherwise fetch via /api/columns/:id
+      const rawColumns = data.columns ?? (await api.getColumns(currentProjectId))
+
       const columnsWithIssues: ColumnWithIssues[] = await Promise.all(
         rawColumns.map(async (column) => {
           const colIssues = await api.getIssues(column.id)
@@ -145,6 +190,8 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     searchQuery,
     isSearchActive,
     searchMatchIds,
+    types,
+    projectAssignees,
     isLoading,
     error,
     fetchBoard,

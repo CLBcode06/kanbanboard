@@ -11,6 +11,7 @@ import type {
     Column,
     Project,
     Issue,
+    Type,
 } from '../server/db/schema'
 
 import { sessionToken } from './stores/auth'
@@ -159,13 +160,17 @@ export const api = {
     getIssues: (columnId: string) =>
         request<IssueWithAssignee[]>(`/api/issues/${columnId}`),
 
-    createIssue: (data: {
+    getProjectMembers: (projectId: string) =>
+    request<{ id: string; name: string }[]>(`/api/projects/${projectId}/members`),
+
+  createIssue: (data: {
         name: string
         description: string
         context: string
         columnId: string
         typeId: string
-        importanceWeight?: number
+        importanceWeight?: 'low' | 'medium' | 'high' | 'critical'
+    position?: number
         dueDate?: string | null
     }) =>
         request<Issue>('/api/issues', {
@@ -224,4 +229,6 @@ export const api = {
             method: 'PATCH',
             body: JSON.stringify({ userId: newOwnerId }),
         }),
+  getTypes: (projectId: string) =>
+    request<Type[]>(`/api/types/${projectId}`),
 }

@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
-import { anchorLinks, columns, issues, projects } from '../db/schema/index.ts'
+import { anchorLinks, columns, issues, projects, types } from '../db/schema/index.ts'
 import { createDefaultAnchorLinks } from '../services/anchorLinks.ts'
 import { requireSession } from '../middleware/requireSession.ts'
 
@@ -10,6 +10,11 @@ const DEFAULT_COLUMNS = [
   { name: 'In Progress', position: 1 },
   { name: 'In Review', position: 2 },
   { name: 'Done', position: 3 },
+]
+
+const DEFAULT_TYPES = [
+  { id: 'feature', title: 'Feature', colourHex: 0x3b82f6 },
+  { id: 'bug', title: 'Bug', colourHex: 0xef4444 },
 ]
 
 export const projectsRouter = Router()
@@ -95,6 +100,17 @@ projectsRouter.post('/', (req, res) => {
           position: col.position,
           projectId: newProject.id,
         })),
+      )
+      .run()
+
+    tx.insert(types)
+      .values(
+        DEFAULT_TYPES.map((type) => ({
+          id: type.id,
+          title: type.title,
+          colourHex: type.colourHex,
+          projectId: newProject.id,
+        }))
       )
       .run()
 

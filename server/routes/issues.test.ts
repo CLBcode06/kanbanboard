@@ -51,7 +51,7 @@ describe('/api/issues', () => {
     typeId = 'type1'
     await db
       .insert(types)
-      .values({ id: typeId, title: 'Feature', projectId: 'project1', colourHex: 0, iconId: iconId })
+      .values({ id: typeId, title: 'Feature', projectId: 'project1', colourHex: 0 })
   })
 
   it('returns issues for a column sorted by position', async () => {
