@@ -40,6 +40,7 @@ describe('/api/anchor-links', () => {
       password: 'test-password',
     })
     token = login.json.token as string
+    api.setAuthToken(token)
 
     const project = await api.post(
       '/api/projects',

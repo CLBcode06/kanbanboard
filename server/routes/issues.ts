@@ -2,8 +2,12 @@ import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { issues } from '../db/schema/index.ts'
+import { requireSession } from '../middleware/requireSession.ts'
 
 export const issuesRouter = Router()
+
+// Board data is only available to authenticated users.
+issuesRouter.use(requireSession)
 
 //getting all issues for a column in order
 issuesRouter.get('/:columnId', async (_req, res) => {
@@ -12,6 +16,13 @@ issuesRouter.get('/:columnId', async (_req, res) => {
   const result = await db.query.issues.findMany({
     where: eq(issues.columnId, columnId),
     orderBy: [asc(issues.position)],
+    // Include the assignee's public profile so the board can search by
+    // assignee name without a separate users request. Null for unassigned.
+    with: {
+      assignee: {
+        columns: { password: false },
+      },
+    },
   })
 
   res.json(result)

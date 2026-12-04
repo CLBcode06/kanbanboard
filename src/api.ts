@@ -19,6 +19,12 @@ export type ProjectWithColumns = Project & {
   columns?: Column[]
 }
 
+// The assignee's public profile as returned by GET /api/issues/:columnId
+// (same shape the users routes expose, minus the password).
+export type IssueAssignee = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
+
+export type IssueWithAssignee = Issue & { assignee?: IssueAssignee | null }
+
 type CurrentUser = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
 
 type CurrentUserResponse = {
@@ -80,8 +86,16 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  // Retrieve the user associated with the currently stored session token.
-  getCurrentUser: () => request<CurrentUserResponse>('/api/auth/me'),
+    // Invalidate the current session server-side. The Authorization header
+    // is attached automatically by request().
+    logout: () =>
+        request<void>('/api/auth/logout', {
+            method: 'POST',
+        }),
+
+    // Retrieve the user associated with the currently stored session token.
+    getCurrentUser: () =>
+        request<CurrentUserResponse>('/api/auth/me'),
 
   deleteUser: (id: string) =>
     request<void>(`/api/users/${id}`, {
@@ -137,7 +151,8 @@ export const api = {
       method: 'DELETE',
     }),
 
-  getIssues: (columnId: string) => request<Issue[]>(`/api/issues/${columnId}`),
+    getIssues: (columnId: string) =>
+        request<IssueWithAssignee[]>(`/api/issues/${columnId}`),
 
   getProjectMembers: (projectId: string) =>
     request<{ id: string; name: string }[]>(`/api/projects/${projectId}/members`),

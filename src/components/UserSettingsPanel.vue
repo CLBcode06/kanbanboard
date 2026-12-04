@@ -54,20 +54,24 @@ const values = computed(() =>
   Object.fromEntries(settings.value.filter((s) => !s.save).map((s) => [s.key, s.value])),
 )
 
-onMounted(() =>
+onMounted(() => {
+  // Personal settings are private. Skip the request entirely for signed-out
+  // visitors so the public Settings page doesn't trigger a 401/404.
+  if (!currentUser.value) return
+
   run(async () => {
     const userSettings = await api.getUserSettings(userId.value)
-    settings.value.forEach((setting) => {
-      if (setting.get) {
-        setting.get().then((value) => (setting.value = value))
+    settings.value.forEach(setting => {
+      if(setting.get) {
+        setting.get().then(value => setting.value = value)
         return
       }
 
-      if (!userSettings.hasOwnProperty(setting.key)) return
+      if(!userSettings.hasOwnProperty(setting.key)) return
       setting.value = userSettings[setting.key]
     })
-  }),
-)
+  })
+})
 
 function save() {
   settings.value.filter((s) => s.save).forEach((s) => s.save?.(s.value))
@@ -84,7 +88,7 @@ function save() {
       v-model="settings[i]"
     />
 
-    <button class="save_button" @click="save">Save</button>
+    <button class="save_button" :disabled="!currentUser" @click="save">Save</button>
 
     <p v-if="error" class="text-red-700">{{ error }}</p>
   </div>

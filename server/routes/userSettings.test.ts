@@ -23,6 +23,12 @@ beforeEach(async () => {
     password: 'pw-ada',
   })
   userId = user.id
+
+  const login = await api.post('/api/auth/login', {
+    email: 'ada@example.com',
+    password: 'pw-ada'
+  })
+  api.setAuthToken(login.json.token as string)
 })
 
 describe('PATCH /api/user-settings', () => {

@@ -114,6 +114,22 @@ describe('POST /api/projects (create)', () => {
     expect(res.json.ownerId).toBe(userId)
   })
 
+  it('can create multiple projects, each with its own default issue types', async () => {
+    const { token } = await registerAndLogin(ada)
+
+    const first = await api.post('/api/projects', { name: 'First' }, bearer(token))
+    const second = await api.post('/api/projects', { name: 'Second' }, bearer(token))
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+
+    // Default types have primary-key ids, so every project must get its own.
+    const { db } = await import('../db/index.ts')
+    const allTypes = await db.query.types.findMany()
+    expect(allTypes).toHaveLength(4)
+    expect(new Set(allTypes.map((t: { id: string }) => t.id)).size).toBe(4)
+  })
+
   it('ignores a client-provided ownerId', async () => {
     const adaAuth = await registerAndLogin(ada)
     const graceAuth = await registerAndLogin(grace)

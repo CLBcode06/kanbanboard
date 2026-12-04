@@ -29,6 +29,7 @@ beforeEach(async () => {
     password: 'pw-ada',
   })
   const token = login.json.token as string
+  api.setAuthToken(token)
 
   const { json: project } = await api.post(
     '/api/projects',

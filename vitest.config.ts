@@ -1,5 +1,6 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
+import { fileURLToPath, URL } from 'node:url'
 
 // Two test projects: the Express/Drizzle backend runs in plain Node,
 // the Vue frontend runs in a fake browser (happy-dom).
@@ -15,6 +16,9 @@ export default defineConfig({
       },
       {
         plugins: [vue()],
+        // Same '@' alias as vite.config.ts so components imported by the
+        // real router (e.g. @/views/HomeView.vue) resolve in tests too.
+        resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
         test: {
           name: 'web',
           environment: 'happy-dom',
