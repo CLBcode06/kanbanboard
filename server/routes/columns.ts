@@ -2,8 +2,12 @@ import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { columns } from '../db/schema/index.ts'
+import { requireSession } from '../middleware/requireSession.ts'
 
 export const columnsRouter = Router()
+
+// Board data is only available to authenticated users.
+columnsRouter.use(requireSession)
 
 // Get all columns for a project in order
 columnsRouter.get('/:projectId', async (req, res) => {

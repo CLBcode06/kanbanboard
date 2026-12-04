@@ -2,8 +2,12 @@ import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { issues } from '../db/schema/index.ts'
+import { requireSession } from '../middleware/requireSession.ts'
 
 export const issuesRouter = Router()
+
+// Board data is only available to authenticated users.
+issuesRouter.use(requireSession)
 
 //getting all issues for a column in order
 issuesRouter.get('/:columnId', async (_req, res) => {

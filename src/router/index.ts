@@ -1,37 +1,53 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '@/views/HomeView.vue'
 import Login from '../views/Login.vue'
+import { sessionToken } from '../stores/auth'
 // import ProjectBoard from '@/views/ProjectBoard.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    // Redirect the default application route to Sign Up
-    { path: '/', redirect: '/signUp' },
+    // Projects is the default landing page. Unauthenticated visitors are
+    // redirected on to /login by the auth guard below.
+    { path: '/', redirect: '/projects' },
 
-    { path: '/home', name: 'home', component: HomeView },
+    // The legacy Home page still exists in the codebase (HomeView.vue) but
+    // is no longer reachable; it simply redirects to the default page.
+    { path: '/home', redirect: '/projects' },
 
     {
       path: '/projects',
       name: 'projects',
       component: () => import('../views/ProjectsView.vue'),
+      meta: { requiresAuth: true },
     },
 
-    { path: '/project/:projectId', name: 'projectBoard', component: () => import('../views/ProjectBoard.vue') },
+    {
+      path: '/project/:projectId',
+      name: 'projectBoard',
+      component: () => import('../views/ProjectBoard.vue'),
+      meta: { requiresAuth: true },
+    },
 
     {
       path: '/settings',
       name: 'settings',
       component: () => import('../views/UserSettingsView.vue'),
+      meta: { requiresAuth: true },
     },
 
-    { path: '/teams', name: 'teams', component: () => import('../views/TeamsView.vue') },
+    {
+      path: '/teams',
+      name: 'teams',
+      component: () => import('../views/TeamsView.vue'),
+      meta: { requiresAuth: true },
+    },
 
     {
       path: '/teams/:teamId',
       name: 'team',
       component: () => import('../views/TeamView.vue'),
       props: true,
+      meta: { requiresAuth: true },
     },
 
     { path: '/signUp', name: 'SignUp', component: () => import('../views/SignUp.vue') },
@@ -50,6 +66,13 @@ const router = createRouter({
       component: () => import('../views/PrivacyPolicy.vue'),
     },
   ],
+})
+
+// Protected pages require an active session; anything else can be viewed.
+router.beforeEach((to) => {
+    if (to.meta.requiresAuth && !sessionToken.value) {
+        return { path: '/login' }
+    }
 })
 
 export default router

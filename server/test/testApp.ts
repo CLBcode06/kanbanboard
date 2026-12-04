@@ -15,11 +15,19 @@ export async function startTestServer() {
   await new Promise<void>((resolve) => server.once('listening', resolve))
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 
+  // Optional default Authorization header for tests that need an
+  // authenticated session. Explicit per-call headers take precedence.
+  let authToken: string | undefined
+
   /** fetch() against the test server, sending/receiving JSON */
-  async function call(method: string, url: string, body?: unknown) {
+  async function call(method: string, url: string, body?: unknown, headers?: Record<string, string>) {
     const res = await fetch(baseUrl + url, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...headers,
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     const text = await res.text()
@@ -33,8 +41,12 @@ export async function startTestServer() {
   }
 
   return {
-    get: (url: string) => call('GET', url),
-    post: (url: string, body?: unknown) => call('POST', url, body),
+    setAuthToken: (token: string | undefined) => {
+      authToken = token
+    },
+    get: (url: string, headers?: Record<string, string>) => call('GET', url, undefined, headers),
+    post: (url: string, body?: unknown, headers?: Record<string, string>) =>
+      call('POST', url, body, headers),
     patch: (url: string, body?: unknown) => call('PATCH', url, body),
     delete: (url: string) => call('DELETE', url),
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),

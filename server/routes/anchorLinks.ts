@@ -2,8 +2,12 @@ import { Router } from 'express'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { anchorLinks } from '../db/schema/index.ts'
+import { requireSession } from '../middleware/requireSession.ts'
 
 export const anchorLinksRouter = Router()
+
+// Anchor links belong to a project, so only authenticated users may read or edit them.
+anchorLinksRouter.use(requireSession)
 
 /**
  * GET /:projectId
