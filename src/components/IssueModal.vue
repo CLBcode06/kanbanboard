@@ -6,6 +6,8 @@ import { api } from '../api'
 import type { Issue } from '../../server/db/schema/issues'
 import type { Type } from '../../server/db/schema/types'
 import type { ColumnWithIssues } from './kanbanBoard'
+import type { Role } from '../../server/db/schema/teamMembers'
+import { can, PROJECT_PERMISSIONS } from '../../server/services/projectPermissions'
 
 export type AssigneeOption = {
   id: string
@@ -28,7 +30,17 @@ const props = defineProps<{
   assignees?: AssigneeOption[]
   defaultColumnId: string
   issue?: Issue | null
+  role?: Role
 }>()
+
+// What this modal may do with the current user's project role. The backend
+// enforces the same rules; these only shape the UI.
+const canEditIssue = computed(() => can(props.role, PROJECT_PERMISSIONS.EDIT_ISSUES))
+const canDeleteIssue = computed(() => can(props.role, PROJECT_PERMISSIONS.DELETE_ISSUES))
+const canAssignIssue = computed(() => can(props.role, PROJECT_PERMISSIONS.ASSIGN_ISSUES))
+// Developers may only move an issue: the column (and position) stay editable,
+// everything else is locked and the submit payload only contains those fields.
+const isDeveloper = computed(() => props.role === 'developer')
 
 const emit = defineEmits<{
   close: []
@@ -79,7 +91,7 @@ const renderedContext = computed(() => {
   if (!form.context.trim()) {
     return '<p class="text-stone-400 italic">Nothing to preview</p>'
   }
-  const rawHtml = marked.parse(form.context, { async: false, breaks: true }) as string
+  const rawHtml = marked.parse(form.context, { async: false, breaks: true })
   return DOMPurify.sanitize(rawHtml)
 })
 
@@ -110,6 +122,7 @@ watch(
         form.columnId = props.issue.columnId
         form.typeId = props.issue.typeId
         form.importanceWeight = props.issue.importanceWeight
+        form.assigneeId = props.issue.assigneeId ?? ''
         form.dueDate = props.issue.dueDate
           ? (form.dueDate = toDateTimeLocalValue(props.issue.dueDate))
           : ''
@@ -121,6 +134,7 @@ watch(
         form.columnId = props.defaultColumnId
         form.typeId = 'default-issue-type'
         form.importanceWeight = 'medium'
+        form.assigneeId = ''
         form.dueDate = ''
       }
       dialogRef.value?.showModal()
@@ -138,20 +152,35 @@ const getNextPosition = (columnId: string): number => {
 }
 
 const handleSubmit = async () => {
-  if (!form.name.trim()) {
-    formError.value = 'Issue title is required.'
-    return
-  }
-
-  if (!form.typeId) {
-    formError.value = 'Please select an issue type.'
-    return
-  }
-
   isSubmitting.value = true
   formError.value = null
 
   try {
+    // Developers may only move an issue: the request contains nothing but the
+    // destination column and a position. The backend rejects anything else.
+    if (isDeveloper.value && props.issue) {
+      const moved = await api.updateIssue(props.issue.id, {
+        columnId: form.columnId,
+        position:
+          form.columnId === props.issue.columnId
+            ? props.issue.position
+            : getNextPosition(form.columnId),
+      })
+      emit('saved', moved)
+      emit('close')
+      return
+    }
+
+    if (!form.name.trim()) {
+      formError.value = 'Issue title is required.'
+      return
+    }
+
+    if (!form.typeId) {
+      formError.value = 'Please select an issue type.'
+      return
+    }
+
     const payload = {
       name: form.name.trim(),
       description: form.description.trim(),
@@ -160,7 +189,7 @@ const handleSubmit = async () => {
       typeId: form.typeId,
       importanceWeight: form.importanceWeight as ImportanceWeight,
       dueDate: form.dueDate ? new Date(form.dueDate).toISOString() : null,
-      assigneeId: props.issue?.assigneeId ?? null,
+      assigneeId: form.assigneeId || null,
     }
 
     const savedIssue = props.issue
@@ -181,6 +210,7 @@ const handleSubmit = async () => {
 
 const handleDelete = async () => {
   if (!props.issue) return
+  if (!canDeleteIssue.value) return
 
   isSubmitting.value = true
   formError.value = null
@@ -230,12 +260,25 @@ const handleDelete = async () => {
 
       <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
         Title *
-        <input v-model="form.name" type="text" class="input" placeholder="Issue summary" required />
+        <input
+          v-model="form.name"
+          type="text"
+          class="input"
+          placeholder="Issue summary"
+          required
+          :disabled="!!issue && !canEditIssue"
+        />
       </label>
 
       <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
         Description
-        <textarea v-model="form.description" rows="2" class="input" placeholder="Add details..." />
+        <textarea
+          v-model="form.description"
+          rows="2"
+          class="input"
+          placeholder="Add details..."
+          :disabled="!!issue && !canEditIssue"
+        />
       </label>
 
       <div class="flex flex-col gap-1 text-xs font-medium text-stone-700">
@@ -286,6 +329,7 @@ const handleDelete = async () => {
           rows="4"
           class="input font-mono text-xs"
           placeholder="Supports **bold**, *italics*, lists, `code`, and links..."
+          :disabled="!!issue && !canEditIssue"
         />
 
         <div
@@ -307,7 +351,7 @@ const handleDelete = async () => {
 
         <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
           Type *
-          <select v-model="form.typeId" class="input" required>
+          <select v-model="form.typeId" class="input" required :disabled="!!issue && !canEditIssue">
             <option v-for="t in issueTypes" :key="t.id" :value="t.id">
               {{ t.title }}
             </option>
@@ -318,7 +362,11 @@ const handleDelete = async () => {
       <div class="grid grid-cols-2 gap-3">
         <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
           Importance
-          <select v-model="form.importanceWeight" class="input">
+          <select
+            v-model="form.importanceWeight"
+            class="input"
+            :disabled="!!issue && !canEditIssue"
+          >
             <option v-for="opt in IMPORTANCE_OPTIONS" :key="opt.value" :value="opt.value">
               {{ opt.label }}
             </option>
@@ -327,13 +375,18 @@ const handleDelete = async () => {
 
         <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
           Due Date
-          <input v-model="form.dueDate" type="datetime-local" class="input" />
+          <input
+            v-model="form.dueDate"
+            type="datetime-local"
+            class="input"
+            :disabled="!!issue && !canEditIssue"
+          />
         </label>
       </div>
 
       <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
         Assignee
-        <select v-model="form.assigneeId" class="input">
+        <select v-model="form.assigneeId" class="input" :disabled="!canAssignIssue">
           <option value="">Unassigned</option>
           <option v-for="member in assignees ?? []" :key="member.id" :value="member.id">
             {{ member.name }}
@@ -343,7 +396,7 @@ const handleDelete = async () => {
 
       <div class="mt-2 flex items-center justify-between gap-2">
         <button
-          v-if="issue"
+          v-if="issue && canDeleteIssue"
           type="button"
           class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
           :disabled="isSubmitting"

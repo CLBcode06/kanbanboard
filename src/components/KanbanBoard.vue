@@ -5,6 +5,7 @@ import { ref, nextTick } from 'vue'
 import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
+import { PROJECT_PERMISSIONS } from '../../server/services/projectPermissions'
 import '../assets/css/board.css'
 import { api } from "../api.ts"
 
@@ -24,6 +25,8 @@ const {
   error,
   fetchBoard,
   project,
+  role,
+  canDo,
 } = useKanbanBoard(() => props.projectId)
 
 const isModalOpen = ref(false)
@@ -33,6 +36,7 @@ const draggedIssue = ref<Issue | null>(null)
 const dragOverColumnId = ref<string | null>(null)
 
 const openCreateModal = (columnId: string) => {
+  if (!canDo(PROJECT_PERMISSIONS.CREATE_ISSUES)) return
   editingIssue.value = null
   activeColumnId.value = columnId || sortedColumns.value[0]?.id || ''
   isModalOpen.value = true
@@ -169,6 +173,7 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
               aria-label="Search issues"
             />
             <button
+              v-if="canDo(PROJECT_PERMISSIONS.CREATE_ISSUES)"
               class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
               @click="openCreateModal('')"
@@ -193,6 +198,7 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
             <header class="column-header mb-3 flex items-center justify-between">
               <h2 class="column-title text-sm font-semibold">{{ column.name }}</h2>
               <button
+                v-if="canDo(PROJECT_PERMISSIONS.CREATE_ISSUES)"
                 class="btn-column-add !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
                 title="add_issue"
                 @click="openCreateModal(column.id)"
@@ -245,6 +251,7 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
       :assignees="projectAssignees"
       :default-column-id="activeColumnId"
       :issue="editingIssue"
+      :role="role"
       @close="isModalOpen = false"
       @saved="fetchBoard"
     />

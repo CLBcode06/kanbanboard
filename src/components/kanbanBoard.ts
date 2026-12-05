@@ -4,7 +4,9 @@ import type { Column } from '../../server/db/schema/columns'
 import type { Project } from '../../server/db/schema/projects'
 import type { Issue } from '../../server/db/schema/issues'
 import type { Type } from '../../server/db/schema/types'
+import type { Role } from '../../server/db/schema/teamMembers'
 import type { AssigneeOption } from './IssueModal.vue'
+import { can, type ProjectPermission } from '../../server/services/projectPermissions'
 
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-0', name: 'To Do', projectId: '', createdAt: '', position: 0 },
@@ -90,6 +92,12 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const error = ref<string | null>(null)
   const projectAssignees = ref<AssigneeOption[]>([])
 
+  // The authenticated user's role in the project (undefined while loading or
+  // when the project is not accessible). The backend enforces permissions on
+  // every request; this only decides what the UI offers.
+  const role = ref<Role | undefined>(undefined)
+  const canDo = (permission: ProjectPermission) => can(role.value, permission)
+
   // Search state. Empty (or whitespace-only) query means "no search active".
   const searchQuery = ref('')
   const normalizedQuery = computed(() => searchQuery.value.trim().toLocaleLowerCase())
@@ -133,6 +141,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     if (!currentProjectId) {
       columns.value = getDefaultBoard()
       types.value = DEFAULT_ISSUE_TYPES
+      role.value = undefined
       return
     }
 
@@ -141,6 +150,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     try {
       const data = await api.getProject(currentProjectId)
       project.value = data
+      role.value = data.role
 
       // Safely fetch types (fallback to defaults if /api/types/:id isn't mounted yet)
       try {
@@ -150,12 +160,12 @@ export function useKanbanBoard(projectId: string | (() => string)) {
         types.value = DEFAULT_ISSUE_TYPES
       }
 
-      // Safely fetch project members (fallback to empty list if /api/projects/:id/members isn't mounted yet)
+      // The assignee dropdown only ever lists current project members.
       try {
         const members = await api.getProjectMembers(currentProjectId)
         projectAssignees.value = members.map((m) => ({
-          id: m.id,
-          name: m.name,
+          id: m.userId,
+          name: `${m.firstName} ${m.lastName}`.trim(),
         }))
       } catch {
         projectAssignees.value = []
@@ -195,5 +205,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     error,
     fetchBoard,
     project,
+    role,
+    canDo,
   }
 }

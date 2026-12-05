@@ -20,12 +20,13 @@ vi.mock('../api', () => ({
   },
 }))
 
-const mockProject = {
+const mockProject: ProjectWithColumns = {
   id: 'proj-1',
   name: 'Sprint 1',
   ownerId: '1',
   createdAt: '',
   updatedAt: '',
+  role: 'admin',
   columns: [
     { id: 'c2', name: 'Done', projectId: 'proj-1', position: 2, createdAt: '' },
     { id: 'c0', name: 'Backlog', projectId: 'proj-1', position: 0, createdAt: '' },
@@ -593,7 +594,7 @@ describe('KanbanBoard.vue data loading', () => {
 
   it('fetches columns through the columns endpoint when the project has none nested', async () => {
     vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, columns: undefined })
-    vi.mocked(api.getColumns).mockResolvedValue(mockProject.columns)
+    vi.mocked(api.getColumns).mockResolvedValue(mockProject.columns ?? [])
 
     const wrapper = mount(KanbanBoard, {
       props: { projectId: 'proj-1' },
@@ -645,5 +646,110 @@ describe('KanbanBoard.vue data loading', () => {
     const modal = wrapper.findComponent(IssueModal)
     expect(modal.props('isOpen')).toBe(true)
     expect(modal.props('defaultColumnId')).toBe('c2')
+  })
+})
+
+describe('KanbanBoard.vue role permissions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.getProject).mockResolvedValue(mockProject)
+    vi.mocked(api.getIssues).mockResolvedValue([])
+    vi.mocked(api.getTypes).mockResolvedValue([
+      { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+    ])
+    vi.mocked(api.getProjectMembers).mockResolvedValue([])
+  })
+
+  const mockIssues = (issues: Issue[]) =>
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(columnId === 'c0' ? issues : []),
+    )
+
+  it('passes the user’s role to the issue modal', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'project_manager' })
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.findComponent(IssueModal).props('role')).toBe('project_manager')
+  })
+
+  it('hides the create buttons for roles without create permission', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'developer' })
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(0)
+  })
+
+  it('lets a Developer move an issue but only submits column and position', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'developer' })
+    vi.mocked(api.updateIssue).mockResolvedValue({
+      ...existingIssue,
+      columnId: 'c1',
+      position: 0,
+    })
+    mockIssues([existingIssue])
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    await wrapper.findComponent(IssueCard).trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    expect(modal.props('isOpen')).toBe(true)
+
+    // Details are locked; only the column can change.
+    const titleInput = modal.find('input[type="text"]')
+    expect(titleInput.attributes('disabled')).toBeDefined()
+    const assigneeSelect = modal.find('select').exists()
+    expect(assigneeSelect).toBe(true)
+    expect(modal.find('button').exists()).toBe(true)
+
+    await modal.findAll('select')[0].setValue('c1')
+    await modal.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(api.updateIssue).toHaveBeenCalledWith('issue-1', {
+      columnId: 'c1',
+      position: 0,
+    })
+  })
+
+  it('lets a Senior Developer edit and delete issues but not create them', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'senior_developer' })
+    mockIssues([existingIssue])
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(0)
+
+    await wrapper.findComponent(IssueCard).trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    const titleInput = modal.find('input[type="text"]')
+    expect(titleInput.attributes('disabled')).toBeUndefined() // can edit
+    expect(modal.findAll('button').some((b) => b.text() === 'Delete')).toBe(true)
+  })
+
+  it('an Admin keeps full create controls', async () => {
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(4) // header + 3 columns
   })
 })
