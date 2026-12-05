@@ -286,4 +286,111 @@ describe('ProjectsView', () => {
     expect(vi.mocked(api.getCurrentUser)).not.toHaveBeenCalled()
     expect(currentUser.value).toEqual(alice)
   })
+
+  it('keeps the session when the server still accepts it after a list error', async () => {
+    currentUser.value = alice
+    sessionToken.value = 'valid-token'
+    vi.mocked(api.listProjects).mockRejectedValueOnce(new Error('Invalid or expired session'))
+    vi.mocked(api.getCurrentUser).mockResolvedValueOnce({ user: alice })
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Invalid or expired session')
+    expect(vi.mocked(api.getCurrentUser)).toHaveBeenCalledOnce()
+    expect(currentUser.value).toEqual(alice)
+    expect(sessionToken.value).toBe('valid-token')
+  })
+
+  it('does not show the create button to unauthenticated visitors', () => {
+    const wrapper = mountView()
+
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Create Project')).toBe(false)
+    expect(wrapper.text()).toContain('Log in')
+  })
+
+  it('shows the API error and keeps the dialog open when creating fails', async () => {
+    currentUser.value = alice
+    vi.mocked(api.listProjects).mockResolvedValue([])
+    vi.mocked(api.createProject).mockRejectedValueOnce(new Error('Title already taken'))
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    await buttonByText(wrapper, 'Create Project').trigger('click')
+    await wrapper.get('#project-title').setValue('Duplicate')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Title already taken')
+    expect(wrapper.findAll('dialog')[0].attributes('open')).toBeDefined()
+    expect(wrapper.text()).not.toContain('Duplicate') // not added to the list
+  })
+
+  it('shows the API error and keeps the dialog open when renaming fails', async () => {
+    currentUser.value = alice
+    vi.mocked(api.listProjects).mockResolvedValue([projectA])
+    vi.mocked(api.renameProject).mockRejectedValueOnce(new Error('Not allowed'))
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    await buttonByText(wrapper, 'Rename').trigger('click')
+    await wrapper.get('#project-title').setValue('Hijacked')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Not allowed')
+    expect(wrapper.text()).toContain('Website redesign') // list unchanged
+    expect(wrapper.findAll('dialog')[0].attributes('open')).toBeDefined()
+  })
+
+  it('rejects an empty title when renaming', async () => {
+    currentUser.value = alice
+    vi.mocked(api.listProjects).mockResolvedValue([projectA])
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    await buttonByText(wrapper, 'Rename').trigger('click')
+    await wrapper.get('#project-title').setValue('   ')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Please enter a project title.')
+    expect(vi.mocked(api.renameProject)).not.toHaveBeenCalled()
+  })
+
+  it('closes the create dialog without calling the API when cancelled', async () => {
+    currentUser.value = alice
+    vi.mocked(api.listProjects).mockResolvedValue([])
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    await buttonByText(wrapper, 'Create Project').trigger('click')
+    expect(wrapper.findAll('dialog')[0].attributes('open')).toBeDefined()
+
+    await buttonByText(wrapper, 'Cancel').trigger('click')
+
+    expect(wrapper.findAll('dialog')[0].attributes('open')).toBeUndefined()
+    expect(vi.mocked(api.createProject)).not.toHaveBeenCalled()
+  })
+
+  it('keeps the project listed and shows the error when deleting fails', async () => {
+    currentUser.value = alice
+    vi.mocked(api.listProjects).mockResolvedValue([projectA])
+    vi.mocked(api.deleteProject).mockRejectedValueOnce(new Error('Server error'))
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.get(`button[aria-label="Delete ${projectA.name}"]`).trigger('click')
+    await buttonByText(wrapper, 'Delete project').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Server error')
+    expect(wrapper.text()).toContain('Website redesign')
+    expect(wrapper.findAll('dialog')[1].attributes('open')).toBeDefined()
+  })
 })
