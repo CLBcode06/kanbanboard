@@ -20,12 +20,13 @@ vi.mock('../api', () => ({
   },
 }))
 
-const mockProject = {
+const mockProject: ProjectWithColumns = {
   id: 'proj-1',
   name: 'Sprint 1',
   ownerId: '1',
   createdAt: '',
   updatedAt: '',
+  role: 'admin',
   columns: [
     { id: 'c2', name: 'Done', projectId: 'proj-1', position: 2, createdAt: '' },
     { id: 'c0', name: 'Backlog', projectId: 'proj-1', position: 0, createdAt: '' },
@@ -161,6 +162,9 @@ describe('KanbanBoard.vue', () => {
         name: 'New Modal Issue',
         description: 'Created from test',
         columnId: 'c0',
+        // The submitted type is the real id fetched from the backend
+        // (the first mocked type), never a placeholder like 'feature'.
+        typeId: 'type-1',
       }),
     )
     expect(modal.props('isOpen')).toBe(false)
@@ -549,7 +553,7 @@ describe('KanbanBoard.vue data loading', () => {
     expect(wrapper.find('h1').text()).toBe('Sprint 1')
   })
 
-  it('falls back to the default issue types when fetching types fails', async () => {
+  it('surfaces an error and blocks creation when fetching types fails', async () => {
     vi.mocked(api.getTypes).mockRejectedValueOnce(new Error('Endpoint not mounted'))
 
     const wrapper = mount(KanbanBoard, {
@@ -557,14 +561,42 @@ describe('KanbanBoard.vue data loading', () => {
     })
     await flushPromises()
 
+    // No fake type ids: the type list stays empty and the board shows the
+    // error with a retry button.
+    expect(wrapper.text()).toContain('Endpoint not mounted')
+    expect(wrapper.text()).toContain('Retry')
     const modal = wrapper.findComponent(IssueModal)
-    expect(modal.props('issueTypes').map((t: { id: string }) => t.id)).toEqual([
-      'feature',
-      'bug',
+    expect(modal.props('issueTypes')).toEqual([])
+  })
+
+  it('recovers after a failed types fetch when Retry is clicked', async () => {
+    vi.mocked(api.getTypes)
+      .mockRejectedValueOnce(new Error('Endpoint not mounted'))
+      .mockResolvedValueOnce([
+        { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+      ])
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Endpoint not mounted')
+    const modal = wrapper.findComponent(IssueModal)
+    expect(modal.props('issueTypes')).toEqual([])
+
+    const retry = wrapper.findAll('button').find((b) => b.text() === 'Retry')
+    expect(retry).toBeDefined()
+    await retry!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Endpoint not mounted')
+    expect(wrapper.findComponent(IssueModal).props('issueTypes')).toEqual([
+      expect.objectContaining({ id: 'type-1', title: 'Bug' }),
     ])
   })
 
-  it('falls back to the default issue types when the endpoint returns an empty list', async () => {
+  it('keeps the type list empty when the endpoint returns no types', async () => {
     vi.mocked(api.getTypes).mockResolvedValueOnce([])
 
     const wrapper = mount(KanbanBoard, {
@@ -572,11 +604,9 @@ describe('KanbanBoard.vue data loading', () => {
     })
     await flushPromises()
 
+    // An empty list means the modal can never submit a fake type id.
     const modal = wrapper.findComponent(IssueModal)
-    expect(modal.props('issueTypes').map((t: { id: string }) => t.id)).toEqual([
-      'feature',
-      'bug',
-    ])
+    expect(modal.props('issueTypes')).toEqual([])
   })
 
   it('falls back to no assignees when fetching members fails', async () => {
@@ -593,7 +623,7 @@ describe('KanbanBoard.vue data loading', () => {
 
   it('fetches columns through the columns endpoint when the project has none nested', async () => {
     vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, columns: undefined })
-    vi.mocked(api.getColumns).mockResolvedValue(mockProject.columns)
+    vi.mocked(api.getColumns).mockResolvedValue(mockProject.columns ?? [])
 
     const wrapper = mount(KanbanBoard, {
       props: { projectId: 'proj-1' },
@@ -645,5 +675,111 @@ describe('KanbanBoard.vue data loading', () => {
     const modal = wrapper.findComponent(IssueModal)
     expect(modal.props('isOpen')).toBe(true)
     expect(modal.props('defaultColumnId')).toBe('c2')
+  })
+})
+
+describe('KanbanBoard.vue role permissions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.getProject).mockResolvedValue(mockProject)
+    vi.mocked(api.getIssues).mockResolvedValue([])
+    vi.mocked(api.getTypes).mockResolvedValue([
+      { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+    ])
+    vi.mocked(api.getProjectMembers).mockResolvedValue([])
+  })
+
+  const mockIssues = (issues: Issue[]) =>
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(columnId === 'c0' ? issues : []),
+    )
+
+  it('passes the user’s role to the issue modal', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'project_manager' })
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.findComponent(IssueModal).props('role')).toBe('project_manager')
+  })
+
+  it('hides the create buttons for roles without create permission', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'developer' })
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(0)
+  })
+
+  it('lets a Developer move an issue but only submits column and position', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'developer' })
+    vi.mocked(api.updateIssue).mockResolvedValue({
+      ...existingIssue,
+      columnId: 'c1',
+      position: 0,
+    })
+    mockIssues([existingIssue])
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    await wrapper.findComponent(IssueCard).trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    expect(modal.props('isOpen')).toBe(true)
+
+    // Details are locked; only the column can change.
+    const titleInput = modal.find('input[type="text"]')
+    expect(titleInput.attributes('disabled')).toBeDefined()
+    const assigneeSelect = modal.find('select').exists()
+    expect(assigneeSelect).toBe(true)
+    expect(modal.find('button').exists()).toBe(true)
+
+    await modal.findAll('select')[0].setValue('c1')
+    await modal.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(api.updateIssue).toHaveBeenCalledWith('issue-1', {
+      columnId: 'c1',
+      position: 0,
+    })
+  })
+
+  it('lets a Senior Developer create, edit and delete issues', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'senior_developer' })
+    mockIssues([existingIssue])
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    // Revised requirement: Senior Developers see the create controls too.
+    expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(4) // header + 3 columns
+
+    await wrapper.findComponent(IssueCard).trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    const titleInput = modal.find('input[type="text"]')
+    expect(titleInput.attributes('disabled')).toBeUndefined() // can edit
+    expect(modal.findAll('button').some((b) => b.text() === 'Delete')).toBe(true)
+  })
+
+  it('an Admin keeps full create controls', async () => {
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(4) // header + 3 columns
   })
 })

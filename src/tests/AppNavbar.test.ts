@@ -38,19 +38,21 @@ function mountNavbar() {
   return { wrapper, router }
 }
 
-const desktopMenuId = 'logout-menu-desktop'
-const mobileMenuId = 'logout-menu-mobile'
+const dialogId = 'logout-confirmation-dialog'
 
+/** The desktop Log Out trigger (the first navbar trigger). */
 function desktopTrigger(wrapper: ReturnType<typeof mountNavbar>['wrapper']) {
-  return wrapper.get(`button[aria-controls="${desktopMenuId}"]`)
+  return wrapper.findAll(`button[aria-controls="${dialogId}"]`)[0]
 }
 
-function desktopMenu(wrapper: ReturnType<typeof mountNavbar>['wrapper']) {
-  return wrapper.get(`#${desktopMenuId}`)
+function dialog(wrapper: ReturnType<typeof mountNavbar>['wrapper']) {
+  return wrapper.get(`#${dialogId}`)
 }
 
-function redOption(wrapper: ReturnType<typeof mountNavbar>['wrapper']) {
-  return wrapper.get(`#${desktopMenuId} button[role="menuitem"]`)
+function dialogButton(wrapper: ReturnType<typeof mountNavbar>['wrapper'], text: string) {
+  const button = dialog(wrapper).findAll('button').find((b) => b.text() === text)
+  expect(button, `dialog button "${text}" should exist`).toBeDefined()
+  return button!
 }
 
 function setLoggedIn() {
@@ -62,6 +64,14 @@ beforeEach(() => {
   vi.mocked(api.logout).mockResolvedValue(undefined)
   localStorage.clear()
   currentUser.value = null
+
+  // Ensure native <dialog> methods work in Vitest's DOM environment
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  })
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+  })
 })
 
 afterEach(() => {
@@ -94,7 +104,7 @@ describe('AppNavbar', () => {
     expect(wrapper.find('a[href="/"] [aria-hidden="true"]').exists()).toBe(true)
   })
 
-  it('logged out: shows Projects, Settings and a blue Log In button', () => {
+  it('logged out: shows Projects, Settings and a brand-orange Log In button', () => {
     const { wrapper } = mountNavbar()
 
     const links = wrapper.findAll('ul li a').map((a) => ({
@@ -107,11 +117,13 @@ describe('AppNavbar', () => {
     ])
 
     expect(wrapper.text()).not.toContain('Teams')
-    expect(wrapper.find(`button[aria-controls="${desktopMenuId}"]`).exists()).toBe(false)
+    expect(wrapper.find(`button[aria-controls="${dialogId}"]`).exists()).toBe(false)
 
     const loginLink = wrapper.get('a[href="/login"]')
     expect(loginLink.text()).toContain('Log In')
-    expect(loginLink.classes()).toContain('bg-blue-600')
+    expect(loginLink.classes()).toContain('bg-brand')
+    expect(loginLink.classes()).toContain('hover:bg-brand-hover')
+    expect(loginLink.classes()).toContain('text-white')
   })
 
   it('logged in: shows Projects, Settings, Teams and Log Out, and hides Log In', () => {
@@ -130,7 +142,7 @@ describe('AppNavbar', () => {
     ])
 
     expect(wrapper.text()).not.toContain('Log In')
-    expect(wrapper.find(`button[aria-controls="${desktopMenuId}"]`).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-controls="${dialogId}"]`).exists()).toBe(true)
   })
 
   it('no longer shows Home or Board anywhere', () => {
@@ -168,78 +180,131 @@ describe('AppNavbar', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('a[href="/login"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Teams')
-    expect(wrapper.find(`button[aria-controls="${desktopMenuId}"]`).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-controls="${dialogId}"]`).exists()).toBe(true)
 
     // Log out again: back to the Log In button.
     currentUser.value = null
     await wrapper.vm.$nextTick()
     expect(wrapper.find('a[href="/login"]').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('Teams')
-    expect(wrapper.find(`button[aria-controls="${desktopMenuId}"]`).exists()).toBe(false)
+    expect(wrapper.find(`button[aria-controls="${dialogId}"]`).exists()).toBe(false)
   })
 
-  it('renders a Log Out button that does not log out when clicked', async () => {
+  it('renders a Log Out button that opens the confirmation dialog without logging out', async () => {
     setLoggedIn()
     const { wrapper } = mountNavbar()
 
     const trigger = desktopTrigger(wrapper)
     expect(trigger.text()).toContain('Log Out')
-    expect(trigger.attributes('aria-haspopup')).toBe('menu')
+    expect(trigger.attributes('aria-haspopup')).toBe('dialog')
     expect(trigger.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(trigger.classes()).toContain('bg-brand')
+    expect(trigger.classes()).toContain('hover:bg-brand-hover')
+    expect(trigger.classes()).toContain('text-white')
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
 
     await trigger.trigger('click')
 
     expect(trigger.attributes('aria-expanded')).toBe('true')
-    expect(desktopMenu(wrapper).attributes('role')).toBe('menu')
+    expect(dialog(wrapper).attributes('open')).toBeDefined()
     expect(api.logout).not.toHaveBeenCalled()
   })
 
-  it('shows a red Log Out confirmation option in the dropdown', async () => {
+  it('shows the confirmation message and a brand-orange Log Out button', async () => {
     setLoggedIn()
     const { wrapper } = mountNavbar()
 
     await desktopTrigger(wrapper).trigger('click')
 
-    const option = redOption(wrapper)
-    expect(option.text()).toContain('Log Out')
-    expect(option.classes()).toContain('bg-red-600')
+    expect(dialog(wrapper).text()).toContain('Confirm Log Out')
+    expect(dialog(wrapper).text()).toContain('Are you sure you want to log out?')
+
+    const confirm = dialogButton(wrapper, 'Log Out')
+    expect(confirm.classes()).toContain('bg-brand')
+    expect(confirm.classes()).toContain('hover:bg-brand-hover')
+    expect(confirm.classes()).toContain('text-white')
   })
 
-  it('moves focus to the red option when the dropdown opens', async () => {
+  it('moves focus to the Cancel button when the dialog opens', async () => {
     setLoggedIn()
     const { wrapper } = mountNavbar()
 
     await desktopTrigger(wrapper).trigger('click')
     await flushPromises()
 
-    expect(document.activeElement).toBe(redOption(wrapper).element)
+    expect(document.activeElement).toBe(dialogButton(wrapper, 'Cancel').element)
   })
 
-  it('closes the dropdown when clicking outside', async () => {
+  it('Cancel closes the dialog without ending the session', async () => {
+    setLoggedIn()
+    localStorage.setItem('sessionToken', 'token-abc')
+    localStorage.setItem('currentUser', JSON.stringify({ id: 'u1' }))
+    const { wrapper, router } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    await dialogButton(wrapper, 'Cancel').trigger('click')
+    await flushPromises()
+
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
+    expect(api.logout).not.toHaveBeenCalled()
+    expect(localStorage.getItem('sessionToken')).toBe('token-abc')
+    expect(localStorage.getItem('currentUser')).toBe(JSON.stringify({ id: 'u1' }))
+    expect(currentUser.value).toEqual(alice)
+    expect(router.currentRoute.value.path).not.toBe('/login')
+  })
+
+  it('the close icon dismisses the dialog without logging out', async () => {
     setLoggedIn()
     const { wrapper } = mountNavbar()
 
     await desktopTrigger(wrapper).trigger('click')
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(true)
-
-    document.body.click()
+    await dialog(wrapper).get('button[aria-label="Close"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
     expect(api.logout).not.toHaveBeenCalled()
   })
 
-  it('closes the dropdown with the Escape key and returns focus to the button', async () => {
+  it('clicking the backdrop dismisses the dialog without logging out', async () => {
     setLoggedIn()
     const { wrapper } = mountNavbar()
 
     await desktopTrigger(wrapper).trigger('click')
-    await desktopMenu(wrapper).trigger('keydown', { key: 'Escape' })
+    expect(dialog(wrapper).attributes('open')).toBeDefined()
+
+    // A click on the dialog element itself is the backdrop click.
+    await dialog(wrapper).trigger('click')
     await flushPromises()
 
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
-    expect(document.activeElement).toBe(desktopTrigger(wrapper).element)
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
+    expect(api.logout).not.toHaveBeenCalled()
+  })
+
+  it('Escape dismisses the dialog without logging out', async () => {
+    setLoggedIn()
+    const { wrapper } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    expect(dialog(wrapper).attributes('open')).toBeDefined()
+
+    await dialog(wrapper).trigger('cancel')
+    await flushPromises()
+
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
+    expect(api.logout).not.toHaveBeenCalled()
+  })
+
+  it('the native dialog close event also closes the confirmation', async () => {
+    setLoggedIn()
+    const { wrapper } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    expect(dialog(wrapper).attributes('open')).toBeDefined()
+
+    await dialog(wrapper).trigger('close')
+    await flushPromises()
+
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
     expect(api.logout).not.toHaveBeenCalled()
   })
 
@@ -250,33 +315,31 @@ describe('AppNavbar', () => {
     const { wrapper, router } = mountNavbar()
 
     await desktopTrigger(wrapper).trigger('click')
-    await redOption(wrapper).trigger('click')
+    await dialogButton(wrapper, 'Log Out').trigger('click')
     await flushPromises()
 
     expect(api.logout).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem('sessionToken')).toBeNull()
     expect(localStorage.getItem('currentUser')).toBeNull()
     expect(router.currentRoute.value.path).toBe('/login')
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
   })
 
-  it('keeps the dropdown open and shows the error when logout fails', async () => {
+  it('keeps the dialog open and shows the error when logout fails', async () => {
     setLoggedIn()
     vi.mocked(api.logout).mockRejectedValueOnce(new Error('Network unavailable'))
     const { wrapper, router } = mountNavbar()
 
     await desktopTrigger(wrapper).trigger('click')
-    await redOption(wrapper).trigger('click')
+    await dialogButton(wrapper, 'Log Out').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(true)
-    expect(wrapper.get(`#${desktopMenuId} [role="alert"]`).text()).toContain(
-      'Network unavailable',
-    )
+    expect(dialog(wrapper).attributes('open')).toBeDefined()
+    expect(dialog(wrapper).get('[role="alert"]').text()).toContain('Network unavailable')
     expect(router.currentRoute.value.path).not.toBe('/login')
   })
 
-  it('disables the red option and prevents repeated requests while logging out', async () => {
+  it('disables the Log Out button and prevents repeated requests while logging out', async () => {
     setLoggedIn()
     let finishLogout!: () => void
     vi.mocked(api.logout).mockImplementation(
@@ -288,19 +351,35 @@ describe('AppNavbar', () => {
     const { wrapper } = mountNavbar()
 
     await desktopTrigger(wrapper).trigger('click')
-    await redOption(wrapper).trigger('click')
+    const confirm = dialogButton(wrapper, 'Log Out')
+    await confirm.trigger('click')
     await flushPromises()
 
-    expect(redOption(wrapper).attributes('disabled')).toBeDefined()
+    expect(dialogButton(wrapper, 'Logging out…').attributes('disabled')).toBeDefined()
 
-    await redOption(wrapper).trigger('click')
+    await dialogButton(wrapper, 'Logging out…').trigger('click')
     await flushPromises()
     expect(api.logout).toHaveBeenCalledTimes(1)
 
     finishLogout()
     await flushPromises()
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
     expect(currentUser.value).toBeNull()
+  })
+
+  it('shows a fallback message when logout rejects with a non-Error value', async () => {
+    setLoggedIn()
+    vi.mocked(api.logout).mockRejectedValueOnce('network down')
+    const { wrapper, router } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    await dialogButton(wrapper, 'Log Out').trigger('click')
+    await flushPromises()
+
+    expect(dialog(wrapper).get('[role="alert"]').text()).toContain(
+      'Failed to log out. Please try again.',
+    )
+    expect(router.currentRoute.value.path).not.toBe('/login')
   })
 
   it('opens and closes the mobile menu with the toggle button', async () => {
@@ -337,7 +416,13 @@ describe('AppNavbar', () => {
       'Teams',
     ])
     expect(menu.text()).not.toContain('Log In')
-    expect(wrapper.get(`button[aria-controls="${mobileMenuId}"]`).text()).toContain('Log Out')
+
+    const mobileTrigger = menu.get(`button[aria-controls="${dialogId}"]`)
+    expect(mobileTrigger.text()).toContain('Log Out')
+
+    // The mobile trigger opens the same confirmation dialog.
+    await mobileTrigger.trigger('click')
+    expect(dialog(wrapper).text()).toContain('Confirm Log Out')
   })
 
   it('closes the mobile menu with the Escape key', async () => {
@@ -356,64 +441,5 @@ describe('AppNavbar', () => {
 
     const toggle = wrapper.get('button[aria-label="Toggle navigation menu"]')
     expect(toggle.attributes('aria-controls')).toBe('mobile-menu')
-  })
-
-  it('clicking the Log Out trigger again closes the dropdown and keeps the session', async () => {
-    setLoggedIn()
-    const { wrapper, router } = mountNavbar()
-
-    await desktopTrigger(wrapper).trigger('click')
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(true)
-
-    await desktopTrigger(wrapper).trigger('click')
-
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
-    expect(api.logout).not.toHaveBeenCalled()
-    expect(currentUser.value).toEqual(alice)
-    expect(router.currentRoute.value.path).not.toBe('/login')
-  })
-
-  it('closes the dropdown when Escape is pressed on the trigger', async () => {
-    setLoggedIn()
-    const { wrapper } = mountNavbar()
-
-    await desktopTrigger(wrapper).trigger('click')
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(true)
-
-    await desktopTrigger(wrapper).trigger('keydown', { key: 'Escape' })
-
-    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
-    expect(api.logout).not.toHaveBeenCalled()
-  })
-
-  it('cancelling logout leaves the stored session intact', async () => {
-    setLoggedIn()
-    localStorage.setItem('sessionToken', 'token-abc')
-    localStorage.setItem('currentUser', JSON.stringify({ id: 'u1' }))
-    const { wrapper } = mountNavbar()
-
-    await desktopTrigger(wrapper).trigger('click')
-    document.body.click()
-    await flushPromises()
-
-    expect(api.logout).not.toHaveBeenCalled()
-    expect(localStorage.getItem('sessionToken')).toBe('token-abc')
-    expect(localStorage.getItem('currentUser')).toBe(JSON.stringify({ id: 'u1' }))
-    expect(currentUser.value).toEqual(alice)
-  })
-
-  it('shows a fallback message when logout rejects with a non-Error value', async () => {
-    setLoggedIn()
-    vi.mocked(api.logout).mockRejectedValueOnce('network down')
-    const { wrapper, router } = mountNavbar()
-
-    await desktopTrigger(wrapper).trigger('click')
-    await redOption(wrapper).trigger('click')
-    await flushPromises()
-
-    expect(wrapper.get(`#${desktopMenuId} [role="alert"]`).text()).toContain(
-      'Failed to log out. Please try again.',
-    )
-    expect(router.currentRoute.value.path).not.toBe('/login')
   })
 })

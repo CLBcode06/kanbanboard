@@ -11,12 +11,16 @@ import type {
   Project,
   Issue,
   Type,
+  ProjectMemberDetails,
+  ProjectWithRole,
+  AssignableProjectRole,
 } from '../server/db/schema'
 
 import { sessionToken } from './stores/auth'
 
 export type ProjectWithColumns = Project & {
   columns?: Column[]
+  role?: Role
 }
 
 // The assignee's public profile as returned by GET /api/issues/:columnId
@@ -131,11 +135,12 @@ export const api = {
   getProject: (projectId: string) => request<ProjectWithColumns>(`/api/projects/${projectId}`),
 
   // Projects page (Issue #9). The owner is always derived from the session
-  // server-side, so the client never sends an ownerId.
-  listProjects: () => request<Project[]>('/api/projects'),
+  // server-side, so the client never sends an ownerId. Every listed project
+  // includes the authenticated user's project role.
+  listProjects: () => request<ProjectWithRole[]>('/api/projects'),
 
-  createProject: (data: { name: string }) =>
-    request<Project>('/api/projects', {
+  createProject: (data: { name: string; teamId?: string; members?: { userId: string; role: AssignableProjectRole }[] }) =>
+    request<ProjectWithRole>('/api/projects', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -154,8 +159,55 @@ export const api = {
     getIssues: (columnId: string) =>
         request<IssueWithAssignee[]>(`/api/issues/${columnId}`),
 
+  // Project members, the owner first with isOwner + role admin.
   getProjectMembers: (projectId: string) =>
-    request<{ id: string; name: string }[]>(`/api/projects/${projectId}/members`),
+    request<ProjectMemberDetails[]>(`/api/projects/${projectId}/members`),
+
+  // Teams associated with the project.
+  getProjectTeams: (projectId: string) =>
+    request<(Team & { addedAt: string })[]>(`/api/projects/${projectId}/teams`),
+
+  // Snapshot-add a team to an existing project (Admin/Project Manager).
+  addProjectTeam: (
+    projectId: string,
+    data: { teamId: string; members?: { userId: string; role: AssignableProjectRole }[] },
+  ) =>
+    request<{ added: { userId: string; role: AssignableProjectRole }[] }>(
+      `/api/projects/${projectId}/teams`,
+      { method: 'POST', body: JSON.stringify(data) },
+    ),
+
+  removeProjectTeam: (projectId: string, teamId: string) =>
+    request<void>(`/api/projects/${projectId}/teams/${teamId}`, { method: 'DELETE' }),
+
+  // Look up a registered user to invite by exact email.
+  findProjectCandidate: (projectId: string, email: string) =>
+    request<{ userId: string; firstName: string; lastName: string; email: string }>(
+      `/api/projects/${projectId}/candidates?email=${encodeURIComponent(email)}`,
+    ),
+
+  addProjectMember: (projectId: string, data: { userId: string; role: AssignableProjectRole }) =>
+    request<ProjectMemberDetails[]>(`/api/projects/${projectId}/members`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateProjectMember: (
+    projectId: string,
+    userId: string,
+    data: { role: AssignableProjectRole },
+  ) =>
+    request<ProjectMemberDetails[]>(`/api/projects/${projectId}/members/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  removeProjectMember: (projectId: string, userId: string) =>
+    request<void>(`/api/projects/${projectId}/members/${userId}`, { method: 'DELETE' }),
+
+  // The authenticated user's role and permission list for a project.
+  getProjectPermissions: (projectId: string) =>
+    request<{ role: Role; permissions: string[] }>(`/api/projects/${projectId}/permissions`),
 
   createIssue: (data: {
     name: string

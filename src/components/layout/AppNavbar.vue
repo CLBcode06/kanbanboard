@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import LogoutDropdown from './LogoutDropdown.vue'
+import LogoutConfirmation from './LogoutConfirmation.vue'
 import { currentUser } from '../../stores/auth'
 
 type NavLink = { label: string; href?: string; authOnly?: boolean }
@@ -26,6 +26,10 @@ const renderedLinks = computed(() =>
 const brandHref = computed(() => (currentUser.value ? '/projects' : '/'))
 
 const menuOpen = ref(false)
+
+// The Log Out confirmation dialog. Clicking Log Out anywhere in the navbar
+// opens it; it only ever closes without logging out unless confirmed.
+const logoutOpen = ref(false)
 
 const currentPath = window.location.pathname
 function isActive(href: string) {
@@ -89,11 +93,21 @@ function linkClasses(href: string) {
             </a>
           </li>
         </ul>
-        <LogoutDropdown v-if="currentUser" menu-id="logout-menu-desktop" />
+        <button
+          v-if="currentUser"
+          type="button"
+          class="rounded-md bg-brand px-3 py-2 text-left text-sm font-medium text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand"
+          aria-haspopup="dialog"
+          :aria-expanded="logoutOpen"
+          aria-controls="logout-confirmation-dialog"
+          @click="logoutOpen = true"
+        >
+          Log Out
+        </button>
         <a
           v-else
           href="/login"
-          class="rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white outline-none transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-brand"
+          class="rounded-md bg-brand px-3 py-2 text-sm font-semibold text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand"
         >
           Log In
         </a>
@@ -114,17 +128,28 @@ function linkClasses(href: string) {
           </a>
         </li>
         <li v-if="currentUser">
-          <LogoutDropdown menu-id="logout-menu-mobile" />
+          <button
+            type="button"
+            class="w-full rounded-md bg-brand px-3 py-2 text-left text-sm font-medium text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand"
+            aria-haspopup="dialog"
+            :aria-expanded="logoutOpen"
+            aria-controls="logout-confirmation-dialog"
+            @click="logoutOpen = true"
+          >
+            Log Out
+          </button>
         </li>
         <li v-else>
           <a
             href="/login"
-            class="block rounded-md bg-blue-600 px-3 py-2 text-center text-base font-semibold text-white outline-none transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-brand"
+            class="block rounded-md bg-brand px-3 py-2 text-center text-base font-semibold text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand"
           >
             Log In
           </a>
         </li>
       </ul>
     </div>
+
+    <LogoutConfirmation id="logout-confirmation-dialog" :open="logoutOpen" @close="logoutOpen = false" />
   </header>
 </template>
