@@ -10,6 +10,7 @@ import type { Role } from './teamMembers.ts'
 import { sessions } from './sessions.ts'
 import { users } from './users.ts'
 import { anchorLinks } from './anchorLinks.ts'
+import { issueBlockers } from './issueBlockers.ts'
 
 export const usersRelations = relations(users, ({ many }) => ({
   // posts: many(posts),
@@ -34,10 +35,27 @@ export const columnsRelations = relations(columns, ({ one, many }) => ({
   issues: many(issues),
 }))
 
-export const issuesRelations = relations(issues, ({ one }) => ({
+export const issuesRelations = relations(issues, ({ one, many }) => ({
   column: one(columns, { fields: [issues.columnId], references: [columns.id] }),
   type: one(types, { fields: [issues.typeId], references: [types.id] }),
   assignee: one(users, { fields: [issues.assigneeId], references: [users.id] }),
+  // Rows where this issue is the blocker → the issues it blocks.
+  blocks: many(issueBlockers, { relationName: 'blocker' }),
+  // Rows where this issue is the one being blocked → the issues blocking it.
+  blockedBy: many(issueBlockers, { relationName: 'blocked' }),
+}))
+
+export const issueBlockersRelations = relations(issueBlockers, ({ one }) => ({
+  blocker: one(issues, {
+    fields: [issueBlockers.blockerId],
+    references: [issues.id],
+    relationName: 'blocker',
+  }),
+  blocked: one(issues, {
+    fields: [issueBlockers.blockedId],
+    references: [issues.id],
+    relationName: 'blocked',
+  }),
 }))
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({

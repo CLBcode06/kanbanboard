@@ -57,6 +57,13 @@
       "when": 1796393024451,
       "tag": "0007_uneven_black_tarantula",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796485390605,
+      "tag": "0008_kind_spacker_dave",
+      "breakpoints": true
     }
   ]
 }
