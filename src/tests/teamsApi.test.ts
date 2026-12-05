@@ -55,6 +55,22 @@ describe('team requests', () => {
     expectSessionHeaders()
   })
 
+  it('createTeam: POST /api/teams with the title and description', async () => {
+    respond(201, { id: TEAM_ID, title: 'Core', description: 'The core team' })
+
+    const result = await api.createTeam({ title: 'Core', description: 'The core team' })
+
+    expect(result).toMatchObject({ id: TEAM_ID }) // the page uses this id to open the new team
+    expect(lastCall().url).toBe('/api/teams')
+    expect(lastCall().options.method).toBe('POST')
+    expect(JSON.parse(lastCall().options.body as string)).toEqual({
+      title: 'Core',
+      description: 'The core team',
+    })
+    // No owner id is sent: the server makes the logged-in user the owner.
+    expectSessionHeaders()
+  })
+
   it('getTeam: GET /api/teams/:teamId with the session token', async () => {
     respond(200, { id: TEAM_ID, title: 'Core', members: [] })
 
