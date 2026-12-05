@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { api } from '@/api.ts'
 import { currentUser } from '@/stores/auth'
@@ -42,6 +42,51 @@ const teams = ref<TeamSummary[]>([])
 const loading = ref(true)
 const error = ref('')
 
+// Same look as the team page's forms.
+const inputClass =
+  'mt-1 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30'
+const buttonClass =
+  'rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
+
+// ---- Create team panel ----
+const createOpen = ref(false)
+const titleInput = ref<HTMLInputElement | null>(null)
+const newTitle = ref('')
+const newDescription = ref('')
+const createError = ref('')
+const creating = ref(false)
+
+async function openCreate() {
+  newTitle.value = ''
+  newDescription.value = ''
+  createError.value = ''
+  createOpen.value = true
+  await nextTick() // wait for the panel to appear before focusing the title box
+  titleInput.value?.focus()
+}
+
+function closeCreate() {
+  createOpen.value = false
+  createError.value = ''
+}
+
+async function createTeam() {
+  createError.value = ''
+  if (!newTitle.value.trim() || !newDescription.value.trim()) {
+    createError.value = 'Enter a title and a description'
+    return
+  }
+  creating.value = true
+  try {
+    const team = await api.createTeam({ title: newTitle.value, description: newDescription.value })
+    await router.push(`/teams/${team.id}`) // straight to the new team, to add members
+  } catch (e) {
+    createError.value = (e as Error).message
+  } finally {
+    creating.value = false
+  }
+}
+
 onMounted(async () => {
   if (!currentUser.value) return // being redirected to /login
   try {
@@ -56,12 +101,52 @@ onMounted(async () => {
 
 <template>
   <main class="mx-auto max-w-2xl px-4 py-10">
-    <h1 class="text-2xl font-semibold text-text-main">My teams</h1>
+    <div class="flex items-center justify-between gap-4">
+      <h1 class="text-2xl font-semibold text-text-main">My teams</h1>
+      <button
+        v-if="!createOpen"
+        type="button"
+        class="rounded-lg border border-brand px-3 py-1.5 text-sm font-medium text-brand transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        @click="openCreate"
+      >
+        + New team
+      </button>
+    </div>
+
+    <!-- Create team panel -->
+    <form
+      v-if="createOpen"
+      class="mt-6 space-y-4 rounded-xl border border-border bg-background p-5 shadow-sm"
+      @submit.prevent="createTeam"
+    >
+      <h2 class="font-semibold text-text-main">New team</h2>
+      <label class="block">
+        <span class="text-sm font-medium text-text-main">Title</span>
+        <input ref="titleInput" v-model="newTitle" maxlength="100" :class="inputClass" />
+      </label>
+      <label class="block">
+        <span class="text-sm font-medium text-text-main">Description</span>
+        <textarea v-model="newDescription" maxlength="500" rows="3" :class="inputClass"></textarea>
+      </label>
+      <div class="flex items-center justify-end gap-3">
+        <p v-if="createError" class="mr-auto text-sm text-red-700">{{ createError }}</p>
+        <button
+          type="button"
+          class="rounded-lg px-3 py-2 text-sm text-text-secondary transition-colors hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          @click="closeCreate"
+        >
+          Cancel
+        </button>
+        <button type="submit" :class="buttonClass" :disabled="creating">
+          {{ creating ? 'Creating…' : 'Create' }}
+        </button>
+      </div>
+    </form>
 
     <p v-if="loading" class="mt-4 text-text-secondary">Loading teams…</p>
     <p v-else-if="error" class="mt-4 text-red-700">{{ error }}</p>
     <p v-else-if="teams.length === 0" class="mt-4 text-text-secondary">
-      You are not in any teams yet.
+      You are not in any teams yet. Create one with <strong>+ New team</strong>.
     </p>
 
     <ul

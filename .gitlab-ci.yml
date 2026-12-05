@@ -1,0 +1,46 @@
+stages:
+  - check
+  - test
+  - build
+
+default:
+  image: node:22 # full image has python/make/g++ for better-sqlite3
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+
+lint:
+  stage: check
+  script:
+    - npm run lint
+    - npm run format:check
+
+type-check:
+  stage: check
+  script:
+    - npm run type-check
+
+test:
+  stage: test
+  script:
+    - npm run test:coverage # fails if coverage drops below 60%
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+    paths: [coverage/]
+    expire_in: 1 week
+
+build:
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 week
