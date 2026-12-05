@@ -195,6 +195,12 @@ export const api = {
 
   getTeam: (teamId: string) => request<TeamWithMembers>(`/api/teams/${teamId}`),
 
+  createTeam: (data: { title: string; description: string }) =>
+       request<Team>('/api/teams', {
+           method: 'POST',
+           body: JSON.stringify(data),
+       }),
+
   updateTeam: (teamId: string, patch: { title?: string; description?: string }) =>
     request<Team>(`/api/teams/${teamId}`, {
       method: 'PATCH',
