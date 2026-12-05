@@ -5,7 +5,7 @@ import { computed } from 'vue'
 
 const props = defineProps<{
   issue: Issue
-  issueType?: Type | null 
+  issueType?: Type | null
   assigneeName?: string | null
 }>()
 
@@ -87,15 +87,12 @@ const assigneeInitials = computed(() => {
   return displayAssignee.value.slice(0, 2).toUpperCase()
 })
 
-
 const typeBadgeStyle = computed(() => {
   const rawColor = props.issueType?.colourHex
   if (rawColor === null || rawColor === undefined) return undefined
 
   const hex =
-    typeof rawColor === 'number'
-      ? `#${rawColor.toString(16).padStart(6, '0')}`
-      : String(rawColor)
+    typeof rawColor === 'number' ? `#${rawColor.toString(16).padStart(6, '0')}` : String(rawColor)
 
   return {
     borderColor: hex,
@@ -111,20 +108,12 @@ const typeBadgeStyle = computed(() => {
     :class="deadlineMeta.urgencyClass"
     @click="emit('edit', issue)"
   >
-  <div class="flex items-center justify-between gap-2">
-      <span
-        class="issue-type-badge"
-        :class="typeMeta.className"
-        :style="typeBadgeStyle"
-      >
+    <div class="flex items-center justify-between gap-2">
+      <span class="issue-type-badge" :class="typeMeta.className" :style="typeBadgeStyle">
         {{ typeMeta.label }}
       </span>
 
-      <span
-        v-if="deadlineMeta.label"
-        class="issue-due-pill"
-        :class="deadlineMeta.pillClass"
-      >
+      <span v-if="deadlineMeta.label" class="issue-due-pill" :class="deadlineMeta.pillClass">
         <span>{{ deadlineMeta.label }}</span>
       </span>
     </div>
@@ -144,10 +133,20 @@ const typeBadgeStyle = computed(() => {
       </span>
       <span
         class="truncate text-xs font-medium"
-        :class="displayAssignee === 'Unassigned' ? 'text-text-secondary italic' : 'text-text-secondary'"
+        :class="
+          displayAssignee === 'Unassigned' ? 'text-text-secondary italic' : 'text-text-secondary'
+        "
       >
         {{ displayAssignee }}
       </span>
     </div>
   </article>
 </template>
+
+<style scoped>
+
+.issue-card:focus {
+  border: var(--color-brand-hover) solid 3px;
+}
+
+</style>

@@ -131,7 +131,7 @@ describe('/api/issues', () => {
       context: '  Frontend  ',
       columnId,
       typeId,
-      importanceWeight: 3,
+      importanceWeight: 'medium',
       dueDate: '2026-12-01',
     })
 
@@ -140,7 +140,7 @@ describe('/api/issues', () => {
     expect(res.json.description).toBe('Trimmed description')
     expect(res.json.context).toBe('Frontend')
     expect(res.json.position).toBe(1)
-    expect(res.json.importanceWeight).toBe(3)
+    expect(res.json.importanceWeight).toBe('medium')
     expect(res.json.dueDate).toBe(new Date('2026-12-01').toISOString())
   })
 

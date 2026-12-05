@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
-import { ref } from 'vue'
-import type { Issue } from '../../server/db/schema/issues'
+import { ref, nextTick } from 'vue'
+import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
 import '../assets/css/board.css'
+import { api } from "../api.ts"
 
 const props = defineProps<{
   projectId: string
@@ -28,6 +29,8 @@ const {
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
 const editingIssue = ref<Issue | null>(null)
+const draggedIssue = ref<Issue | null>(null)
+const dragOverColumnId = ref<string | null>(null)
 
 const openCreateModal = (columnId: string) => {
   editingIssue.value = null
@@ -40,6 +43,109 @@ const openEditModal = (issue: Issue) => {
   activeColumnId.value = issue.columnId
   isModalOpen.value = true
 }
+
+const onDragStart = (e: DragEvent, issue: Issue) => {
+  draggedIssue.value = issue
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', issue.id) // Firefox won't drag without data set
+  }
+}
+
+const onDragEnd = () => {
+  draggedIssue.value = null
+  dragOverColumnId.value = null
+}
+
+const isMoving = ref(false)
+
+const moveIssue = async (issue: Issue, columnId: string) => {
+  if (issue.columnId === columnId) return
+
+  const from = sortedColumns.value.find((c) => c.id === issue.columnId)
+  const to = sortedColumns.value.find((c) => c.id === columnId)
+  if (!from || !to) return
+
+  const position = Math.max(-1, ...(to.issues ?? []).map((i) => i.position ?? 0)) + 1
+
+  // Optimistic update (this runs synchronously, before the first await)
+  from.issues = (from.issues ?? []).filter((i) => i.id !== issue.id)
+  to.issues = [...(to.issues ?? []), { ...issue, columnId, position }]
+
+  isMoving.value = true
+  try {
+    await api.updateIssue(issue.id, { columnId, position })
+  } catch (err) {
+    console.error('Failed to move issue:', err)
+  } finally {
+    await fetchBoard()
+    isMoving.value = false
+  }
+}
+
+const onDrop = async (columnId: string) => {
+  const issue = draggedIssue.value
+  dragOverColumnId.value = null
+  if (issue) await moveIssue(issue, columnId)
+}
+
+const focusIssue = async (id: string) => {
+  await nextTick()
+  document.querySelector<HTMLElement>(`[data-issue-id="${id}"]`)?.focus()
+}
+
+const reorderIssue = async (issue: Issue, direction: -1 | 1) => {
+  const column = sortedColumns.value.find((c) => c.id === issue.columnId)
+  if (!column?.issues) return
+
+  const list = [...column.issues]
+  const idx = list.findIndex((i) => i.id === issue.id)
+  const newIdx = idx + direction
+  if (idx === -1 || newIdx < 0 || newIdx >= list.length) return // already at top/bottom
+
+      ;[list[idx], list[newIdx]] = [list[newIdx], list[idx]]
+
+  // Renumber the whole column so null/duplicate positions get cleaned up too
+  const renumbered = list.map((i, index) => ({ ...i, position: index }))
+  const changed = renumbered.filter((i, index) => i.position !== list[index].position)
+
+  // Optimistic update (runs before the first await)
+  column.issues = renumbered
+
+  isMoving.value = true
+  try {
+    await Promise.all(changed.map((i) => api.updateIssue(i.id, { position: i.position })))
+  } catch (err) {
+    console.error('Failed to reorder issue:', err)
+  } finally {
+    await fetchBoard()
+    isMoving.value = false
+  }
+}
+
+const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
+  if (!e.altKey || e.target !== e.currentTarget) return
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+  e.preventDefault() // stops browser Back and page scrolling
+  if (isMoving.value) return
+
+  let action: Promise<void> | undefined
+
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    action = reorderIssue(issue, e.key === 'ArrowUp' ? -1 : 1)
+  } else {
+    const cols = sortedColumns.value
+    const idx = cols.findIndex((c) => c.id === issue.columnId)
+    const target = cols[idx + (e.key === 'ArrowRight' ? 1 : -1)]
+    if (target) action = moveIssue(issue, target.id)
+  }
+
+  if (!action) return
+  await focusIssue(issue.id) // after the optimistic update
+  await action
+  await focusIssue(issue.id) // after fetchBoard re-renders
+}
+
 </script>
 <template>
   <div class="kanban-board">
@@ -47,19 +153,21 @@ const openEditModal = (issue: Issue) => {
       <div v-if="isLoading">Loading...</div>
       <div v-else-if="error">{{ error }}</div>
       <div v-else>
-      <h1 class="board-title mb-4 text-xl font-bold">{{ project?.name ?? 'Untitled Project' }}</h1>
+        <h1 class="board-title mb-4 text-xl font-bold">
+          {{ project?.name ?? 'Untitled Project' }}
+        </h1>
 
-      <header class="board-header mb-4 flex items-center justify-between">
-        <AnchorLinks :project-id="projectId" />
-        <div class="flex items-center gap-2">
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm
-              placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
-            placeholder="Search issues or assignees"
-            aria-label="Search issues"
-          />
+        <header class="board-header mb-4 flex items-center justify-between">
+          <AnchorLinks :project-id="projectId" />
+          <div class="flex items-center gap-2">
+            <input
+              v-model="searchQuery"
+              type="search"
+              class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm
+                placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
+              placeholder="Search issues or assignees"
+              aria-label="Search issues"
+            />
             <button
               class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
               title="add_issue"
@@ -67,7 +175,7 @@ const openEditModal = (issue: Issue) => {
             >
               New Issue +
             </button>
-        </div>
+          </div>
         </header>
         <div
           class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
@@ -75,7 +183,12 @@ const openEditModal = (issue: Issue) => {
           <div
             v-for="column in displayColumns"
             :key="column.id"
-            class=" flex min-h-[75vh] flex-col rounded-xl border border-stone-200 bg-stone-100/80 p-3.5"
+            class="flex min-h-[75vh] flex-col rounded-xl border p-3.5 transition-colors"
+            :class="dragOverColumnId === column.id
+            ? 'border-stone-400 bg-stone-200/80'
+            : 'border-stone-200 bg-stone-100/80'"
+            @dragover.prevent="dragOverColumnId = column.id"
+            @drop.prevent="onDrop(column.id)"
           >
             <header class="column-header mb-3 flex items-center justify-between">
               <h2 class="column-title text-sm font-semibold">{{ column.name }}</h2>
@@ -88,20 +201,29 @@ const openEditModal = (issue: Issue) => {
               </button>
             </header>
 
-            <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto p-1">
+            <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
               <IssueCard
-                v-for="issue in column.issues ?? []"
-                :key="issue.id"
-                :issue="issue"
-                :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
-                :class="[
-                  'issue-card flex-shrink-0',
-                  isSearchActive && searchMatchIds.has(issue.id)
-                    ? 'outline outline-2 outline-amber-400'
-                    : '',
-                  isSearchActive && !searchMatchIds.has(issue.id) ? 'opacity-40 saturate-50' : '',
-                ]"
-                @edit="openEditModal"
+                  v-for="issue in column.issues ?? []"
+                  :key="issue.id"
+                  :issue="issue"
+                  :data-issue-id="issue.id"
+                  :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
+                  tabindex="0"
+                  aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                  class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
+                  :class="[
+                    'issue-card flex-shrink-0',
+                    {
+                      'outline outline-2 outline-amber-400': isSearchActive && searchMatchIds.has(issue.id),
+                      'opacity-40 saturate-50': isSearchActive && !searchMatchIds.has(issue.id),
+                      'opacity-40': draggedIssue?.id === issue.id,
+                    },
+                  ]"
+                  draggable="true"
+                  @dragstart="onDragStart($event, issue)"
+                  @dragend="onDragEnd"
+                  @keydown="onCardKeydown($event, issue)"
+                  @edit="openEditModal"
               />
 
               <!-- Empty column -->

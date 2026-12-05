@@ -17,7 +17,10 @@ async function makeProject(email: string) {
     .insert(users)
     .values({ firstName: 'Test', lastName: 'User', email, password: 'test-password' })
     .returning()
-  const [project] = await db.insert(projects).values({ name: 'Board', ownerId: owner.id }).returning()
+  const [project] = await db
+    .insert(projects)
+    .values({ name: 'Board', ownerId: owner.id })
+    .returning()
   return project
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Setting } from '@/types/settings.ts'
-import {ref} from "vue";
+import { ref } from 'vue'
 
 const setting = defineModel<Setting>({ required: true })
 
@@ -41,42 +41,42 @@ function onBoolean(e: Event) {
     <label :for="setting.key">{{ setting.label }}</label>
 
     <input
-        v-if="setting.type === 'string'"
-        :id="setting.key"
-        type="text"
-        :value="setting.value"
-        :placeholder="setting.placeholder"
-        @input="onString"
+      v-if="setting.type === 'string'"
+      :id="setting.key"
+      type="text"
+      :value="setting.value"
+      :placeholder="setting.placeholder"
+      @input="onString"
     />
 
     <input
-        v-else-if="setting.type === 'email'"
-        :id="setting.key"
-        type="email"
-        autocomplete="email"
-        :value="setting.value"
-        :placeholder="setting.placeholder ?? 'name@example.com'"
-        :class="{ invalid: emailInvalid }"
-        @input="onEmail"
+      v-else-if="setting.type === 'email'"
+      :id="setting.key"
+      type="email"
+      autocomplete="email"
+      :value="setting.value"
+      :placeholder="setting.placeholder ?? 'name@example.com'"
+      :class="{ invalid: emailInvalid }"
+      @input="onEmail"
     />
 
     <input
-        v-else-if="setting.type === 'colour'"
-        :id="setting.key"
-        type="color"
-        :value="setting.value"
-        @input="onString"
+      v-else-if="setting.type === 'colour'"
+      :id="setting.key"
+      type="color"
+      :value="setting.value"
+      @input="onString"
     />
 
     <input
-        v-else-if="setting.type === 'int'"
-        :id="setting.key"
-        type="number"
-        :value="setting.value"
-        :min="setting.min"
-        :max="setting.max"
-        :step="setting.step ?? 1"
-        @change="onInt"
+      v-else-if="setting.type === 'int'"
+      :id="setting.key"
+      type="number"
+      :value="setting.value"
+      :min="setting.min"
+      :max="setting.max"
+      :step="setting.step ?? 1"
+      @change="onInt"
     />
 
     <input
@@ -113,7 +113,7 @@ function onBoolean(e: Event) {
   color: #78716c;
 }
 
-.setting input[type="color"] {
+.setting input[type='color'] {
   border: 1px solid #d6d3d1;
   border-radius: 6px;
   height: 100%;
@@ -122,9 +122,9 @@ function onBoolean(e: Event) {
   outline: none;
 }
 
-.setting input[type="text"],
-.setting input[type="email"],
-.setting input[type="number"] {
+.setting input[type='text'],
+.setting input[type='email'],
+.setting input[type='number'] {
   padding: 0.4rem 0.6rem;
   border: 1px solid #d6d3d1;
   border-radius: 6px;
@@ -132,8 +132,8 @@ function onBoolean(e: Event) {
   outline: none;
 }
 
-.setting input[type="text"],
-.setting input[type="email"] {
+.setting input[type='text'],
+.setting input[type='email'] {
   width: 14rem;
 }
 
@@ -142,10 +142,10 @@ function onBoolean(e: Event) {
   text-align: right;
 }
 
-.setting input[type="text"]:focus,
-.setting input[type="email"]:focus,
-.setting input[type="color"]:focus,
-.setting input[type="number"]:focus {
+.setting input[type='text']:focus,
+.setting input[type='email']:focus,
+.setting input[type='color']:focus,
+.setting input[type='number']:focus {
   border-color: #78716c;
   box-shadow: 0 0 0 3px rgba(120, 113, 108, 0.15);
 }

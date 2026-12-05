@@ -109,7 +109,7 @@ projectsRouter.post('/', (req, res) => {
           title: type.title,
           colourHex: type.colourHex,
           projectId: newProject.id,
-        }))
+        })),
       )
       .run()
 

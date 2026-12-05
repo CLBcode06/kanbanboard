@@ -1,23 +1,22 @@
-
 import type {
-    AnchorLink,
-    NewUser,
-    User,
-    ProjectSettings,
-    Role,
-    Team,
-    TeamSummary,
-    TeamWithMembers,
-    Column,
-    Project,
-    Issue,
-    Type,
+  AnchorLink,
+  NewUser,
+  User,
+  ProjectSettings,
+  Role,
+  Team,
+  TeamSummary,
+  TeamWithMembers,
+  Column,
+  Project,
+  Issue,
+  Type,
 } from '../server/db/schema'
 
 import { sessionToken } from './stores/auth'
 
 export type ProjectWithColumns = Project & {
-    columns?: Column[]
+  columns?: Column[]
 }
 
 // The assignee's public profile as returned by GET /api/issues/:columnId
@@ -26,74 +25,66 @@ export type IssueAssignee = Pick<User, 'id' | 'firstName' | 'lastName' | 'email'
 
 export type IssueWithAssignee = Issue & { assignee?: IssueAssignee | null }
 
-type CurrentUser = Pick<
-    User,
-    'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'
->
+type CurrentUser = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
 
 type CurrentUserResponse = {
-    user: CurrentUser
+  user: CurrentUser
 }
 
-async function request<T>(
-    url: string,
-    options: RequestInit = {},
-): Promise<T> {
-    const headers = new Headers(options.headers)
+async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers)
 
-    headers.set('Content-Type', 'application/json')
+  headers.set('Content-Type', 'application/json')
 
-    // Automatically include the current session token when available.
-    if (sessionToken.value) {
-        headers.set('Authorization', `Bearer ${sessionToken.value}`)
-    }
+  // Automatically include the current session token when available.
+  if (sessionToken.value) {
+    headers.set('Authorization', `Bearer ${sessionToken.value}`)
+  }
 
-    const res = await fetch(url, {
-        ...options,
-        headers,
-    })
+  const res = await fetch(url, {
+    ...options,
+    headers,
+  })
 
-    if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data.error ?? `Request failed (${res.status})`)
-    }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new Error(data.error ?? `Request failed (${res.status})`)
+  }
 
-    return (res.status === 204 ? undefined : await res.json()) as T
+  return (res.status === 204 ? undefined : await res.json()) as T
 }
 
 type TeamMember = {
-    teamId: string
-    userId: string
-    role: Role
-    joinedAt: string
+  teamId: string
+  userId: string
+  role: Role
+  joinedAt: string
 }
 
 type TeamCandidate = {
-    userId: string
-    firstName: string
-    lastName: string
-    email: string
+  userId: string
+  firstName: string
+  lastName: string
+  email: string
 }
 
 type LoginResponse = {
-    token: string
-    user: CurrentUser
+  token: string
+  user: CurrentUser
 }
 
 export const api = {
-    createUser: (
-        data: Pick<NewUser, 'firstName' | 'lastName' | 'email' | 'password'>,
-    ) =>
-        request<User>('/api/users', {
-            method: 'POST',
-            body: JSON.stringify(data),
-        }),
+  createUser: (data: Pick<NewUser, 'firstName' | 'lastName' | 'email' | 'password'>) =>
+    request<User>('/api/users', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
-    login: (data: Pick<NewUser, 'email' | 'password'>) =>
-        request<LoginResponse>('/api/auth/login', {
-            method: 'POST',
-            body: JSON.stringify(data),
-        }),
+  login: (data: Pick<NewUser, 'email' | 'password'>) =>
+    request<LoginResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
     // Invalidate the current session server-side. The Authorization header
     // is attached automatically by request().
@@ -106,142 +97,134 @@ export const api = {
     getCurrentUser: () =>
         request<CurrentUserResponse>('/api/auth/me'),
 
-    deleteUser: (id: string) =>
-        request<void>(`/api/users/${id}`, {
-            method: 'DELETE',
-        }),
+  deleteUser: (id: string) =>
+    request<void>(`/api/users/${id}`, {
+      method: 'DELETE',
+    }),
 
-    getUserSettings: (userId: string) =>
-        request<Record<string, any>>(`/api/user-settings/${userId}`),
+  getUserSettings: (userId: string) => request<Record<string, any>>(`/api/user-settings/${userId}`),
 
-    updateUserSettings: (userId: string, settings: Record<string, any>) =>
-        request<Record<string, any>>(`/api/user-settings/${userId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ settings }),
-        }).catch((e) => {
-            console.error('request failed:', e)
-            throw e
-        }),
+  updateUserSettings: (userId: string, settings: Record<string, any>) =>
+    request<Record<string, any>>(`/api/user-settings/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ settings }),
+    }).catch((e) => {
+      console.error('request failed:', e)
+      throw e
+    }),
 
-    getProjectSettings: (projectId: string) =>
-        request<ProjectSettings>(`/api/project-settings/${projectId}`),
+  getProjectSettings: (projectId: string) =>
+    request<ProjectSettings>(`/api/project-settings/${projectId}`),
 
-    updateProjectSettings: (projectId: string, settings: Record<string, any>) =>
-        request<Record<string, any>>(`/api/project-settings/${projectId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ settings }),
-        }).catch((e) => {
-            console.error('request failed:', e)
-            throw e
-        }),
+  updateProjectSettings: (projectId: string, settings: Record<string, any>) =>
+    request<Record<string, any>>(`/api/project-settings/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ settings }),
+    }).catch((e) => {
+      console.error('request failed:', e)
+      throw e
+    }),
 
-    // Kanban board related
-    getColumns: (projectId: string) =>
-        request<Column[]>(`/api/columns/${projectId}`),
+  // Kanban board related
+  getColumns: (projectId: string) => request<Column[]>(`/api/columns/${projectId}`),
 
-    getProject: (projectId: string) =>
-        request<ProjectWithColumns>(`/api/projects/${projectId}`),
+  getProject: (projectId: string) => request<ProjectWithColumns>(`/api/projects/${projectId}`),
 
-    // Projects page (Issue #9). The owner is always derived from the session
-    // server-side, so the client never sends an ownerId.
-    listProjects: () =>
-        request<Project[]>('/api/projects'),
+  // Projects page (Issue #9). The owner is always derived from the session
+  // server-side, so the client never sends an ownerId.
+  listProjects: () => request<Project[]>('/api/projects'),
 
-    createProject: (data: { name: string }) =>
-        request<Project>('/api/projects', {
-            method: 'POST',
-            body: JSON.stringify(data),
-        }),
+  createProject: (data: { name: string }) =>
+    request<Project>('/api/projects', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
-    renameProject: (id: string, data: { name: string }) =>
-        request<Project>(`/api/projects/${id}`, {
-            method: 'PATCH',
-            body: JSON.stringify(data),
-        }),
+  renameProject: (id: string, data: { name: string }) =>
+    request<Project>(`/api/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
 
-    deleteProject: (id: string) =>
-        request<void>(`/api/projects/${id}`, {
-            method: 'DELETE',
-        }),
+  deleteProject: (id: string) =>
+    request<void>(`/api/projects/${id}`, {
+      method: 'DELETE',
+    }),
 
     getIssues: (columnId: string) =>
         request<IssueWithAssignee[]>(`/api/issues/${columnId}`),
 
-    getProjectMembers: (projectId: string) =>
+  getProjectMembers: (projectId: string) =>
     request<{ id: string; name: string }[]>(`/api/projects/${projectId}/members`),
 
   createIssue: (data: {
-        name: string
-        description: string
-        context: string
-        columnId: string
-        typeId: string
-        importanceWeight?: 'low' | 'medium' | 'high' | 'critical'
+    name: string
+    description: string
+    context: string
+    columnId: string
+    typeId: string
+    importanceWeight?: 'low' | 'medium' | 'high' | 'critical'
     position?: number
-        dueDate?: string | null
-    }) =>
-        request<Issue>('/api/issues', {
-            method: 'POST',
-            body: JSON.stringify(data),
-        }),
+    dueDate?: string | null
+  }) =>
+    request<Issue>('/api/issues', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
-    updateIssue: (id: string, data: Partial<Issue>) =>
-        request<Issue>(`/api/issues/${id}`, {
-            method: 'PATCH',
-            body: JSON.stringify(data),
-        }),
+  updateIssue: (id: string, data: Partial<Issue>) =>
+    request<Issue>(`/api/issues/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
 
-    deleteIssue: (id: string) =>
-        request<void>(`/api/issues/${id}`, {
-            method: 'DELETE',
-        }),
+  deleteIssue: (id: string) =>
+    request<void>(`/api/issues/${id}`, {
+      method: 'DELETE',
+    }),
 
-    getAnchorLinks: (projectId: string) =>
-        request<AnchorLink[]>(`/api/anchor-links/${projectId}`),
+  getAnchorLinks: (projectId: string) => request<AnchorLink[]>(`/api/anchor-links/${projectId}`),
 
-    updateAnchorLink: (id: string, data: { link?: string; title?: string }) =>
-        request<AnchorLink>(`/api/anchor-links/${id}`, {
-            method: 'PATCH',
-            body: JSON.stringify(data),
-        }),
+  updateAnchorLink: (id: string, data: { link?: string; title?: string }) =>
+    request<AnchorLink>(`/api/anchor-links/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
 
-    getTeams: () => request<TeamSummary[]>('/api/teams'),
+  getTeams: () => request<TeamSummary[]>('/api/teams'),
 
-    createTeam: (data: { title: string; description: string }) =>
-        request<Team>('/api/teams', {
-            method: 'POST',
-            body: JSON.stringify(data),
-        }),
+  getTeam: (teamId: string) => request<TeamWithMembers>(`/api/teams/${teamId}`),
 
-    getTeam: (teamId: string) => request<TeamWithMembers>(`/api/teams/${teamId}`),
+  createTeam: (data: { title: string; description: string }) =>
+       request<Team>('/api/teams', {
+           method: 'POST',
+           body: JSON.stringify(data),
+       }),
 
-    updateTeam: (teamId: string, patch: { title?: string; description?: string }) =>
-        request<Team>(`/api/teams/${teamId}`, {
-            method: 'PATCH',
-            body: JSON.stringify(patch),
-        }),
+  updateTeam: (teamId: string, patch: { title?: string; description?: string }) =>
+    request<Team>(`/api/teams/${teamId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
 
-    addTeamMember: (teamId: string, member: { userId: string; role?: Role }) =>
-        request<TeamMember>(`/api/teams/${teamId}/members`, {
-            method: 'POST',
-            body: JSON.stringify(member),
-        }),
+  addTeamMember: (teamId: string, member: { userId: string; role?: Role }) =>
+    request<TeamMember>(`/api/teams/${teamId}/members`, {
+      method: 'POST',
+      body: JSON.stringify(member),
+    }),
 
-    removeTeamMember: (teamId: string, memberId: string) =>
-        request<void>(`/api/teams/${teamId}/members/${memberId}`, {
-            method: 'DELETE',
-        }),
+  removeTeamMember: (teamId: string, memberId: string) =>
+    request<void>(`/api/teams/${teamId}/members/${memberId}`, {
+      method: 'DELETE',
+    }),
 
-    findTeamCandidate: (teamId: string, email: string) =>
-        request<TeamCandidate>(
-            `/api/teams/${teamId}/candidates?email=${encodeURIComponent(email)}`,
-        ),
+  findTeamCandidate: (teamId: string, email: string) =>
+    request<TeamCandidate>(`/api/teams/${teamId}/candidates?email=${encodeURIComponent(email)}`),
 
-    transferOwnership: (teamId: string, newOwnerId: string) =>
-        request<TeamWithMembers>(`/api/teams/${teamId}/owner`, {
-            method: 'PATCH',
-            body: JSON.stringify({ userId: newOwnerId }),
-        }),
-  getTypes: (projectId: string) =>
-    request<Type[]>(`/api/types/${projectId}`),
+  transferOwnership: (teamId: string, newOwnerId: string) =>
+    request<TeamWithMembers>(`/api/teams/${teamId}/owner`, {
+      method: 'PATCH',
+      body: JSON.stringify({ userId: newOwnerId }),
+    }),
+  getTypes: (projectId: string) => request<Type[]>(`/api/types/${projectId}`),
 }

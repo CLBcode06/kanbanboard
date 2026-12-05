@@ -4,11 +4,13 @@ import KanbanBoard from '../components/KanbanBoard.vue'
 import IssueModal from '../components/IssueModal.vue'
 import IssueCard from '../components/IssueCard.vue'
 import type { Issue } from '../../server/db/schema/issues'
-import { api } from '../api'
+import type { Column } from '../../server/db/schema/columns'
+import { api, type ProjectWithColumns } from '../api'
 
 vi.mock('../api', () => ({
   api: {
     getProject: vi.fn(),
+    getColumns: vi.fn(),
     getTypes: vi.fn(),
     getProjectMembers: vi.fn(),
     getIssues: vi.fn(),
@@ -51,7 +53,9 @@ describe('KanbanBoard.vue', () => {
     vi.clearAllMocks()
     vi.mocked(api.getProject).mockResolvedValue(mockProject)
     vi.mocked(api.getIssues).mockResolvedValue([])
-    vi.mocked(api.getTypes).mockResolvedValue([{ id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },])
+    vi.mocked(api.getTypes).mockResolvedValue([
+      { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+    ])
     vi.mocked(api.getProjectMembers).mockResolvedValue([])
 
     // Ensure native <dialog> methods work in Vitest's DOM environment
@@ -71,9 +75,10 @@ describe('KanbanBoard.vue', () => {
     expect(api.getProject).not.toHaveBeenCalled()
     expect(wrapper.find('h1').text()).toBe('Untitled Project')
 
-    const headings = wrapper.findAll('h2')
-    .filter((h) => !h.element.closest('dialog'))
-    .map((h) => h.text())
+    const headings = wrapper
+      .findAll('h2')
+      .filter((h) => !h.element.closest('dialog'))
+      .map((h) => h.text())
     expect(headings).toEqual(['To Do', 'In Progress', 'In Review', 'Done'])
   })
 
@@ -87,9 +92,10 @@ describe('KanbanBoard.vue', () => {
     expect(api.getProject).toHaveBeenCalledWith('proj-1')
     expect(wrapper.find('h1').text()).toBe('Sprint 1')
 
-    const headings = wrapper.findAll('h2')
-    .filter((h) => !h.element.closest('dialog'))
-    .map((h) => h.text())
+    const headings = wrapper
+      .findAll('h2')
+      .filter((h) => !h.element.closest('dialog'))
+      .map((h) => h.text())
     expect(headings).toEqual(['Backlog', 'Doing', 'Done'])
   })
 
@@ -132,17 +138,19 @@ describe('KanbanBoard.vue', () => {
     const textareas = modal.findAll('textarea')
     await textareas[0].setValue('Created from test')
 
-    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>
-      columnId === 'c0'
-        ? [
-            {
-              ...existingIssue,
-              id: 'issue-2',
-              name: 'New Modal Issue',
-              description: 'Created from test',
-            },
-          ]
-        : [],
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(
+        columnId === 'c0'
+          ? [
+              {
+                ...existingIssue,
+                id: 'issue-2',
+                name: 'New Modal Issue',
+                description: 'Created from test',
+              },
+            ]
+          : [],
+      ),
     )
 
     await modal.find('form').trigger('submit.prevent')
@@ -160,8 +168,8 @@ describe('KanbanBoard.vue', () => {
   })
 
   it('opens the modal in edit mode when an IssueCard is clicked and saves changes', async () => {
-    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>
-      columnId === 'c0' ? [existingIssue] : [],
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(columnId === 'c0' ? [existingIssue] : []),
     )
     vi.mocked(api.updateIssue).mockResolvedValue({
       ...existingIssue,
@@ -186,8 +194,8 @@ describe('KanbanBoard.vue', () => {
     expect((nameInput.element as HTMLInputElement).value).toBe('Existing Issue')
     await nameInput.setValue('Updated Task Title')
 
-    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>
-      columnId === 'c0' ? [{ ...existingIssue, name: 'Updated Task Title' }] : [],
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(columnId === 'c0' ? [{ ...existingIssue, name: 'Updated Task Title' }] : []),
     )
 
     await modal.find('form').trigger('submit.prevent')
@@ -204,8 +212,8 @@ describe('KanbanBoard.vue', () => {
   })
 
   it('closes the modal without calling API when cancelled', async () => {
-    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>
-      columnId === 'c0' ? [existingIssue] : [],
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(columnId === 'c0' ? [existingIssue] : []),
     )
 
     const wrapper = mount(KanbanBoard, {
@@ -257,8 +265,8 @@ describe('KanbanBoard.vue search', () => {
   })
 
   const mockIssues = (issues: TestIssue[]) =>
-    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>
-      columnId === 'c0' ? issues : [],
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(columnId === 'c0' ? issues : []),
     )
 
   const mountBoard = async () => {
@@ -360,20 +368,20 @@ describe('KanbanBoard.vue search', () => {
   })
 
   it('reorders within each column without moving cards between columns', async () => {
-    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) => {
-      if (columnId === 'c0') {
-        return [
-          makeIssue({ id: 'a', name: 'Plain One', columnId: 'c0', position: 0 }),
-          makeIssue({ id: 'b', name: 'Zebra Fix', columnId: 'c0', position: 1 }),
-        ]
-      }
-      if (columnId === 'c1') {
-        return [
-          makeIssue({ id: 'c', name: 'Zebra Tune', columnId: 'c1', position: 0 }),
-          makeIssue({ id: 'd', name: 'Plain Two', columnId: 'c1', position: 1 }),
-        ]
-      }
-      return []
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) => {
+      const issues: TestIssue[] =
+        columnId === 'c0'
+          ? [
+              makeIssue({ id: 'a', name: 'Plain One', columnId: 'c0', position: 0 }),
+              makeIssue({ id: 'b', name: 'Zebra Fix', columnId: 'c0', position: 1 }),
+            ]
+          : columnId === 'c1'
+            ? [
+                makeIssue({ id: 'c', name: 'Zebra Tune', columnId: 'c1', position: 0 }),
+                makeIssue({ id: 'd', name: 'Plain Two', columnId: 'c1', position: 1 }),
+              ]
+            : []
+      return Promise.resolve(issues)
     })
     const wrapper = await mountBoard()
 
@@ -432,5 +440,210 @@ describe('KanbanBoard.vue search', () => {
     await searchInput(wrapper).setValue('2')
     expect(columnCards(wrapper, 'To Do')[0].className).toContain('opacity-40')
     expect(columnCards(wrapper, 'In Review')[0].className).toContain('outline-amber-400')
+  })
+
+  it('dims every card and keeps the original order when nothing matches', async () => {
+    mockIssues([
+      makeIssue({ id: 'a', name: 'Alpha Release', position: 0 }),
+      makeIssue({ id: 'b', name: 'Beta Task', position: 1 }),
+    ])
+    const wrapper = await mountBoard()
+
+    await searchInput(wrapper).setValue('zzzz-no-match')
+
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Alpha Release', 'Beta Task'])
+    for (const card of columnCards(wrapper, 'Backlog')) {
+      expect(card.className).toContain('opacity-40')
+      expect(card.className).not.toContain('outline-amber-400')
+    }
+    expect(api.updateIssue).not.toHaveBeenCalled()
+  })
+
+  it('treats a whitespace-only query as no search', async () => {
+    mockIssues([
+      makeIssue({ id: 'a', name: 'Alpha Release', position: 0 }),
+      makeIssue({ id: 'b', name: 'Beta Task', position: 1 }),
+    ])
+    const wrapper = await mountBoard()
+
+    await searchInput(wrapper).setValue('   ')
+
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Alpha Release', 'Beta Task'])
+    for (const card of columnCards(wrapper, 'Backlog')) {
+      expect(card.className).not.toContain('opacity-40')
+      expect(card.className).not.toContain('outline-amber-400')
+    }
+  })
+
+  it('matches an assignee whose last name is empty', async () => {
+    mockIssues([
+      makeIssue({
+        id: 'a',
+        name: 'Widget',
+        position: 0,
+        assignee: {
+          id: 'u1',
+          firstName: 'Cher',
+          lastName: '',
+          email: 'cher@example.com',
+          createdAt: '',
+        },
+      }),
+      makeIssue({ id: 'b', name: 'Gadget', position: 1 }),
+    ])
+    const wrapper = await mountBoard()
+
+    await searchInput(wrapper).setValue('cher')
+
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Widget', 'Gadget'])
+    expect(columnCards(wrapper, 'Backlog')[0].className).toContain('outline-amber-400')
+  })
+
+  it('does not crash or match when an issue has an explicit null assignee', async () => {
+    mockIssues([makeIssue({ id: 'a', name: 'Unassigned Task', position: 0, assignee: null })])
+    const wrapper = await mountBoard()
+
+    await searchInput(wrapper).setValue('nobody')
+
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Unassigned Task'])
+    expect(columnCards(wrapper, 'Backlog')[0].className).toContain('opacity-40')
+    expect(columnCards(wrapper, 'Backlog')[0].className).not.toContain('outline-amber-400')
+  })
+})
+
+describe('KanbanBoard.vue data loading', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.getProject).mockResolvedValue(mockProject)
+    vi.mocked(api.getIssues).mockResolvedValue([])
+    vi.mocked(api.getTypes).mockResolvedValue([
+      { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+    ])
+    vi.mocked(api.getProjectMembers).mockResolvedValue([])
+
+    // Ensure native <dialog> methods work in Vitest's DOM environment
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    })
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+    })
+  })
+
+  it('shows a loading state while the board is being fetched', async () => {
+    let resolveProject!: (value: ProjectWithColumns) => void
+    vi.mocked(api.getProject).mockReturnValueOnce(
+      new Promise<ProjectWithColumns>((resolve) => {
+        resolveProject = resolve
+      }),
+    )
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+
+    expect(wrapper.text()).toContain('Loading...')
+
+    resolveProject(mockProject)
+    await flushPromises()
+    expect(wrapper.find('h1').text()).toBe('Sprint 1')
+  })
+
+  it('falls back to the default issue types when fetching types fails', async () => {
+    vi.mocked(api.getTypes).mockRejectedValueOnce(new Error('Endpoint not mounted'))
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    expect(modal.props('issueTypes').map((t: { id: string }) => t.id)).toEqual([
+      'feature',
+      'bug',
+    ])
+  })
+
+  it('falls back to the default issue types when the endpoint returns an empty list', async () => {
+    vi.mocked(api.getTypes).mockResolvedValueOnce([])
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    expect(modal.props('issueTypes').map((t: { id: string }) => t.id)).toEqual([
+      'feature',
+      'bug',
+    ])
+  })
+
+  it('falls back to no assignees when fetching members fails', async () => {
+    vi.mocked(api.getProjectMembers).mockRejectedValueOnce(new Error('Endpoint not mounted'))
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    expect(modal.props('assignees')).toEqual([])
+  })
+
+  it('fetches columns through the columns endpoint when the project has none nested', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, columns: undefined })
+    vi.mocked(api.getColumns).mockResolvedValue(mockProject.columns)
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(api.getColumns).toHaveBeenCalledWith('proj-1')
+    const headings = wrapper
+      .findAll('h2')
+      .filter((h) => !h.element.closest('dialog'))
+      .map((h) => h.text())
+    expect(headings).toEqual(['Backlog', 'Doing', 'Done'])
+  })
+
+  it('treats columns without a position as coming first', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({
+      ...mockProject,
+      columns: [
+        { id: 'c2', name: 'Done', projectId: 'proj-1', position: 2, createdAt: '' },
+        { id: 'c-no-pos', name: 'No Position', projectId: 'proj-1', createdAt: '' },
+        { id: 'c0', name: 'Backlog', projectId: 'proj-1', position: 0, createdAt: '' },
+      ] as unknown as Column[],
+    })
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    const headings = wrapper
+      .findAll('h2')
+      .filter((h) => !h.element.closest('dialog'))
+      .map((h) => h.text())
+    expect(headings).toEqual(['No Position', 'Backlog', 'Done'])
+  })
+
+  it('opens the create modal with the clicked column selected', async () => {
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    // Button order: the header "New Issue +" button first, then one "+" per
+    // column in display order (Backlog, Doing, Done).
+    const columnAddButtons = wrapper.findAll('button[title="add_issue"]')
+    await columnAddButtons[3].trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    expect(modal.props('isOpen')).toBe(true)
+    expect(modal.props('defaultColumnId')).toBe('c2')
   })
 })

@@ -6,7 +6,6 @@ import type { Issue } from '../../server/db/schema/issues'
 import type { Type } from '../../server/db/schema/types'
 import type { AssigneeOption } from './IssueModal.vue'
 
-
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-0', name: 'To Do', projectId: '', createdAt: '', position: 0 },
   { id: 'default-1', name: 'In Progress', projectId: '', createdAt: '', position: 1 },
@@ -57,7 +56,7 @@ const DEFAULT_ISSUE_TYPES: Type[] = [
     title: 'Bug',
     projectId: '',
     colourHex: 0xff0000,
-  },
+  }
 ]
 
 export type ColumnWithIssues = Column & { issues?: IssueWithAssignee[] }
@@ -181,7 +180,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       isLoading.value = false
     }
   }
-
+  
   watch(() => toValue(projectId), fetchBoard, { immediate: true })
 
   return {

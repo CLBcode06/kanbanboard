@@ -9,20 +9,21 @@ import { currentUser } from './stores/auth'
 provide('currentUser', currentUser)
 
 watch(
-    currentUser,
-    (user) => {
-      console.log('Logged-in user:', user)
-      console.log('User ID:', user?.id)
-      console.log('First name:', user?.firstName)
-      console.log('Last name:', user?.lastName)
-      console.log('Email:', user?.email)
-    },
-    { immediate: true }
+  currentUser,
+  (user) => {
+    console.log('Logged-in user:', user)
+    console.log('User ID:', user?.id)
+    console.log('First name:', user?.firstName)
+    console.log('Last name:', user?.lastName)
+    console.log('Email:', user?.email)
+  },
+  { immediate: true },
 )
 </script>
 
 <template>
   <AppNavbar />
-  <RouterView />
+  <KanbanBoard projectId="" />
+    <RouterView />
   <AppFooter />
 </template>

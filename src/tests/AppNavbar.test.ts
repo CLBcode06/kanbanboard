@@ -32,6 +32,7 @@ function makeRouter() {
 function mountNavbar() {
   const router = makeRouter()
   const wrapper = mount(AppNavbar, {
+    attachTo: document.body,
     global: { plugins: [router] },
   })
   return { wrapper, router }
@@ -64,6 +65,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  document.body.innerHTML = ''
   window.history.pushState({}, '', '/')
   localStorage.clear()
   currentUser.value = null
@@ -128,7 +130,7 @@ describe('AppNavbar', () => {
     ])
 
     expect(wrapper.text()).not.toContain('Log In')
-    expect(desktopTrigger(wrapper).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-controls="${desktopMenuId}"]`).exists()).toBe(true)
   })
 
   it('no longer shows Home or Board anywhere', () => {
@@ -166,7 +168,7 @@ describe('AppNavbar', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('a[href="/login"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Teams')
-    expect(desktopTrigger(wrapper).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-controls="${desktopMenuId}"]`).exists()).toBe(true)
 
     // Log out again: back to the Log In button.
     currentUser.value = null
@@ -297,7 +299,8 @@ describe('AppNavbar', () => {
 
     finishLogout()
     await flushPromises()
-    expect(redOption(wrapper).attributes('disabled')).toBeUndefined()
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(currentUser.value).toBeNull()
   })
 
   it('opens and closes the mobile menu with the toggle button', async () => {
@@ -353,5 +356,64 @@ describe('AppNavbar', () => {
 
     const toggle = wrapper.get('button[aria-label="Toggle navigation menu"]')
     expect(toggle.attributes('aria-controls')).toBe('mobile-menu')
+  })
+
+  it('clicking the Log Out trigger again closes the dropdown and keeps the session', async () => {
+    setLoggedIn()
+    const { wrapper, router } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(true)
+
+    await desktopTrigger(wrapper).trigger('click')
+
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(api.logout).not.toHaveBeenCalled()
+    expect(currentUser.value).toEqual(alice)
+    expect(router.currentRoute.value.path).not.toBe('/login')
+  })
+
+  it('closes the dropdown when Escape is pressed on the trigger', async () => {
+    setLoggedIn()
+    const { wrapper } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(true)
+
+    await desktopTrigger(wrapper).trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(api.logout).not.toHaveBeenCalled()
+  })
+
+  it('cancelling logout leaves the stored session intact', async () => {
+    setLoggedIn()
+    localStorage.setItem('sessionToken', 'token-abc')
+    localStorage.setItem('currentUser', JSON.stringify({ id: 'u1' }))
+    const { wrapper } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    document.body.click()
+    await flushPromises()
+
+    expect(api.logout).not.toHaveBeenCalled()
+    expect(localStorage.getItem('sessionToken')).toBe('token-abc')
+    expect(localStorage.getItem('currentUser')).toBe(JSON.stringify({ id: 'u1' }))
+    expect(currentUser.value).toEqual(alice)
+  })
+
+  it('shows a fallback message when logout rejects with a non-Error value', async () => {
+    setLoggedIn()
+    vi.mocked(api.logout).mockRejectedValueOnce('network down')
+    const { wrapper, router } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    await redOption(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get(`#${desktopMenuId} [role="alert"]`).text()).toContain(
+      'Failed to log out. Please try again.',
+    )
+    expect(router.currentRoute.value.path).not.toBe('/login')
   })
 })

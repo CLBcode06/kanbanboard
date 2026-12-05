@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
 import { startTestServer } from '../test/testApp.ts'
-import { DEFAULT_USER_SETTINGS } from '../db/schema'
+import { DEFAULT_USER_SETTINGS } from '../db/schema/userSettings.ts'
 
 // Swap the real database file for an in-memory one
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
@@ -20,7 +20,7 @@ beforeEach(async () => {
     firstName: 'Ada',
     lastName: 'Lovelace',
     email: 'ada@example.com',
-    password: 'pw-ada'
+    password: 'pw-ada',
   })
   userId = user.id
 
@@ -48,8 +48,10 @@ describe('GET /api/user-settings', () => {
   })
 
   it('returns the user settings when user is found', async () => {
+    await api.patch(`/api/user-settings/${userId}`, { 'test-setting': true })
+
     const res = await api.get(`/api/user-settings/${userId}`)
     expect(res.status).toBe(200)
-    expect(res.json).toMatchObject({ ...DEFAULT_USER_SETTINGS, ...{ 'test-setting': true } })
+    expect(res.json).toMatchObject({ ...DEFAULT_USER_SETTINGS, 'test-setting': true })
   })
 })
