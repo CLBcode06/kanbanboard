@@ -712,4 +712,28 @@ describe('ProjectsView member management', () => {
     })
     expect(dialog.text()).toContain('Core')
   })
+
+  it('removes a team association from a project', async () => {
+    vi.mocked(api.getProjectTeams)
+      .mockResolvedValueOnce([{ ...team, addedAt: '2026-11-04 09:00:00' }])
+      .mockResolvedValueOnce([])
+    vi.mocked(api.removeProjectTeam).mockResolvedValue(undefined)
+
+    const wrapper = mountView()
+    await flushPromises()
+    await openManageDialog(wrapper)
+
+    const dialog = wrapper.findAll('dialog')[2]
+    expect(dialog.text()).toContain('Core')
+
+    // The teams list rows are <li>s; the members list uses <div>s.
+    const teamRow = dialog.findAll('li').find((li) => li.text().includes('Core'))
+    expect(teamRow).toBeDefined()
+    const removeButton = teamRow!.get('button')
+    await removeButton.trigger('click')
+    await flushPromises()
+
+    expect(vi.mocked(api.removeProjectTeam)).toHaveBeenCalledWith('proj-a', 'team-1')
+    expect(dialog.text()).not.toContain('Core') // list refreshed from the API
+  })
 })

@@ -569,6 +569,33 @@ describe('KanbanBoard.vue data loading', () => {
     expect(modal.props('issueTypes')).toEqual([])
   })
 
+  it('recovers after a failed types fetch when Retry is clicked', async () => {
+    vi.mocked(api.getTypes)
+      .mockRejectedValueOnce(new Error('Endpoint not mounted'))
+      .mockResolvedValueOnce([
+        { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+      ])
+
+    const wrapper = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Endpoint not mounted')
+    const modal = wrapper.findComponent(IssueModal)
+    expect(modal.props('issueTypes')).toEqual([])
+
+    const retry = wrapper.findAll('button').find((b) => b.text() === 'Retry')
+    expect(retry).toBeDefined()
+    await retry!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Endpoint not mounted')
+    expect(wrapper.findComponent(IssueModal).props('issueTypes')).toEqual([
+      expect.objectContaining({ id: 'type-1', title: 'Bug' }),
+    ])
+  })
+
   it('keeps the type list empty when the endpoint returns no types', async () => {
     vi.mocked(api.getTypes).mockResolvedValueOnce([])
 

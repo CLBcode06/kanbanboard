@@ -768,3 +768,78 @@ describe('project role permission matrix', () => {
     expect(move.json.error).toContain('own project')
   })
 })
+
+describe('membership management edge cases', () => {
+  it('candidate lookup returns 404 for an unknown email', async () => {
+    const adaAuth = await registerAndLogin(ada)
+    const project = await createProject(adaAuth.token, { name: 'Board' })
+
+    const res = await api.get(
+      `/api/projects/${project.json.id}/candidates?email=nobody%40example.com`,
+      bearer(adaAuth.token),
+    )
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe('No user with that email')
+  })
+
+  it('changing the role of a non-member returns 404', async () => {
+    const adaAuth = await registerAndLogin(ada)
+    const graceAuth = await registerAndLogin(grace)
+    const project = await createProject(adaAuth.token, { name: 'Board' })
+
+    const res = await api.patch(
+      `/api/projects/${project.json.id}/members/${graceAuth.userId}`,
+      { role: 'developer' },
+      bearer(adaAuth.token),
+    )
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe('That user is not a member of this project')
+  })
+
+  it('removing a non-member returns 404', async () => {
+    const adaAuth = await registerAndLogin(ada)
+    const graceAuth = await registerAndLogin(grace)
+    const project = await createProject(adaAuth.token, { name: 'Board' })
+
+    const res = await api.delete(
+      `/api/projects/${project.json.id}/members/${graceAuth.userId}`,
+      bearer(adaAuth.token),
+    )
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe('That user is not a member of this project')
+  })
+
+  it('removing a team that is not associated returns 404', async () => {
+    const adaAuth = await registerAndLogin(ada)
+    const project = await createProject(adaAuth.token, { name: 'Board' })
+    const teamId = await createTeam(adaAuth.token, 'Unrelated')
+
+    const res = await api.delete(
+      `/api/projects/${project.json.id}/teams/${teamId}`,
+      bearer(adaAuth.token),
+    )
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe('That team is not associated with this project')
+  })
+
+  it('the permissions endpoint includes create_issues for Senior Developers (revised matrix)', async () => {
+    const adaAuth = await registerAndLogin(ada)
+    const graceAuth = await registerAndLogin(grace)
+    const project = await createProject(adaAuth.token, { name: 'Board' })
+
+    await api.post(
+      `/api/projects/${project.json.id}/members`,
+      { userId: graceAuth.userId, role: 'senior_developer' },
+      bearer(adaAuth.token),
+    )
+
+    const res = await api.get(
+      `/api/projects/${project.json.id}/permissions`,
+      bearer(graceAuth.token),
+    )
+    expect(res.status).toBe(200)
+    expect(res.json.role).toBe('senior_developer')
+    expect(res.json.permissions).toContain('create_issues')
+    expect(res.json.permissions).not.toContain('delete_project')
+  })
+})

@@ -399,3 +399,30 @@ describe('role permissions for issue creation', () => {
     expect(devRes.status).toBe(403)
   })
 })
+
+describe('issue creation edge cases', () => {
+  it('creating an issue in a non-existent column returns 404', async () => {
+    const { token } = await registerAndLogin(ada)
+    await createProject(token, 'Board')
+
+    const res = await api.post(
+      '/api/issues',
+      issueBody('00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000'),
+      bearer(token),
+    )
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe('Column not found')
+  })
+
+  it('deleting a non-existent issue returns 404', async () => {
+    const { token } = await registerAndLogin(ada)
+    await createProject(token, 'Board')
+
+    const res = await api.delete(
+      '/api/issues/00000000-0000-0000-0000-000000000000',
+      bearer(token),
+    )
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe('Issue not found')
+  })
+})

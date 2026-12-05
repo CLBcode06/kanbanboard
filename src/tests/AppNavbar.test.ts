@@ -294,6 +294,20 @@ describe('AppNavbar', () => {
     expect(api.logout).not.toHaveBeenCalled()
   })
 
+  it('the native dialog close event also closes the confirmation', async () => {
+    setLoggedIn()
+    const { wrapper } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    expect(dialog(wrapper).attributes('open')).toBeDefined()
+
+    await dialog(wrapper).trigger('close')
+    await flushPromises()
+
+    expect(dialog(wrapper).attributes('open')).toBeUndefined()
+    expect(api.logout).not.toHaveBeenCalled()
+  })
+
   it('confirmed logout calls the API, clears the session and lands on Login', async () => {
     setLoggedIn()
     localStorage.setItem('sessionToken', 'token-abc')
