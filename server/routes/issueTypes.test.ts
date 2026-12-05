@@ -361,12 +361,12 @@ describe('role permissions for issue creation', () => {
     expect(pmRes.status).toBe(201)
   })
 
-  it('Senior Developers and Developers cannot create issues', async () => {
+  it('Senior Developers can create issues; Developers cannot', async () => {
     const adaAuth = await registerAndLogin(ada)
     const graceAuth = await registerAndLogin(grace)
     const linusAuth = await registerAndLogin(linus)
 
-    // Senior Developer project: Grace may not create issues.
+    // Senior Developer project: Grace may create issues (revised requirement).
     const seniorProject = await createProject(adaAuth.token, 'Senior board')
     await api.post(
       `/api/projects/${seniorProject}/members`,
@@ -380,9 +380,9 @@ describe('role permissions for issue creation', () => {
       issueBody(seniorColumns[0].id, seniorTypes[0].id),
       bearer(graceAuth.token),
     )
-    expect(seniorRes.status).toBe(403)
+    expect(seniorRes.status).toBe(201)
 
-    // Developer project: Linus may not create issues either.
+    // Developer project: Linus may not create issues.
     const devProject = await createProject(adaAuth.token, 'Dev board')
     await api.post(
       `/api/projects/${devProject}/members`,

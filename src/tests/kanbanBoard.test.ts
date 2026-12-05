@@ -726,7 +726,7 @@ describe('KanbanBoard.vue role permissions', () => {
     })
   })
 
-  it('lets a Senior Developer edit and delete issues but not create them', async () => {
+  it('lets a Senior Developer create, edit and delete issues', async () => {
     vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'senior_developer' })
     mockIssues([existingIssue])
 
@@ -735,7 +735,8 @@ describe('KanbanBoard.vue role permissions', () => {
     })
     await flushPromises()
 
-    expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(0)
+    // Revised requirement: Senior Developers see the create controls too.
+    expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(4) // header + 3 columns
 
     await wrapper.findComponent(IssueCard).trigger('click')
     await flushPromises()

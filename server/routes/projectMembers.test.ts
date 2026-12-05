@@ -611,7 +611,7 @@ describe('project role permission matrix', () => {
     expect(grantAdmin.status).toBe(400)
   })
 
-  it('Senior Developer: edit/assign/move issues but cannot create issues or manage the project', async () => {
+  it('Senior Developer: creates/edits/assigns/moves issues but cannot manage the project', async () => {
     const { graceAuth, projectId, columns, typeId, issueId } = await setup('senior_developer')
 
     // Can edit an existing issue.
@@ -630,15 +630,15 @@ describe('project role permission matrix', () => {
     )
     expect(move.status).toBe(200)
 
-    // Cannot create issues.
-    const create = await createIssue(graceAuth.token, columns[0].id, 'Nope', typeId)
-    expect(create.status).toBe(403)
+    // Revised requirement: Senior Developers can also create issues.
+    const create = await createIssue(graceAuth.token, columns[0].id, 'Senior card', typeId)
+    expect(create.status).toBe(201)
 
-    // Cannot edit project details.
+    // Still cannot edit project details.
     const rename = await api.patch(`/api/projects/${projectId}`, { name: 'Nope' }, bearer(graceAuth.token))
     expect(rename.status).toBe(403)
 
-    // Cannot manage members.
+    // Still cannot manage members.
     const members = await api.get(`/api/projects/${projectId}/members`, bearer(graceAuth.token))
     const ownerId = members.json.find((m: { isOwner: boolean }) => m.isOwner).userId
     const remove = await api.delete(
@@ -647,7 +647,7 @@ describe('project role permission matrix', () => {
     )
     expect(remove.status).toBe(403)
 
-    // Cannot delete the project.
+    // Still cannot delete the project.
     const del = await api.delete(`/api/projects/${projectId}`, bearer(graceAuth.token))
     expect(del.status).toBe(403)
   })

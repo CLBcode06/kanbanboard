@@ -50,6 +50,9 @@ export const PERMISSIONS_BY_ROLE: Record<Role, readonly ProjectPermission[]> = {
     PROJECT_PERMISSIONS.ASSIGN_ISSUES,
     PROJECT_PERMISSIONS.EDIT_ISSUES,
     PROJECT_PERMISSIONS.DELETE_ISSUES,
+    // Revised requirement (agreed update): Senior Developers may also create
+    // tasks and issues. They still cannot manage projects, teams or members.
+    PROJECT_PERMISSIONS.CREATE_ISSUES,
   ],
   [ROLE.DEVELOPER]: [PROJECT_PERMISSIONS.VIEW_PROJECT, PROJECT_PERMISSIONS.MOVE_ISSUES],
 }
