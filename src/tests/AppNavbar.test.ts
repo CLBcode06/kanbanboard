@@ -357,4 +357,63 @@ describe('AppNavbar', () => {
     const toggle = wrapper.get('button[aria-label="Toggle navigation menu"]')
     expect(toggle.attributes('aria-controls')).toBe('mobile-menu')
   })
+
+  it('clicking the Log Out trigger again closes the dropdown and keeps the session', async () => {
+    setLoggedIn()
+    const { wrapper, router } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(true)
+
+    await desktopTrigger(wrapper).trigger('click')
+
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(api.logout).not.toHaveBeenCalled()
+    expect(currentUser.value).toEqual(alice)
+    expect(router.currentRoute.value.path).not.toBe('/login')
+  })
+
+  it('closes the dropdown when Escape is pressed on the trigger', async () => {
+    setLoggedIn()
+    const { wrapper } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(true)
+
+    await desktopTrigger(wrapper).trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find(`#${desktopMenuId}`).exists()).toBe(false)
+    expect(api.logout).not.toHaveBeenCalled()
+  })
+
+  it('cancelling logout leaves the stored session intact', async () => {
+    setLoggedIn()
+    localStorage.setItem('sessionToken', 'token-abc')
+    localStorage.setItem('currentUser', JSON.stringify({ id: 'u1' }))
+    const { wrapper } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    document.body.click()
+    await flushPromises()
+
+    expect(api.logout).not.toHaveBeenCalled()
+    expect(localStorage.getItem('sessionToken')).toBe('token-abc')
+    expect(localStorage.getItem('currentUser')).toBe(JSON.stringify({ id: 'u1' }))
+    expect(currentUser.value).toEqual(alice)
+  })
+
+  it('shows a fallback message when logout rejects with a non-Error value', async () => {
+    setLoggedIn()
+    vi.mocked(api.logout).mockRejectedValueOnce('network down')
+    const { wrapper, router } = mountNavbar()
+
+    await desktopTrigger(wrapper).trigger('click')
+    await redOption(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get(`#${desktopMenuId} [role="alert"]`).text()).toContain(
+      'Failed to log out. Please try again.',
+    )
+    expect(router.currentRoute.value.path).not.toBe('/login')
+  })
 })

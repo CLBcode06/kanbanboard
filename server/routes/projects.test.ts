@@ -15,7 +15,7 @@ afterAll(async () => {
   await api.close()
 })
 
-beforeEach(async () => {
+beforeEach(() => {
   resetDb()
 })
 
@@ -178,7 +178,7 @@ describe('POST /api/projects (create)', () => {
       'Documentation',
     ])
   })
-
+})
 
 describe('GET /api/projects/:projectId (detail)', () => {
   it('returns the project with its board data for the owner', async () => {
@@ -298,5 +298,4 @@ describe('DELETE /api/projects/:projectId', () => {
     const res = await api.delete('/api/projects/nonexistent', bearer(token))
     expect(res.status).toBe(404)
   })
-})
 })
