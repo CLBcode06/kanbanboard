@@ -162,6 +162,9 @@ describe('KanbanBoard.vue', () => {
         name: 'New Modal Issue',
         description: 'Created from test',
         columnId: 'c0',
+        // The submitted type is the real id fetched from the backend
+        // (the first mocked type), never a placeholder like 'feature'.
+        typeId: 'type-1',
       }),
     )
     expect(modal.props('isOpen')).toBe(false)
@@ -550,7 +553,7 @@ describe('KanbanBoard.vue data loading', () => {
     expect(wrapper.find('h1').text()).toBe('Sprint 1')
   })
 
-  it('falls back to the default issue types when fetching types fails', async () => {
+  it('surfaces an error and blocks creation when fetching types fails', async () => {
     vi.mocked(api.getTypes).mockRejectedValueOnce(new Error('Endpoint not mounted'))
 
     const wrapper = mount(KanbanBoard, {
@@ -558,14 +561,15 @@ describe('KanbanBoard.vue data loading', () => {
     })
     await flushPromises()
 
+    // No fake type ids: the type list stays empty and the board shows the
+    // error with a retry button.
+    expect(wrapper.text()).toContain('Endpoint not mounted')
+    expect(wrapper.text()).toContain('Retry')
     const modal = wrapper.findComponent(IssueModal)
-    expect(modal.props('issueTypes').map((t: { id: string }) => t.id)).toEqual([
-      'feature',
-      'bug',
-    ])
+    expect(modal.props('issueTypes')).toEqual([])
   })
 
-  it('falls back to the default issue types when the endpoint returns an empty list', async () => {
+  it('keeps the type list empty when the endpoint returns no types', async () => {
     vi.mocked(api.getTypes).mockResolvedValueOnce([])
 
     const wrapper = mount(KanbanBoard, {
@@ -573,11 +577,9 @@ describe('KanbanBoard.vue data loading', () => {
     })
     await flushPromises()
 
+    // An empty list means the modal can never submit a fake type id.
     const modal = wrapper.findComponent(IssueModal)
-    expect(modal.props('issueTypes').map((t: { id: string }) => t.id)).toEqual([
-      'feature',
-      'bug',
-    ])
+    expect(modal.props('issueTypes')).toEqual([])
   })
 
   it('falls back to no assignees when fetching members fails', async () => {

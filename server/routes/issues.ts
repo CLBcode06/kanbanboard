@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { db } from '../db/index.ts'
 import { columns } from '../db/schema/columns.ts'
 import { issues } from '../db/schema/issues.ts'
+import { types } from '../db/schema/types.ts'
 import { requireSession } from '../middleware/requireSession.ts'
 import { getProjectRole } from '../services/projectMembers.ts'
 import { can, PROJECT_PERMISSIONS } from '../services/projectPermissions.ts'
@@ -64,6 +65,34 @@ const issuePatchBody = z.object({
 })
 
 type IssuePatch = z.infer<typeof issuePatchBody>
+type CreateIssueBody = z.infer<typeof createIssueBody>
+
+/**
+ * Validates a create request's targets: the destination column must exist,
+ * the issue type must belong to that column's project, and assignees must be
+ * project members. Returns an HTTP error to send, or undefined when valid.
+ */
+async function validateCreateTargets(
+  body: CreateIssueBody,
+): Promise<{ status: number; error: string } | undefined> {
+  const column = await getColumn(body.columnId)
+  if (!column) {
+    return { status: 404, error: 'Column not found' }
+  }
+
+  const typeRow = await db.query.types.findFirst({ where: eq(types.id, body.typeId) })
+  if (!typeRow || typeRow.projectId !== column.projectId) {
+    return { status: 400, error: 'Issue type must belong to this project' }
+  }
+
+  if (body.assigneeId !== undefined && body.assigneeId !== null) {
+    if (!getProjectRole(column.projectId, body.assigneeId)) {
+      return { status: 400, error: 'Issues can only be assigned to project members' }
+    }
+  }
+
+  return undefined
+}
 
 // The ONLY fields a Developer may change when moving an issue. Anything else
 // in the request body is rejected, so a Developer cannot smuggle edits (title,
@@ -103,8 +132,9 @@ function checkPatchPermissions(
 
 /**
  * Validates a patch's cross-resource targets: a moved issue must stay inside
- * its own project and assignees must be project members. Returns an error
- * message, or undefined when the targets are valid.
+ * its own project, assignees must be project members, and any issue type must
+ * belong to the same project. Returns an error message, or undefined when the
+ * targets are valid.
  */
 async function validatePatchTargets(
   projectId: string,
@@ -121,6 +151,13 @@ async function validatePatchTargets(
   if (body.assigneeId !== undefined && body.assigneeId !== null) {
     if (!getProjectRole(projectId, body.assigneeId)) {
       return 'Issues can only be assigned to project members'
+    }
+  }
+
+  if (body.typeId !== undefined) {
+    const typeRow = await db.query.types.findFirst({ where: eq(types.id, body.typeId) })
+    if (!typeRow || typeRow.projectId !== projectId) {
+      return 'Issue type must belong to this project'
     }
   }
 
@@ -189,14 +226,9 @@ issuesRouter.post('/', async (req, res) => {
     return res.status(403).json({ error: 'You are not allowed to create issues' })
   }
 
-  // Only project members may be assigned an issue.
-  if (body.assigneeId !== undefined && body.assigneeId !== null) {
-    const column = await getColumn(body.columnId)
-    if (!column) return res.status(404).json({ error: 'Column not found' })
-    const assigneeRole = getProjectRole(column.projectId, body.assigneeId)
-    if (!assigneeRole) {
-      return res.status(400).json({ error: 'Issues can only be assigned to project members' })
-    }
+  const targetError = await validateCreateTargets(body)
+  if (targetError) {
+    return res.status(targetError.status).json({ error: targetError.error })
   }
 
   let nextPosition = body.position

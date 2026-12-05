@@ -20,6 +20,7 @@ const {
   isSearchActive,
   searchMatchIds,
   types,
+  typesError,
   projectAssignees,
   isLoading,
   error,
@@ -182,6 +183,18 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
             </button>
           </div>
         </header>
+
+        <!-- Issue types failed to load: creating issues is blocked until they do -->
+        <p v-if="typesError" class="mt-2 text-xs text-red-600" role="alert">
+          {{ typesError }}
+          <button
+            type="button"
+            class="font-medium underline outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
+            @click="fetchBoard"
+          >
+            Retry
+          </button>
+        </p>
         <div
           class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
         >

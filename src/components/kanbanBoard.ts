@@ -98,6 +98,10 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const role = ref<Role | undefined>(undefined)
   const canDo = (permission: ProjectPermission) => can(role.value, permission)
 
+  // When the project's real issue types cannot be loaded, the board shows this
+  // error and issue creation is blocked (an empty type list can't be submitted).
+  const typesError = ref<string | null>(null)
+
   // Search state. Empty (or whitespace-only) query means "no search active".
   const searchQuery = ref('')
   const normalizedQuery = computed(() => searchQuery.value.trim().toLocaleLowerCase())
@@ -139,8 +143,11 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const fetchBoard = async () => {
     const currentProjectId = toValue(projectId)
     if (!currentProjectId) {
+      // The placeholder types are only for the sample board (projectId '');
+      // real projects always use the types fetched from the backend.
       columns.value = getDefaultBoard()
       types.value = DEFAULT_ISSUE_TYPES
+      typesError.value = null
       role.value = undefined
       return
     }
@@ -152,12 +159,14 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       project.value = data
       role.value = data.role
 
-      // Safely fetch types (fallback to defaults if /api/types/:id isn't mounted yet)
+      // Real issue types from GET /api/types/:projectId. On failure the type
+      // list stays empty so no invalid type id can ever be submitted.
       try {
-        const fetchedTypes = await api.getTypes(currentProjectId)
-        types.value = fetchedTypes.length > 0 ? fetchedTypes : DEFAULT_ISSUE_TYPES
-      } catch {
-        types.value = DEFAULT_ISSUE_TYPES
+        types.value = await api.getTypes(currentProjectId)
+        typesError.value = null
+      } catch (err) {
+        types.value = []
+        typesError.value = err instanceof Error ? err.message : 'Failed to load issue types'
       }
 
       // The assignee dropdown only ever lists current project members.
@@ -200,6 +209,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     isSearchActive,
     searchMatchIds,
     types,
+    typesError,
     projectAssignees,
     isLoading,
     error,

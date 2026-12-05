@@ -68,7 +68,10 @@ const form = reactive({
   description: '',
   context: '',
   columnId: '',
-  typeId: 'default-issue-type',
+  // The default type is always a real type id from the fetched issueTypes
+  // (set when the modal opens or when the types finish loading). '' blocks
+  // submission with a clear error instead of sending a fake id.
+  typeId: '',
   importanceWeight: 'medium',
   assigneeId: '',
   dueDate: '',
@@ -127,12 +130,13 @@ watch(
           ? (form.dueDate = toDateTimeLocalValue(props.issue.dueDate))
           : ''
       } else {
-        // Create mode
+        // Create mode. The default type is the first real fetched type; if
+        // none is available yet the submit validation blocks with an error.
         form.name = ''
         form.description = ''
         form.context = ''
         form.columnId = props.defaultColumnId
-        form.typeId = 'default-issue-type'
+        form.typeId = props.issueTypes[0]?.id ?? ''
         form.importanceWeight = 'medium'
         form.assigneeId = ''
         form.dueDate = ''
@@ -140,6 +144,17 @@ watch(
       dialogRef.value?.showModal()
     } else {
       dialogRef.value?.close()
+    }
+  },
+)
+
+// If the types finish loading while the create form is open (and the current
+// selection is empty or no longer offered), default to the first real type.
+watch(
+  () => props.issueTypes,
+  (list) => {
+    if (!props.issue && !list.some((t) => t.id === form.typeId)) {
+      form.typeId = list[0]?.id ?? ''
     }
   },
 )
