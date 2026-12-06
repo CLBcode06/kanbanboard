@@ -273,9 +273,9 @@ describe('KanbanBoard.vue search', () => {
   })
 
   const mockIssues = (issues: TestIssue[]) =>
-    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
-      Promise.resolve(columnId === 'c0' ? issues : []),
-    )
+    vi
+      .mocked(api.getIssues)
+      .mockImplementation((columnId: string) => Promise.resolve(columnId === 'c0' ? issues : []))
 
   const mountBoard = async () => {
     const wrapper = mount(KanbanBoard, {
@@ -285,8 +285,7 @@ describe('KanbanBoard.vue search', () => {
     return wrapper
   }
 
-  const searchInput = (wrapper: VueWrapper) =>
-    wrapper.find('input[aria-label="Search issues"]')
+  const searchInput = (wrapper: VueWrapper) => wrapper.find('input[aria-label="Search issues"]')
 
   const columnCards = (wrapper: VueWrapper, heading: string) => {
     const header = wrapper
@@ -310,11 +309,7 @@ describe('KanbanBoard.vue search', () => {
 
     await searchInput(wrapper).setValue('alpha')
 
-    expect(cardTitles(wrapper, 'Backlog')).toEqual([
-      'Alpha Release',
-      'Alpha Triage',
-      'Beta Task',
-    ])
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Alpha Release', 'Alpha Triage', 'Beta Task'])
     const cards = columnCards(wrapper, 'Backlog')
     expect(cards[0].className).toContain('outline-amber-400')
     expect(cards[1].className).toContain('outline-amber-400')
@@ -408,18 +403,10 @@ describe('KanbanBoard.vue search', () => {
     const wrapper = await mountBoard()
 
     await searchInput(wrapper).setValue('beta')
-    expect(cardTitles(wrapper, 'Backlog')).toEqual([
-      'Beta Task',
-      'Alpha Release',
-      'Gamma Fix',
-    ])
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Beta Task', 'Alpha Release', 'Gamma Fix'])
 
     await searchInput(wrapper).setValue('')
-    expect(cardTitles(wrapper, 'Backlog')).toEqual([
-      'Alpha Release',
-      'Beta Task',
-      'Gamma Fix',
-    ])
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Alpha Release', 'Beta Task', 'Gamma Fix'])
     for (const card of columnCards(wrapper, 'Backlog')) {
       expect(card.className).not.toContain('opacity-40')
       expect(card.className).not.toContain('outline-amber-400')
@@ -437,10 +424,7 @@ describe('KanbanBoard.vue search', () => {
     // Both sample cards match, each in its own column, neither dimmed.
     expect(cardTitles(wrapper, 'To Do')).toEqual(['Sample Issue 1'])
     expect(cardTitles(wrapper, 'In Review')).toEqual(['Sample Issue 2'])
-    for (const card of [
-      ...columnCards(wrapper, 'To Do'),
-      ...columnCards(wrapper, 'In Review'),
-    ]) {
+    for (const card of [...columnCards(wrapper, 'To Do'), ...columnCards(wrapper, 'In Review')]) {
       expect(card.className).toContain('outline-amber-400')
       expect(card.className).not.toContain('opacity-40')
     }
@@ -694,9 +678,9 @@ describe('KanbanBoard.vue role permissions', () => {
   })
 
   const mockIssues = (issues: Issue[]) =>
-    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
-      Promise.resolve(columnId === 'c0' ? issues : []),
-    )
+    vi
+      .mocked(api.getIssues)
+      .mockImplementation((columnId: string) => Promise.resolve(columnId === 'c0' ? issues : []))
 
   it('passes the user’s role to the issue modal', async () => {
     vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'project_manager' })
@@ -787,5 +771,59 @@ describe('KanbanBoard.vue role permissions', () => {
     await flushPromises()
 
     expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(4) // header + 3 columns
+  })
+
+  describe('blocker links in the modal', () => {
+    const blockerIssue: Issue = {
+      ...existingIssue,
+      id: 'issue-2',
+      name: 'Blocker Issue',
+      position: 1,
+    }
+
+    /** Mounts the board with both issues in Backlog and opens the first one for editing. */
+    async function openExistingIssue(links: { blockedByIds: string[]; blocksIds: string[] }) {
+      vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+        Promise.resolve(
+          columnId === 'c0'
+            ? [
+                { ...existingIssue, ...links },
+                { ...blockerIssue, blockedByIds: [], blocksIds: [] },
+              ]
+            : [],
+        ),
+      )
+      const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+      await flushPromises()
+
+      await wrapper.findAllComponents(IssueCard)[0].trigger('click')
+      await flushPromises()
+      return wrapper.findComponent(IssueModal)
+    }
+
+    it('pre-fills the pickers from the board issue', async () => {
+      const modal = await openExistingIssue({ blockedByIds: ['issue-2'], blocksIds: [] })
+
+      expect(modal.get('ul[aria-label="Blocked by"]').text()).toContain('Blocker Issue')
+      expect(modal.find('ul[aria-label="Blocks"]').exists()).toBe(false)
+    })
+
+    it('sends the picked links when saving', async () => {
+      vi.mocked(api.updateIssue).mockResolvedValue({
+        ...existingIssue,
+        blockedByIds: [],
+        blocksIds: ['issue-2'],
+      })
+      const modal = await openExistingIssue({ blockedByIds: [], blocksIds: [] })
+
+      await modal.get('select[aria-label="Add issue to Blocks"]').setValue('issue-2')
+      await modal.find('form').trigger('submit.prevent')
+      await flushPromises()
+
+      expect(api.updateIssue).toHaveBeenCalledWith(
+        'issue-1',
+        expect.objectContaining({ blockedByIds: [], blocksIds: ['issue-2'] }),
+      )
+    })
   })
 })
