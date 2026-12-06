@@ -4,7 +4,9 @@ import type { Column } from '../../server/db/schema/columns'
 import type { Project } from '../../server/db/schema/projects'
 import type { Issue } from '../../server/db/schema/issues'
 import type { Type } from '../../server/db/schema/types'
+import type { Role } from '../../server/db/schema/teamMembers'
 import type { AssigneeOption } from './IssueModal.vue'
+import { can, type ProjectPermission } from '../../server/services/projectPermissions'
 
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'default-0', name: 'To Do', projectId: '', createdAt: '', position: 0 },
@@ -90,6 +92,16 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const error = ref<string | null>(null)
   const projectAssignees = ref<AssigneeOption[]>([])
 
+  // The authenticated user's role in the project (undefined while loading or
+  // when the project is not accessible). The backend enforces permissions on
+  // every request; this only decides what the UI offers.
+  const role = ref<Role | undefined>(undefined)
+  const canDo = (permission: ProjectPermission) => can(role.value, permission)
+
+  // When the project's real issue types cannot be loaded, the board shows this
+  // error and issue creation is blocked (an empty type list can't be submitted).
+  const typesError = ref<string | null>(null)
+
   // Search state. Empty (or whitespace-only) query means "no search active".
   const searchQuery = ref('')
   const normalizedQuery = computed(() => searchQuery.value.trim().toLocaleLowerCase())
@@ -131,8 +143,12 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const fetchBoard = async () => {
     const currentProjectId = toValue(projectId)
     if (!currentProjectId) {
+      // The placeholder types are only for the sample board (projectId '');
+      // real projects always use the types fetched from the backend.
       columns.value = getDefaultBoard()
       types.value = DEFAULT_ISSUE_TYPES
+      typesError.value = null
+      role.value = undefined
       return
     }
 
@@ -141,21 +157,24 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     try {
       const data = await api.getProject(currentProjectId)
       project.value = data
+      role.value = data.role
 
-      // Safely fetch types (fallback to defaults if /api/types/:id isn't mounted yet)
+      // Real issue types from GET /api/types/:projectId. On failure the type
+      // list stays empty so no invalid type id can ever be submitted.
       try {
-        const fetchedTypes = await api.getTypes(currentProjectId)
-        types.value = fetchedTypes.length > 0 ? fetchedTypes : DEFAULT_ISSUE_TYPES
-      } catch {
-        types.value = DEFAULT_ISSUE_TYPES
+        types.value = await api.getTypes(currentProjectId)
+        typesError.value = null
+      } catch (err) {
+        types.value = []
+        typesError.value = err instanceof Error ? err.message : 'Failed to load issue types'
       }
 
-      // Safely fetch project members (fallback to empty list if /api/projects/:id/members isn't mounted yet)
+      // The assignee dropdown only ever lists current project members.
       try {
         const members = await api.getProjectMembers(currentProjectId)
         projectAssignees.value = members.map((m) => ({
-          id: m.id,
-          name: m.name,
+          id: m.userId,
+          name: `${m.firstName} ${m.lastName}`.trim(),
         }))
       } catch {
         projectAssignees.value = []
@@ -190,10 +209,13 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     isSearchActive,
     searchMatchIds,
     types,
+    typesError,
     projectAssignees,
     isLoading,
     error,
     fetchBoard,
     project,
+    role,
+    canDo,
   }
 }

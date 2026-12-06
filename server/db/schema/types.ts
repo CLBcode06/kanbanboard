@@ -1,5 +1,5 @@
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
-import { projects } from './index.ts'
+import { projects } from './projects.ts'
 // import { icons } from './icons.ts'
 
 export const types = sqliteTable('types', {
