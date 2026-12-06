@@ -64,6 +64,37 @@ const formError = ref<string | null>(null)
 const contextTab = ref<'write' | 'preview'>('write')
 const isCopied = ref(false)
 
+function formatIssueAsMarkdown(): string {
+  const issueType = props.issueTypes?.find((t) => t.id === form.typeId)?.title ?? 'Task'
+  const column =
+    props.columns?.find((c) => c.id === form.columnId)?.name ?? ''
+
+  const markdown = [
+    `# ${form.name.trim() || 'Untitled Issue'}`,
+    '',
+    `- **Type:** ${issueType}`,
+    column ? `- **Status:** ${column}` : null,
+    `- **Priority:** ${form.importanceWeight}`,
+    '',
+    '## Description',
+    form.description.trim() || '_No description provided._',
+    '',
+    '## Context',
+    form.context.trim() || '_No context provided._',
+  ].filter((line): line is string => line !== null)
+
+  return markdown.join('\n')
+}
+
+async function copyIssueMarkdown() {
+  const markdown = formatIssueAsMarkdown()
+  await navigator.clipboard.writeText(markdown)
+  isCopied.value = true
+  setTimeout(() => {
+    isCopied.value = false
+  }, 2000)
+}
+
 const toDateTimeLocalValue = (isoString: string | null | undefined): string => {
   if (!isoString) return ''
   const date = new Date(isoString)
@@ -105,19 +136,6 @@ const renderedContext = computed(() => {
   const rawHtml = marked.parse(form.context, { async: false, breaks: true })
   return DOMPurify.sanitize(rawHtml)
 })
-
-const copyContextMarkdown = async () => {
-  if (!form.context) return
-  try {
-    await navigator.clipboard.writeText(form.context)
-    isCopied.value = true
-    setTimeout(() => {
-      isCopied.value = false
-    }, 2000)
-  } catch {
-    formError.value = 'Failed to copy markdown to clipboard.'
-  }
-}
 
 // Sync modal visibility and pre-fill form whenever opened
 watch(
@@ -309,19 +327,8 @@ const handleDelete = async () => {
 
       <div class="flex flex-col gap-1 text-xs font-medium text-stone-700">
         <div class="flex items-center justify-between">
-          <span>Context (Markdown)</span>
+          <span>Context</span>
           <div class="flex rounded-md border border-stone-200 bg-stone-100 p-0.5 text-[11px]">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-medium text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
-              :disabled="!form.context.trim()"
-              title="Copy context as Markdown"
-              @click="copyContextMarkdown"
-            >
-              <span aria-hidden="true">{{ isCopied ? '✓' : '📋' }}</span>
-              <span>{{ isCopied ? 'Copied!' : 'Copy Markdown' }}</span>
-            </button>
-
             <button
               type="button"
               class="rounded px-2 py-0.5 transition"
@@ -363,8 +370,11 @@ const handleDelete = async () => {
           class="markdown-preview min-h-[5.5rem] rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm font-normal text-stone-800"
           v-html="renderedContext"
         />
+      </div>
 
-        <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
+      <!-- AI Tool Dropdown + Copy Issue Markdown Button on the same row -->
+      <div class="flex items-end justify-between gap-3">
+        <label class="flex flex-1 flex-col gap-1 text-xs font-medium text-stone-700">
           AI Tool
           <select
             v-model="form.tool"
@@ -376,6 +386,17 @@ const handleDelete = async () => {
             </option>
           </select>
         </label>
+
+        <button
+          type="button"
+          class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+          :disabled="!form.name.trim()"
+          title="Copy full issue details as Markdown"
+          @click="copyIssueMarkdown"
+        >
+          <span aria-hidden="true">{{ isCopied ? '✓' : '📋' }}</span>
+          <span>{{ isCopied ? 'Copied!' : 'Copy Markdown' }}</span>
+        </button>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
