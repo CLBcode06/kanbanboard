@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { Issue } from '../../server/db/schema/issues'
 import type { Type } from '../../server/db/schema/types'
+import type { IssueWithAssignee } from '../api'
 import { computed } from 'vue'
 
 const props = defineProps<{
-  issue: Issue
+  issue: IssueWithAssignee
   issueType?: Type | null
   assigneeName?: string | null
 }>()
@@ -12,6 +13,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   edit: [issue: Issue]
 }>()
+
+const blockedByCount = computed(() => props.issue.blockedByIds?.length ?? 0)
+const blocksCount = computed(() => props.issue.blocksIds?.length ?? 0)
 
 const typeMeta = computed(() => {
   const name = props.issueType?.title?.trim() || 'TASK'
@@ -122,6 +126,24 @@ const typeBadgeStyle = computed(() => {
     <h3 class="mt-3 text-base font-bold leading-snug text-text-main">
       {{ issue.name }}
     </h3>
+
+    <!-- Blocker links, only shown when there are any -->
+    <div v-if="blockedByCount > 0 || blocksCount > 0" class="flex flex-wrap gap-1.5">
+      <span
+        v-if="blockedByCount > 0"
+        class="rounded-md bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700"
+        :title="`Blocked by ${blockedByCount} issue${blockedByCount === 1 ? '' : 's'}`"
+      >
+        ⛔ Blocked by {{ blockedByCount }}
+      </span>
+      <span
+        v-if="blocksCount > 0"
+        class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-600"
+        :title="`Blocks ${blocksCount} issue${blocksCount === 1 ? '' : 's'}`"
+      >
+        → Blocks {{ blocksCount }}
+      </span>
+    </div>
 
     <!-- Footer: Assignee Avatar + Name -->
     <div class="border-border mt-3.5 flex items-center gap-2.5 border-t pt-3">
