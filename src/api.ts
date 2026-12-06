@@ -30,7 +30,9 @@ export type IssueAssignee = Pick<User, 'id' | 'firstName' | 'lastName' | 'email'
 // The IDs on each side of an issue's blocker links, as returned by the issue routes.
 export type IssueLinks = { blockedByIds: string[]; blocksIds: string[] }
 
-export type IssueWithAssignee = Issue & IssueLinks & { assignee?: IssueAssignee | null }
+// Links are optional because demo and optimistic board issues are built without them;
+// issues from the server always include both lists.
+export type IssueWithAssignee = Issue & Partial<IssueLinks> & { assignee?: IssueAssignee | null }
 
 type CurrentUser = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
 
