@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
-import { ref, nextTick } from 'vue'
+import { computed, ref, nextTick } from 'vue'
 import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
@@ -29,6 +29,13 @@ const {
   role,
   canDo,
 } = useKanbanBoard(() => props.projectId)
+
+// Issue names by ID, so cards can list the issues they're linked to.
+// Built from sortedColumns (not displayColumns) so names still resolve while searching.
+const issueNames = computed(
+  () =>
+    new Map(sortedColumns.value.flatMap((col) => (col.issues ?? []).map((i) => [i.id, i.name]))),
+)
 
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
@@ -227,6 +234,7 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
                   :issue="issue"
                   :data-issue-id="issue.id"
                   :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
+                  :issue-names="issueNames"
                   tabindex="0"
                   aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
                   class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { X } from 'lucide-vue-next'
 
 export type IssueLinkOption = {
   id: string
@@ -52,11 +53,11 @@ const remove = (id: string) => {
         <button
           v-if="!disabled"
           type="button"
-          class="text-stone-500 hover:text-stone-900"
+          class="inline-flex text-stone-500 hover:text-stone-900"
           :aria-label="`Remove ${issue.name}`"
           @click="remove(issue.id)"
         >
-          ✕
+          <X class="size-3" aria-hidden="true" :stroke-width="2" />
         </button>
       </li>
     </ul>
