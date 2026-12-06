@@ -270,11 +270,13 @@ describe('DELETE /api/projects/:projectId', () => {
     const detail = await api.get(`/api/projects/${project.id}`, bearer(token))
     expect(detail.status).toBe(404)
 
+    // Board access for the deleted project is gone too (membership check
+    // returns the same 404 as a missing project).
     const columnsRes = await api.get(`/api/columns/${project.id}`, bearer(token))
-    expect(columnsRes.json).toEqual([])
+    expect(columnsRes.status).toBe(404)
   })
 
-  it('returns 403 when another user tries to delete', async () => {
+  it('returns 404 when a non-member tries to delete', async () => {
     const adaAuth = await registerAndLogin(ada)
     const graceAuth = await registerAndLogin(grace)
     const { json: project } = await api.post(
@@ -283,9 +285,10 @@ describe('DELETE /api/projects/:projectId', () => {
       bearer(adaAuth.token),
     )
 
+    // Non-members get the same 404 as a missing project, so a project's
+    // existence is never leaked.
     const res = await api.delete(`/api/projects/${project.id}`, bearer(graceAuth.token))
-    expect(res.status).toBe(403)
-    expect(res.json).toEqual({ error: 'You do not own this project' })
+    expect(res.status).toBe(404)
 
     // The project still exists for its owner.
     const detail = await api.get(`/api/projects/${project.id}`, bearer(adaAuth.token))

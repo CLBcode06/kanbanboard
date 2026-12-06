@@ -8,6 +8,7 @@ import { projectsRouter } from './projects.ts'
 import { issuesRouter } from './issues.ts'
 import { authRouter } from './auth.ts'
 import { anchorLinksRouter } from './anchorLinks.ts'
+import { typesRouter } from './types.ts'
 
 // One place that lists every resource. New router? Add a line here.
 export const apiRouter = Router()
@@ -21,3 +22,4 @@ apiRouter.use('/projects', projectsRouter)
 apiRouter.use('/issues', issuesRouter)
 apiRouter.use('/auth', authRouter)
 apiRouter.use('/anchor-links', anchorLinksRouter)
+apiRouter.use('/types', typesRouter)

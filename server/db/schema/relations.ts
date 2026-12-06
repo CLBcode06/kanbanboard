@@ -7,6 +7,8 @@ import { types } from './types.ts'
 // import { icons } from './icons.ts'
 import { teams } from './teams.ts'
 import type { Role } from './teamMembers.ts'
+import { projectMembers } from './projectMembers.ts'
+import { projectTeams } from './projectTeams.ts'
 import { sessions } from './sessions.ts'
 import { users } from './users.ts'
 import { anchorLinks } from './anchorLinks.ts'
@@ -24,6 +26,18 @@ export const usersRelations = relations(users, ({ many }) => ({
 export const projectsRelations = relations(projects, ({ many }) => ({
   columns: many(columns),
   anchorLinks: many(anchorLinks),
+  members: many(projectMembers),
+  teams: many(projectTeams),
+}))
+
+export const projectMembersRelations = relations(projectMembers, ({ one }) => ({
+  project: one(projects, { fields: [projectMembers.projectId], references: [projects.id] }),
+  user: one(users, { fields: [projectMembers.userId], references: [users.id] }),
+}))
+
+export const projectTeamsRelations = relations(projectTeams, ({ one }) => ({
+  project: one(projects, { fields: [projectTeams.projectId], references: [projects.id] }),
+  team: one(teams, { fields: [projectTeams.teamId], references: [teams.id] }),
 }))
 
 export const anchorLinksRelations = relations(anchorLinks, ({ one }) => ({
@@ -87,3 +101,20 @@ export type TeamWithMembers = typeof teams.$inferSelect & { members: TeamMemberD
 export type ColumnWithIssues = typeof columns.$inferSelect & {
   issues: (typeof issues.$inferSelect)[]
 }
+// A project member as returned by the API (user details without the password).
+// isOwner marks the project's single Admin (the owner); role is always 'admin'
+// for that row.
+export type ProjectMemberDetails = {
+  userId: string
+  firstName: string
+  lastName: string
+  email: string
+  role: Role
+  addedAt: string
+  isOwner: boolean
+}
+// A project as returned by the listing/detail endpoints: the project plus the
+// authenticated user's role in it.
+export type ProjectWithRole = typeof projects.$inferSelect & { role: Role }
+// A team associated with a project.
+export type ProjectTeamDetails = typeof teams.$inferSelect & { addedAt: string }
