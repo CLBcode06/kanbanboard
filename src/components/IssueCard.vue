@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { Issue } from '../../server/db/schema/issues'
+import type { IssueWithAssignee } from '../api'
 import type { Type } from '../../server/db/schema/types'
 import { computed } from 'vue'
 
 const props = defineProps<{
-  issue: Issue
+  issue: Issue | IssueWithAssignee
   issueType?: Type | null
   assigneeName?: string | null
 }>()
@@ -74,6 +75,10 @@ const deadlineMeta = computed(() => {
 
 const displayAssignee = computed(() => {
   if (props.assigneeName?.trim()) return props.assigneeName.trim()
+  if ('assignee' in props.issue && props.issue.assignee) {
+    const fullName = `${props.issue.assignee.firstName} ${props.issue.assignee.lastName}`.trim()
+    if (fullName) return fullName
+  }
   if (props.issue.assigneeId?.trim()) return props.issue.assigneeId.trim()
   return 'Unassigned'
 })

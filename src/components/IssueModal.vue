@@ -23,6 +23,16 @@ const IMPORTANCE_OPTIONS: { value: ImportanceWeight; label: string }[] = [
   { value: 'critical', label: 'Critical' },
 ]
 
+const TOOL_OPTIONS = [
+  { value: 'Not Selected', label: 'Not Selected' },
+  { value: 'Gemini', label: 'Gemini' },
+  { value: 'Claude', label: 'Claude' },
+  { value: 'ChatGPT', label: 'ChatGPT' },
+  { value: 'Copilot', label: 'Copilot' },
+  { value: 'Multiple', label: 'Multiple' },
+  { value: 'Other', label: 'Other' },
+]
+
 const props = defineProps<{
   isOpen: boolean
   columns: ColumnWithIssues[]
@@ -68,13 +78,11 @@ const form = reactive({
   description: '',
   context: '',
   columnId: '',
-  // The default type is always a real type id from the fetched issueTypes
-  // (set when the modal opens or when the types finish loading). '' blocks
-  // submission with a clear error instead of sending a fake id.
   typeId: '',
   importanceWeight: 'medium',
   assigneeId: '',
   dueDate: '',
+  tool: 'Not Selected',
 })
 
 const formattedUpdatedAt = computed(() => {
@@ -125,6 +133,7 @@ watch(
         form.columnId = props.issue.columnId
         form.typeId = props.issue.typeId
         form.importanceWeight = props.issue.importanceWeight
+        form.tool = props.issue.tool ?? 'Not Selected'
         form.assigneeId = props.issue.assigneeId ?? ''
         form.dueDate = props.issue.dueDate
           ? (form.dueDate = toDateTimeLocalValue(props.issue.dueDate))
@@ -138,6 +147,7 @@ watch(
         form.columnId = props.defaultColumnId
         form.typeId = props.issueTypes[0]?.id ?? ''
         form.importanceWeight = 'medium'
+        form.tool = 'Not Selected'
         form.assigneeId = ''
         form.dueDate = ''
       }
@@ -205,6 +215,7 @@ const handleSubmit = async () => {
       importanceWeight: form.importanceWeight as ImportanceWeight,
       dueDate: form.dueDate ? new Date(form.dueDate).toISOString() : null,
       assigneeId: form.assigneeId || null,
+      tool: form.tool as Issue['tool'],
     }
 
     const savedIssue = props.issue
@@ -352,6 +363,19 @@ const handleDelete = async () => {
           class="markdown-preview min-h-[5.5rem] rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm font-normal text-stone-800"
           v-html="renderedContext"
         />
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-stone-700">
+          AI Tool
+          <select
+            v-model="form.tool"
+            class="input"
+            :disabled="!!issue && !canEditIssue"
+          >
+            <option v-for="opt in TOOL_OPTIONS" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
+        </label>
       </div>
 
       <div class="grid grid-cols-2 gap-3">

@@ -8,6 +8,7 @@ import AnchorLinks from './AnchorLinks.vue'
 import { PROJECT_PERMISSIONS } from '../../server/services/projectPermissions'
 import '../assets/css/board.css'
 import { api } from "../api.ts"
+import type { IssueWithAssignee } from '../api'
 
 const props = defineProps<{
   projectId: string
@@ -47,6 +48,14 @@ const openEditModal = (issue: Issue) => {
   editingIssue.value = issue
   activeColumnId.value = issue.columnId
   isModalOpen.value = true
+}
+
+function getAssigneeName(issue: IssueWithAssignee): string | null {
+  if (issue.assignee) {
+    return `${issue.assignee.firstName} ${issue.assignee.lastName}`.trim()
+  }
+  if (!issue.assigneeId) return null
+  return projectAssignees.value.find((a) => a.id === issue.assigneeId)?.name ?? null
 }
 
 const onDragStart = (e: DragEvent, issue: Issue) => {
@@ -227,6 +236,7 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
                   :issue="issue"
                   :data-issue-id="issue.id"
                   :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
+                  :assignee-name="getAssigneeName(issue)"
                   tabindex="0"
                   aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
                   class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"

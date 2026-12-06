@@ -218,6 +218,8 @@ export const api = {
     importanceWeight?: 'low' | 'medium' | 'high' | 'critical'
     position?: number
     dueDate?: string | null
+    assigneeId?: string | null
+    tool?: 'Not Selected' | 'Gemini' | 'Claude' | 'ChatGPT' | 'Copilot' | 'Multiple' | 'Other'
   }) =>
     request<Issue>('/api/issues', {
       method: 'POST',
