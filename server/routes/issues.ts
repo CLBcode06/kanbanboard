@@ -5,7 +5,7 @@ import { db } from '../db/index.ts'
 import { columns } from '../db/schema/columns.ts'
 import { issues } from '../db/schema/issues.ts'
 import { types } from '../db/schema/types.ts'
-import { issueBlockers, issues } from '../db/schema/index.ts'
+import { issueBlockers } from '../db/schema/index.ts'
 import { requireSession } from '../middleware/requireSession.ts'
 import { getProjectRole } from '../services/projectMembers.ts'
 import { can, PROJECT_PERMISSIONS } from '../services/projectPermissions.ts'
@@ -38,7 +38,10 @@ async function getIssue(issueId: string) {
  * The acting user's role in the project the column belongs to. Returns the
  * role or undefined (column missing, or user has no project access).
  */
-async function columnRole(columnId: string, actorId: string | undefined): Promise<Role | undefined> {
+async function columnRole(
+  columnId: string,
+  actorId: string | undefined,
+): Promise<Role | undefined> {
   if (!actorId) return undefined
   const column = await getColumn(columnId)
   if (!column) return undefined
@@ -105,10 +108,7 @@ async function validateCreateTargets(
 const DEVELOPER_MOVE_FIELDS = new Set<string>(['columnId', 'position'])
 
 /** Verify an issue patch against the acting user's project role. */
-function checkPatchPermissions(
-  role: Role,
-  body: IssuePatch,
-): { allowed: boolean; error?: string } {
+function checkPatchPermissions(role: Role, body: IssuePatch): { allowed: boolean; error?: string } {
   const fieldNames = Object.keys(body)
 
   if (role === 'developer') {
@@ -169,25 +169,24 @@ async function validatePatchTargets(
   return undefined
 }
 
-/** Builds the drizzle update from a validated patch. */
-function applyIssueUpdate(issueId: string, body: IssuePatch) {
-  return db
-    .update(issues)
-    .set({
-      ...(body.name !== undefined && { name: body.name.trim() }),
-      ...(body.description !== undefined && { description: body.description.trim() }),
-      ...(body.context !== undefined && { context: body.context.trim() }),
-      ...(body.columnId !== undefined && { columnId: body.columnId }),
-      ...(body.typeId !== undefined && { typeId: body.typeId }),
-      ...(body.position !== undefined && { position: body.position }),
-      ...(body.dueDate !== undefined && {
-        dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
-      }),
-      ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
-      ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
-    })
-    .where(eq(issues.id, issueId))
-    .returning()
+/**
+ * The column changes from a validated patch. Kept separate from the UPDATE so
+ * it can run inside the same transaction as the blocker links.
+ */
+function buildIssueChanges(body: IssuePatch) {
+  return {
+    ...(body.name !== undefined && { name: body.name.trim() }),
+    ...(body.description !== undefined && { description: body.description.trim() }),
+    ...(body.context !== undefined && { context: body.context.trim() }),
+    ...(body.columnId !== undefined && { columnId: body.columnId }),
+    ...(body.typeId !== undefined && { typeId: body.typeId }),
+    ...(body.position !== undefined && { position: body.position }),
+    ...(body.dueDate !== undefined && {
+      dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
+    }),
+    ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
+    ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
+  }
 }
 
 /** undefined = not sent (leave links alone), string[] = the new list, null = invalid input. */
@@ -203,33 +202,6 @@ function parseLinkFields(body: Request['body']) {
   const blocksIds = parseIdList(body.blocksIds)
   if (blockedByIds === null || blocksIds === null) return null
   return { blockedByIds, blocksIds }
-}
-
-/** Only the issue fields that were actually sent in a PATCH body. */
-function buildIssueChanges(body: Request['body']) {
-  const {
-    name,
-    description,
-    context,
-    columnId,
-    typeId,
-    position,
-    dueDate,
-    assigneeId,
-    importanceWeight,
-  } = body
-
-  return {
-    ...(name !== undefined && { name: name.trim() }),
-    ...(description !== undefined && { description: description.trim() }),
-    ...(context !== undefined && { context: context.trim() }),
-    ...(columnId !== undefined && { columnId }),
-    ...(typeId !== undefined && { typeId }),
-    ...(position !== undefined && { position }),
-    ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate).toISOString() : null }),
-    ...(assigneeId !== undefined && { assigneeId }),
-    ...(importanceWeight !== undefined && { importanceWeight }),
-  }
 }
 
 /** The IDs on each side of an issue's blocker links. */
@@ -317,7 +289,6 @@ issuesRouter.post('/', async (req, res) => {
   }
   const { blockedByIds, blocksIds } = links
 
-  let nextPosition = position
   const targetError = await validateCreateTargets(body)
   if (targetError) {
     return res.status(targetError.status).json({ error: targetError.error })
@@ -331,21 +302,6 @@ issuesRouter.post('/', async (req, res) => {
     nextPosition = existing.length
   }
 
-  const [result] = await db
-    .insert(issues)
-    .values({
-      name: body.name.trim(),
-      description: body.description.trim(),
-      context: body.context.trim(),
-      columnId: body.columnId,
-      typeId: body.typeId,
-      position: nextPosition,
-      createdAt: new Date().toISOString(),
-      dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
-      ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
-      ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
-    })
-    .returning()
   // The issue and its links are saved together: if any link is invalid,
   // the issue is not created either.
   try {
@@ -353,16 +309,16 @@ issuesRouter.post('/', async (req, res) => {
       const created = tx
         .insert(issues)
         .values({
-          name: name.trim(),
-          description: description.trim(),
-          context: context.trim(),
-          columnId,
-          typeId,
+          name: body.name.trim(),
+          description: body.description.trim(),
+          context: body.context.trim(),
+          columnId: body.columnId,
+          typeId: body.typeId,
           position: nextPosition,
           createdAt: new Date().toISOString(),
-          dueDate: dueDate ? new Date(dueDate).toISOString() : null,
-          ...(assigneeId !== undefined && { assigneeId }),
-          ...(importanceWeight !== undefined && { importanceWeight }),
+          dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
+          ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
+          ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
         })
         .returning()
         .get()
@@ -379,7 +335,7 @@ issuesRouter.post('/', async (req, res) => {
   }
 })
 
-issuesRouter.patch('/:issueId', (req, res) => {
+issuesRouter.patch('/:issueId', async (req, res) => {
   const { issueId } = req.params
 
   const parsed = issuePatchBody.safeParse(req.body ?? {})
@@ -419,8 +375,7 @@ issuesRouter.patch('/:issueId', (req, res) => {
     return res.status(400).json({ error: targetError })
   }
 
-  const [updated] = await applyIssueUpdate(issueId, body)
-  const changes = buildIssueChanges(req.body)
+  const changes = buildIssueChanges(body)
 
   try {
     const result = db.transaction((tx) => {
