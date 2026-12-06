@@ -2,7 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
-import { api } from '../api'
+import { api, type IssueWithAssignee } from '../api'
+import IssueLinkPicker, { type IssueLinkOption } from './IssueLinkPicker.vue'
 import type { Issue } from '../../server/db/schema/issues'
 import type { Type } from '../../server/db/schema/types'
 import type { ColumnWithIssues } from './kanbanBoard'
@@ -75,7 +76,33 @@ const form = reactive({
   importanceWeight: 'medium',
   assigneeId: '',
   dueDate: '',
+  blockedByIds: [] as string[],
+  blocksIds: [] as string[],
 })
+
+// Every issue on the board, for the blocker pickers.
+const boardIssues = computed<IssueWithAssignee[]>(() =>
+  props.columns.flatMap((col) => col.issues ?? []),
+)
+
+// Other issues that can be picked, minus those already in the opposite list:
+// A blocking B and B blocking A is a loop the backend rejects.
+const linkOptions = (exclude: string[]): IssueLinkOption[] =>
+  boardIssues.value
+    .filter((i) => i.id !== props.issue?.id && !exclude.includes(i.id))
+    .map((i) => ({ id: i.id, name: i.name }))
+
+// An issue's current blocker links, read from the board's copy of it.
+const linksFor = (issueId: string) => {
+  const boardIssue = boardIssues.value.find((i) => i.id === issueId)
+  return {
+    blockedByIds: [...(boardIssue?.blockedByIds ?? [])],
+    blocksIds: [...(boardIssue?.blocksIds ?? [])],
+  }
+}
+
+const blockedByOptions = computed(() => linkOptions(form.blocksIds))
+const blocksOptions = computed(() => linkOptions(form.blockedByIds))
 
 const formattedUpdatedAt = computed(() => {
   if (!props.issue?.updatedAt) return null
@@ -129,6 +156,7 @@ watch(
         form.dueDate = props.issue.dueDate
           ? (form.dueDate = toDateTimeLocalValue(props.issue.dueDate))
           : ''
+        Object.assign(form, linksFor(props.issue.id))
       } else {
         // Create mode. The default type is the first real fetched type; if
         // none is available yet the submit validation blocks with an error.
@@ -140,6 +168,8 @@ watch(
         form.importanceWeight = 'medium'
         form.assigneeId = ''
         form.dueDate = ''
+        form.blockedByIds = []
+        form.blocksIds = []
       }
       dialogRef.value?.showModal()
     } else {
@@ -205,6 +235,8 @@ const handleSubmit = async () => {
       importanceWeight: form.importanceWeight as ImportanceWeight,
       dueDate: form.dueDate ? new Date(form.dueDate).toISOString() : null,
       assigneeId: form.assigneeId || null,
+      blockedByIds: [...form.blockedByIds],
+      blocksIds: [...form.blocksIds],
     }
 
     const savedIssue = props.issue
@@ -408,6 +440,21 @@ const handleDelete = async () => {
           </option>
         </select>
       </label>
+
+      <div class="grid grid-cols-2 gap-3">
+        <IssueLinkPicker
+          v-model="form.blockedByIds"
+          label="Blocked by"
+          :options="blockedByOptions"
+          :disabled="!!issue && !canEditIssue"
+        />
+        <IssueLinkPicker
+          v-model="form.blocksIds"
+          label="Blocks"
+          :options="blocksOptions"
+          :disabled="!!issue && !canEditIssue"
+        />
+      </div>
 
       <div class="mt-2 flex items-center justify-between gap-2">
         <button

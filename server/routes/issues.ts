@@ -1,19 +1,24 @@
-import { Router } from 'express'
+import { Router, type Request, type Response } from 'express'
 import { asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/index.ts'
 import { columns } from '../db/schema/columns.ts'
 import { issues } from '../db/schema/issues.ts'
 import { types } from '../db/schema/types.ts'
+import { issueBlockers } from '../db/schema/index.ts'
 import { requireSession } from '../middleware/requireSession.ts'
 import { getProjectRole } from '../services/projectMembers.ts'
 import { can, PROJECT_PERMISSIONS } from '../services/projectPermissions.ts'
 import type { Role } from '../db/schema/teamMembers.ts'
+import { BlockerError, setBlockedBy, setBlocks } from '../services/issueBlockers.ts'
 
 export const issuesRouter = Router()
 
 // Board data is only available to authenticated users; every route below also
 // verifies the acting user's project membership and role.
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+// Board data is only available to authenticated users.
 issuesRouter.use(requireSession)
 
 /** The column an issue lives in, or undefined. */
@@ -33,7 +38,10 @@ async function getIssue(issueId: string) {
  * The acting user's role in the project the column belongs to. Returns the
  * role or undefined (column missing, or user has no project access).
  */
-async function columnRole(columnId: string, actorId: string | undefined): Promise<Role | undefined> {
+async function columnRole(
+  columnId: string,
+  actorId: string | undefined,
+): Promise<Role | undefined> {
   if (!actorId) return undefined
   const column = await getColumn(columnId)
   if (!column) return undefined
@@ -99,11 +107,21 @@ async function validateCreateTargets(
 // description, priority, assignee, ...) through the movement endpoint.
 const DEVELOPER_MOVE_FIELDS = new Set<string>(['columnId', 'position'])
 
-/** Verify an issue patch against the acting user's project role. */
+/**
+ * Verify an issue patch against the acting user's project role.
+ * `links` is passed separately because blocker links aren't in the zod body;
+ * changing them counts as editing the issue.
+ */
 function checkPatchPermissions(
   role: Role,
   body: IssuePatch,
+  links: { blockedByIds?: string[]; blocksIds?: string[] } = {},
 ): { allowed: boolean; error?: string } {
+  const changesLinks = links.blockedByIds !== undefined || links.blocksIds !== undefined
+  if (changesLinks && !can(role, PROJECT_PERMISSIONS.EDIT_ISSUES)) {
+    return { allowed: false, error: 'You are not allowed to edit issues' }
+  }
+
   const fieldNames = Object.keys(body)
 
   if (role === 'developer') {
@@ -164,26 +182,69 @@ async function validatePatchTargets(
   return undefined
 }
 
-/** Builds the drizzle update from a validated patch. */
-function applyIssueUpdate(issueId: string, body: IssuePatch) {
-  return db
-    .update(issues)
-    .set({
-      ...(body.name !== undefined && { name: body.name.trim() }),
-      ...(body.description !== undefined && { description: body.description.trim() }),
-      ...(body.context !== undefined && { context: body.context.trim() }),
-      ...(body.columnId !== undefined && { columnId: body.columnId }),
-      ...(body.typeId !== undefined && { typeId: body.typeId }),
-      ...(body.position !== undefined && { position: body.position }),
-      ...(body.dueDate !== undefined && {
-        dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
-      }),
-      ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
-      ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
-    })
-    .where(eq(issues.id, issueId))
-    .returning()
+/**
+ * The column changes from a validated patch. Kept separate from the UPDATE so
+ * it can run inside the same transaction as the blocker links.
+ */
+function buildIssueChanges(body: IssuePatch) {
+  return {
+    ...(body.name !== undefined && { name: body.name.trim() }),
+    ...(body.description !== undefined && { description: body.description.trim() }),
+    ...(body.context !== undefined && { context: body.context.trim() }),
+    ...(body.columnId !== undefined && { columnId: body.columnId }),
+    ...(body.typeId !== undefined && { typeId: body.typeId }),
+    ...(body.position !== undefined && { position: body.position }),
+    ...(body.dueDate !== undefined && {
+      dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
+    }),
+    ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
+    ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
+  }
 }
+
+/** undefined = not sent (leave links alone), string[] = the new list, null = invalid input. */
+function parseIdList(value: unknown): string[] | undefined | null {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || !value.every((v) => typeof v === 'string' && v)) return null
+  return value
+}
+
+/** Reads both link lists from a request body, or null if either is invalid. */
+function parseLinkFields(body: Request['body']) {
+  const blockedByIds = parseIdList(body.blockedByIds)
+  const blocksIds = parseIdList(body.blocksIds)
+  if (blockedByIds === null || blocksIds === null) return null
+  return { blockedByIds, blocksIds }
+}
+
+/** The IDs on each side of an issue's blocker links. */
+function getLinkIds(conn: typeof db | Tx, issueId: string) {
+  const blockedByIds = conn
+    .select({ id: issueBlockers.blockerId })
+    .from(issueBlockers)
+    .where(eq(issueBlockers.blockedId, issueId))
+    .all()
+    .map((row) => row.id)
+
+  const blocksIds = conn
+    .select({ id: issueBlockers.blockedId })
+    .from(issueBlockers)
+    .where(eq(issueBlockers.blockerId, issueId))
+    .all()
+    .map((row) => row.id)
+
+  return { blockedByIds, blocksIds }
+}
+
+/** Turns a BlockerError into a 400. Anything else is rethrown. */
+function handleBlockerError(err: unknown, res: Response) {
+  if (err instanceof BlockerError) {
+    return res.status(400).json({ error: err.message })
+  }
+  throw err
+}
+
+const INVALID_ID_LIST_ERROR = 'blockedByIds and blocksIds must be arrays of issue IDs'
 
 //getting all issues for a column in order
 issuesRouter.get('/:columnId', async (req, res) => {
@@ -203,10 +264,19 @@ issuesRouter.get('/:columnId', async (req, res) => {
       assignee: {
         columns: { password: false },
       },
+      blockedBy: { columns: { blockerId: true } },
+      blocks: { columns: { blockedId: true } },
     },
   })
 
-  res.json(result)
+  // Flatten the link rows into plain ID lists, matching the POST/PATCH fields.
+  res.json(
+    result.map(({ blockedBy, blocks, ...issue }) => ({
+      ...issue,
+      blockedByIds: blockedBy.map((link) => link.blockerId),
+      blocksIds: blocks.map((link) => link.blockedId),
+    })),
+  )
 })
 
 issuesRouter.post('/', async (req, res) => {
@@ -226,6 +296,12 @@ issuesRouter.post('/', async (req, res) => {
     return res.status(403).json({ error: 'You are not allowed to create issues' })
   }
 
+  const links = parseLinkFields(req.body)
+  if (!links) {
+    return res.status(400).json({ error: INVALID_ID_LIST_ERROR })
+  }
+  const { blockedByIds, blocksIds } = links
+
   const targetError = await validateCreateTargets(body)
   if (targetError) {
     return res.status(targetError.status).json({ error: targetError.error })
@@ -239,23 +315,37 @@ issuesRouter.post('/', async (req, res) => {
     nextPosition = existing.length
   }
 
-  const [result] = await db
-    .insert(issues)
-    .values({
-      name: body.name.trim(),
-      description: body.description.trim(),
-      context: body.context.trim(),
-      columnId: body.columnId,
-      typeId: body.typeId,
-      position: nextPosition,
-      createdAt: new Date().toISOString(),
-      dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
-      ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
-      ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
-    })
-    .returning()
+  // The issue and its links are saved together: if any link is invalid,
+  // the issue is not created either.
+  try {
+    const result = db.transaction((tx) => {
+      const created = tx
+        .insert(issues)
+        .values({
+          name: body.name.trim(),
+          description: body.description.trim(),
+          context: body.context.trim(),
+          columnId: body.columnId,
+          typeId: body.typeId,
+          position: nextPosition,
+          createdAt: new Date().toISOString(),
+          dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
+          ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
+          ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
+        })
+        .returning()
+        .get()
 
-  res.status(201).json(result)
+      if (blockedByIds) setBlockedBy(tx, created.id, blockedByIds)
+      if (blocksIds) setBlocks(tx, created.id, blocksIds)
+
+      return { ...created, ...getLinkIds(tx, created.id) }
+    })
+
+    res.status(201).json(result)
+  } catch (err) {
+    handleBlockerError(err, res)
+  }
 })
 
 issuesRouter.patch('/:issueId', async (req, res) => {
@@ -266,6 +356,12 @@ issuesRouter.patch('/:issueId', async (req, res) => {
     return res.status(400).json({ error: 'Invalid request' })
   }
   const body = parsed.data
+
+  const links = parseLinkFields(req.body)
+  if (!links) {
+    return res.status(400).json({ error: INVALID_ID_LIST_ERROR })
+  }
+  const { blockedByIds, blocksIds } = links
 
   const issue = await getIssue(issueId)
   if (!issue) {
@@ -282,7 +378,7 @@ issuesRouter.patch('/:issueId', async (req, res) => {
     return res.status(404).json({ error: 'Issue not found' })
   }
 
-  const permissionCheck = checkPatchPermissions(role, body)
+  const permissionCheck = checkPatchPermissions(role, body, links)
   if (!permissionCheck.allowed) {
     return res.status(403).json({ error: permissionCheck.error ?? 'Not allowed' })
   }
@@ -292,15 +388,36 @@ issuesRouter.patch('/:issueId', async (req, res) => {
     return res.status(400).json({ error: targetError })
   }
 
-  const [updated] = await applyIssueUpdate(issueId, body)
+  const changes = buildIssueChanges(body)
 
-  if (!updated) {
-    return res.status(404).json({ error: 'Issue not found' })
+  try {
+    const result = db.transaction((tx) => {
+      // Only run an UPDATE if issue fields were sent; Drizzle throws on an empty .set().
+      // Otherwise just load the issue so a missing ID still gives a 404.
+      const issue =
+        Object.keys(changes).length > 0
+          ? tx.update(issues).set(changes).where(eq(issues.id, issueId)).returning().get()
+          : tx.select().from(issues).where(eq(issues.id, issueId)).get()
+
+      if (!issue) return undefined
+
+      if (blockedByIds) setBlockedBy(tx, issueId, blockedByIds)
+      if (blocksIds) setBlocks(tx, issueId, blocksIds)
+
+      return { ...issue, ...getLinkIds(tx, issueId) }
+    })
+
+    if (!result) {
+      return res.status(404).json({ error: 'Issue not found' })
+    }
+
+    res.json(result)
+  } catch (err) {
+    handleBlockerError(err, res)
   }
-
-  res.json(updated)
 })
 
+// Blocker links are removed automatically by ON DELETE CASCADE.
 issuesRouter.delete('/:issueId', async (req, res) => {
   const { issueId } = req.params
 
