@@ -1,7 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
 import { startTestServer } from '../test/testApp.ts'
-import { users, projects, columns, types, issues, icons, sessions } from '../db/schema/index.ts'
+import {
+  users,
+  projects,
+  projectMembers,
+  columns,
+  types,
+  issues,
+  icons,
+  sessions,
+} from '../db/schema/index.ts'
 
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
 
@@ -406,6 +415,35 @@ describe('/api/issues', () => {
       const res = await api.patch('/api/issues/does-not-exist', { blockedByIds: [a] })
 
       expect(res.status).toBe(404)
+    })
+
+    it('does not let a developer change blocker links', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B')
+
+      // A second user who is only a developer on the project.
+      const { db } = await import('../db/index.ts')
+      await db.insert(users).values({
+        id: '2',
+        firstName: 'Simon',
+        lastName: 'Pegg',
+        email: 'SP@example.com',
+        password: 'password',
+      })
+      await db
+        .insert(projectMembers)
+        .values({ projectId: 'project1', userId: '2', role: 'developer' })
+      await db.insert(sessions).values({
+        token: 'dev-token',
+        userId: '2',
+        expiresAt: Date.now() + 60_000,
+      })
+      api.setAuthToken('dev-token')
+
+      const res = await api.patch(`/api/issues/${b}`, { blockedByIds: [a] })
+
+      expect(res.status).toBe(403)
+      expect(await getLinks(b)).toEqual({ blockedByIds: [], blocksIds: [] })
     })
   })
 })

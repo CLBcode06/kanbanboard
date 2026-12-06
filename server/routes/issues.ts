@@ -107,8 +107,20 @@ async function validateCreateTargets(
 // description, priority, assignee, ...) through the movement endpoint.
 const DEVELOPER_MOVE_FIELDS = new Set<string>(['columnId', 'position'])
 
-/** Verify an issue patch against the acting user's project role. */
-function checkPatchPermissions(role: Role, body: IssuePatch): { allowed: boolean; error?: string } {
+/**
+ * Verify an issue patch against the acting user's project role.
+ * `changesLinks` is passed separately because blocker links aren't in the zod body;
+ * changing them counts as editing the issue.
+ */
+function checkPatchPermissions(
+  role: Role,
+  body: IssuePatch,
+  changesLinks = false,
+): { allowed: boolean; error?: string } {
+  if (changesLinks && !can(role, PROJECT_PERMISSIONS.EDIT_ISSUES)) {
+    return { allowed: false, error: 'You are not allowed to edit issues' }
+  }
+
   const fieldNames = Object.keys(body)
 
   if (role === 'developer') {
@@ -365,7 +377,7 @@ issuesRouter.patch('/:issueId', async (req, res) => {
     return res.status(404).json({ error: 'Issue not found' })
   }
 
-  const permissionCheck = checkPatchPermissions(role, body)
+  const permissionCheck = checkPatchPermissions(role, body, !!(blockedByIds || blocksIds))
   if (!permissionCheck.allowed) {
     return res.status(403).json({ error: permissionCheck.error ?? 'Not allowed' })
   }
