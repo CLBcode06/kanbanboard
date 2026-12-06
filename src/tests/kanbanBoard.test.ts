@@ -118,6 +118,8 @@ describe('KanbanBoard.vue', () => {
       id: 'issue-2',
       name: 'New Modal Issue',
       description: 'Created from test',
+      blockedByIds: [],
+      blocksIds: [],
     })
 
     const wrapper = mount(KanbanBoard, {
@@ -178,6 +180,8 @@ describe('KanbanBoard.vue', () => {
     vi.mocked(api.updateIssue).mockResolvedValue({
       ...existingIssue,
       name: 'Updated Task Title',
+      blockedByIds: [],
+      blocksIds: [],
     })
 
     const wrapper = mount(KanbanBoard, {
@@ -722,6 +726,8 @@ describe('KanbanBoard.vue role permissions', () => {
       ...existingIssue,
       columnId: 'c1',
       position: 0,
+      blockedByIds: [],
+      blocksIds: [],
     })
     mockIssues([existingIssue])
 
