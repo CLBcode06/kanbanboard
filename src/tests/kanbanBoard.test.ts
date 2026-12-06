@@ -47,6 +47,7 @@ const existingIssue: Issue = {
   importanceWeight: 'medium',
   position: 0,
   typeId: 'type-1',
+  tool: 'Not Selected',
 }
 
 describe('KanbanBoard.vue', () => {
@@ -716,7 +717,7 @@ describe('KanbanBoard.vue role permissions', () => {
     expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(0)
   })
 
-  it('lets a Developer move an issue but only submits column and position', async () => {
+  it('lets a Developer move an issue', async () => {
     vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'developer' })
     vi.mocked(api.updateIssue).mockResolvedValue({
       ...existingIssue,
@@ -743,7 +744,10 @@ describe('KanbanBoard.vue role permissions', () => {
     expect(assigneeSelect).toBe(true)
     expect(modal.find('button').exists()).toBe(true)
 
-    await modal.findAll('select')[0].setValue('c1')
+    const columnSelect = modal
+      .findAll('select')
+      .find((s) => s.find('option[value="c1"]').exists())!
+    await columnSelect.setValue('c1')
     await modal.find('form').trigger('submit.prevent')
     await flushPromises()
 
