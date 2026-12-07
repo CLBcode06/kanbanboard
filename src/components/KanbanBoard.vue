@@ -167,13 +167,13 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
       <div v-if="isLoading">Loading...</div>
       <div v-else-if="error">{{ error }}</div>
       <div v-else>
-        <h1 class="board-title mb-4 text-xl font-bold">
-          {{ project?.name ?? 'Untitled Project' }}
-        </h1>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h1 class="board-title text-xl font-bold">
+            {{ project?.name ?? 'Untitled Project' }}
+          </h1>
 
-        <header class="board-header mb-4 flex items-center justify-between">
-          <AnchorLinks :project-id="projectId" />
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+
             <input
               v-model="searchQuery"
               type="search"
@@ -188,9 +188,13 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
               title="add_issue"
               @click="openCreateModal('')"
             >
-              New Issue +
+              New Issue
             </button>
           </div>
+        </div>
+
+        <header class="board-header mb-4 flex items-center justify-between">
+          <AnchorLinks :project-id="projectId" />
         </header>
 
         <!-- Issue types failed to load: creating issues is blocked until they do -->
