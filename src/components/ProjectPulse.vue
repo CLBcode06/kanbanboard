@@ -2,24 +2,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { api } from '../api.ts'
-
-type ProjectHealth = {
-  projectId: string
-  projectName: string
-  score: number | null
-  status: 'healthy' | 'at-risk' | 'critical' | 'not-enough-data'
-  totalIssues: number
-  completedIssues: number
-  overdueIssues: number
-  blockedIssues: number
-  recentlyCreatedIssues: number
-  factors: {
-    completion: number
-    deadlines: number
-    blockers: number
-    activity: number
-  }
-}
+import type { ProjectHealth } from '../api.ts'
 
 const props = defineProps<{
   projectId: string
@@ -34,19 +17,11 @@ async function fetchHealth() {
   error.value = ''
 
   try {
-    const response = await fetch(`/api/project-health/${props.projectId}`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token') ?? ''}`,
-      },
-    })
-
-    if (!response.ok) {
-      throw new Error('Could not load project health')
-    }
-
-    health.value = await response.json()
+    health.value = await api.getProjectHealth(props.projectId)
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Could not load project health'
+    error.value = err instanceof Error
+        ? err.message
+        : 'Could not load project health'
   } finally {
     isLoading.value = false
   }
@@ -99,6 +74,14 @@ const statusClass = (status: ProjectHealth['status']) => {
 
     <p v-else-if="error" class="text-sm text-red-600" role="alert">
       {{ error }}
+
+      <button
+          type="button"
+          class="ml-2 underline"
+          @click="fetchHealth"
+      >
+        Retry
+      </button>
     </p>
 
     <div v-else-if="health">
@@ -110,7 +93,10 @@ const statusClass = (status: ProjectHealth['status']) => {
           {{ statusLabel(health.status) }}
         </span>
 
-        <span v-if="health.score !== null" class="text-2xl font-bold text-stone-800">
+        <span
+            v-if="health.score !== null"
+            class="text-2xl font-bold text-stone-800"
+        >
           {{ health.score }}/100
         </span>
 
@@ -158,7 +144,10 @@ const statusClass = (status: ProjectHealth['status']) => {
         </div>
       </div>
 
-      <div v-if="health.score !== null" class="mt-4 border-t border-stone-100 pt-3">
+      <div
+          v-if="health.score !== null"
+          class="mt-4 border-t border-stone-100 pt-3"
+      >
         <p class="mb-2 text-xs font-semibold text-stone-600">
           Score breakdown
         </p>
