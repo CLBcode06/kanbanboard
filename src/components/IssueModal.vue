@@ -16,13 +16,6 @@ export type AssigneeOption = {
 
 type ImportanceWeight = Issue['importanceWeight']
 
-const IMPORTANCE_OPTIONS: { value: ImportanceWeight; label: string }[] = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
-]
-
 const props = defineProps<{
   isOpen: boolean
   columns: ColumnWithIssues[]
@@ -32,6 +25,13 @@ const props = defineProps<{
   issue?: Issue | null
   role?: Role
 }>()
+
+const IMPORTANCE_OPTIONS: { value: ImportanceWeight; label: string }[] = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'critical', label: 'Critical' },
+]
 
 // What this modal may do with the current user's project role. The backend
 // enforces the same rules; these only shape the UI.
@@ -347,11 +347,13 @@ const handleDelete = async () => {
           :disabled="!!issue && !canEditIssue"
         />
 
+        <!-- eslint-disable vue/no-v-html -- renderedContext is sanitised with DOMPurify -->
         <div
           v-else
           class="markdown-preview min-h-[5.5rem] rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm font-normal text-stone-800"
           v-html="renderedContext"
         />
+        <!-- eslint-enable vue/no-v-html -->
       </div>
 
       <div class="grid grid-cols-2 gap-3">
