@@ -25,7 +25,7 @@ export type ProjectWithColumns = Project & {
 
 // The assignee's public profile as returned by GET /api/issues/:columnId
 // (same shape the users routes expose, minus the password).
-export type IssueAssignee = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
+export type IssueAssignee = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'| 'isSuperAdmin'>
 
 // The IDs on each side of an issue's blocker links, as returned by the issue routes.
 export type IssueLinks = { blockedByIds: string[]; blocksIds: string[] }
