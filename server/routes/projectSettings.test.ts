@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
 import { startAuthedTestServer } from '../test/authedTestApp.ts'
-import { DEFAULT_PROJECT_SETTINGS, DEFAULT_USER_SETTINGS } from '../db/schema/index.ts'
-import { userInfo } from 'os'
+import { DEFAULT_PROJECT_SETTINGS } from '../db/schema/index.ts'
 
 // Swap the real database file for an in-memory one
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))

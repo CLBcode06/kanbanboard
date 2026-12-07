@@ -3,6 +3,7 @@ import { eq, sql } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { projectSettings, DEFAULT_PROJECT_SETTINGS } from '../db/schema/index.ts'
 import { requireSession } from '../middleware/requireSession.ts'
+import type { SettingsValues } from '../types/settings.ts'
 
 export const projectSettingsRouter = Router()
 
@@ -18,7 +19,7 @@ projectSettingsRouter.get('/:projectId', async (req, res) => {
 })
 
 projectSettingsRouter.patch('/:projectId', async (req, res) => {
-  const reqSettings = req.body as Record<string, unknown>
+  const reqSettings = req.body as SettingsValues
   const projectId = req.params.projectId
 
   const existing = await db.query.projectSettings.findFirst({

@@ -1,5 +1,6 @@
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { sql } from 'drizzle-orm'
+import type { FieldDef, SettingsValues } from '../../types/settings.ts'
 
 export const projectSettings = sqliteTable('project_settings', {
   projectId: text('project_id').primaryKey(),
@@ -24,6 +25,6 @@ export const PROJECT_SETTINGS = {
   },
 } as const satisfies Record<string, FieldDef>
 
-export const DEFAULT_PROJECT_SETTINGS: Record<string, any> = Object.fromEntries(
+export const DEFAULT_PROJECT_SETTINGS: SettingsValues = Object.fromEntries(
   Object.entries(PROJECT_SETTINGS).map(([key, def]) => [key, def.value]),
 )
