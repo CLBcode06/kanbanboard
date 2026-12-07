@@ -27,7 +27,12 @@ export type ProjectWithColumns = Project & {
 // (same shape the users routes expose, minus the password).
 export type IssueAssignee = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
 
-export type IssueWithAssignee = Issue & { assignee?: IssueAssignee | null }
+// The IDs on each side of an issue's blocker links, as returned by the issue routes.
+export type IssueLinks = { blockedByIds: string[]; blocksIds: string[] }
+
+// Links are optional because demo and optimistic board issues are built without them;
+// issues from the server always include both lists.
+export type IssueWithAssignee = Issue & Partial<IssueLinks> & { assignee?: IssueAssignee | null }
 
 type CurrentUser = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
 
@@ -219,15 +224,17 @@ export const api = {
     position?: number
     dueDate?: string | null
     assigneeId?: string | null
+    blockedByIds?: string[]
+    blocksIds?: string[]
     tool?: 'Not Selected' | 'Gemini' | 'Claude' | 'ChatGPT' | 'Copilot' | 'Multiple' | 'Other'
   }) =>
-    request<Issue>('/api/issues', {
+    request<Issue & IssueLinks>('/api/issues', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
-  updateIssue: (id: string, data: Partial<Issue>) =>
-    request<Issue>(`/api/issues/${id}`, {
+  updateIssue: (id: string, data: Partial<Issue> & Partial<IssueLinks>) =>
+    request<Issue & IssueLinks>(`/api/issues/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
