@@ -51,7 +51,7 @@ const sections = privacyData.sections
 
         <!-- Privacy policy -->
         <div class="privacy-content">
-          <section v-for="section in sections" :key="section.id" :id="section.id">
+          <section v-for="section in sections" :id="section.id" :key="section.id">
             <h2>{{ section.title }}</h2>
 
             <p v-for="(paragraph, index) in section.paragraphs" :key="index">

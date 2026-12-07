@@ -6,10 +6,6 @@ import '../assets/css/auth.css'
 
 const router = useRouter()
 
-const emit = defineEmits<{
-  navigate: [path: string]
-}>()
-
 const {
   firstName,
   lastName,

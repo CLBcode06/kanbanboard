@@ -46,7 +46,7 @@ const sections = termsData.sections
 
         <!-- Terms content -->
         <article class="terms-content">
-          <section v-for="section in sections" :key="section.id" :id="section.id">
+          <section v-for="section in sections" :id="section.id" :key="section.id">
             <h2>{{ section.title }}</h2>
 
             <p v-for="(paragraph, index) in section.paragraphs" :key="index">

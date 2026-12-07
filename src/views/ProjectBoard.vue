@@ -17,7 +17,7 @@ const projectId = computed(() => {
 <template>
   <div class="project-board flex min-h-screen flex-col">
     <div class="container mx-auto mt-4 flex-1">
-      <KanbanBoard :projectId="projectId" />
+      <KanbanBoard :project-id="projectId" />
     </div>
   </div>
 </template>
