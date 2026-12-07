@@ -3,3 +3,4 @@ dist
 data/*.db*
 .idea
 coverage
+.DS_Store
