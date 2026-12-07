@@ -21,25 +21,30 @@ authRouter.post('/login', async (req, res) => {
 
   if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
     return res.status(400).json({
-      error: 'Email and password are required',
+      error: 'Email/username and password are required',
     })
   }
 
-  const normalisedEmail = email.trim().toLowerCase()
+  const loginIdentifier = email.trim().toLowerCase()
+
+  // Allow "admin" as a username, mapped to the configured admin email.
+  const normalisedEmail = loginIdentifier === 'admin'
+      ? (process.env.ADMIN_EMAIL || 'admin@local.invalid').trim().toLowerCase()
+      : loginIdentifier
 
   try {
     const user = await db.query.users.findFirst({
       where: eq(users.email, normalisedEmail),
     })
 
-    // Check the submitted password against the stored password
-    // Supports existing plaintext passwords temporarily
     if (!user) {
       return res.status(401).json({
         error: 'Invalid email or password',
       })
     }
 
+    // Check the submitted password against the stored password.
+    // Supports existing plaintext passwords temporarily.
     const passwordMatches = isPasswordHash(user.password)
         ? await verifyPassword(password, user.password)
         : user.password === password
@@ -50,7 +55,7 @@ authRouter.post('/login', async (req, res) => {
       })
     }
 
-    // Upgrade an existing plaintext password to a secure hash
+    // Upgrade an existing plaintext password to a secure hash.
     if (!isPasswordHash(user.password)) {
       const hashedPassword = await hashPassword(password)
 
@@ -70,6 +75,7 @@ authRouter.post('/login', async (req, res) => {
         lastName: user.lastName,
         email: user.email,
         createdAt: user.createdAt,
+        isSuperAdmin: user.isSuperAdmin,
       },
     })
   } catch (e) {
@@ -82,7 +88,6 @@ authRouter.post('/login', async (req, res) => {
 })
 
 // Invalidate the session identified by the request's Bearer token.
-// Always succeeds (idempotent) so logging out without a token is harmless.
 authRouter.post('/logout', (req, res) => {
   const authHeader = req.headers.authorization
 
@@ -93,7 +98,7 @@ authRouter.post('/logout', (req, res) => {
   return res.status(204).send()
 })
 
-// Restore the current user from an existing session
+// Restore the current user from an existing session.
 authRouter.get('/me', (req, res) => {
   const authHeader = req.headers.authorization
 
@@ -112,7 +117,11 @@ authRouter.get('/me', (req, res) => {
     })
   }
 
-  const user = db.select().from(users).where(eq(users.id, session.userId)).get()
+  const user = db
+      .select()
+      .from(users)
+      .where(eq(users.id, session.userId))
+      .get()
 
   if (!user) {
     return res.status(401).json({
@@ -127,6 +136,7 @@ authRouter.get('/me', (req, res) => {
       lastName: user.lastName,
       email: user.email,
       createdAt: user.createdAt,
+      isSuperAdmin: user.isSuperAdmin,
     },
   })
 })
