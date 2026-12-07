@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { eq, sql } from 'drizzle-orm'
-import { db } from '../db'
-import { projectSettings, DEFAULT_PROJECT_SETTINGS } from '../db/schema'
+import { db } from '../db/index.ts'
+import { projectSettings, DEFAULT_PROJECT_SETTINGS } from '../db/schema/index.ts'
 import { requireSession } from '../middleware/requireSession.ts'
 
 export const projectSettingsRouter = Router()
@@ -9,16 +9,16 @@ export const projectSettingsRouter = Router()
 // Settings belong to a project, so only authenticated users may read or edit them.
 projectSettingsRouter.use(requireSession)
 
-projectSettingsRouter.get('/:projectId', async (req: Request, res: Response) => {
+projectSettingsRouter.get('/:projectId', async (req, res) => {
   const row = await db.query.projectSettings.findFirst({
     where: eq(projectSettings.projectId, req.params.projectId),
   })
 
-  await res.json({ ...DEFAULT_PROJECT_SETTINGS, ...row?.settings })
+  res.json({ ...DEFAULT_PROJECT_SETTINGS, ...row?.settings })
 })
 
-projectSettingsRouter.patch('/:projectId', async (req: Request, res: Response) => {
-  const reqSettings = req.body as Record<string, any>
+projectSettingsRouter.patch('/:projectId', async (req, res) => {
+  const reqSettings = req.body as Record<string, unknown>
   const projectId = req.params.projectId
 
   const existing = await db.query.projectSettings.findFirst({
@@ -35,5 +35,5 @@ projectSettingsRouter.patch('/:projectId', async (req: Request, res: Response) =
       set: { settings: settings, updatedAt: sql`CURRENT_TIMESTAMP` },
     })
 
-  await res.json(settings)
+  res.json(settings)
 })
