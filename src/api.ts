@@ -226,6 +226,7 @@ export const api = {
     assigneeId?: string | null
     blockedByIds?: string[]
     blocksIds?: string[]
+    tool?: 'Not Selected' | 'Gemini' | 'Claude' | 'ChatGPT' | 'Copilot' | 'Multiple' | 'Other'
   }) =>
     request<Issue & IssueLinks>('/api/issues', {
       method: 'POST',

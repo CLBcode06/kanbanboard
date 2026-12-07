@@ -32,7 +32,12 @@ export function resetDb() {
     for (const { name } of tables) {
       sqlite.exec(`DELETE FROM "${name}";`)
     }
-    sqlite.exec(`DELETE FROM sqlite_sequence;`)
+    const hasSeq = sqlite
+      .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_sequence'`)
+      .get()
+    if (hasSeq) {
+      sqlite.exec(`DELETE FROM sqlite_sequence;`)
+    }
   } finally {
     sqlite.pragma('foreign_keys = ON')
   }
