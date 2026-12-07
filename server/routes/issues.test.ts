@@ -21,7 +21,7 @@ describe('/api/issues', () => {
   })
 
   beforeEach(async () => {
-    await resetDb()
+    resetDb()
 
     // Create a user, project, columns, and issue type to satisfy foreign keys
     const { db } = await import('../db/index.ts')

@@ -2,7 +2,6 @@ import type {
   AnchorLink,
   NewUser,
   User,
-  ProjectSettings,
   Role,
   Team,
   TeamSummary,
@@ -15,6 +14,7 @@ import type {
   ProjectWithRole,
   AssignableProjectRole,
 } from '../server/db/schema'
+import type { SettingsValues } from '../server/types/settings'
 
 import { sessionToken } from './stores/auth'
 
@@ -106,24 +106,24 @@ export const api = {
       method: 'DELETE',
     }),
 
-  getUserSettings: (userId: string) => request<Record<string, any>>(`/api/user-settings/${userId}`),
+  getUserSettings: (userId: string) => request<SettingsValues>(`/api/user-settings/${userId}`),
 
-  updateUserSettings: (userId: string, settings: Record<string, any>) =>
-    request<Record<string, any>>(`/api/user-settings/${userId}`, {
+  updateUserSettings: (userId: string, settings: SettingsValues) =>
+    request<SettingsValues>(`/api/user-settings/${userId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ settings }),
+      body: JSON.stringify(settings),
     }).catch((e) => {
       console.error('request failed:', e)
       throw e
     }),
 
   getProjectSettings: (projectId: string) =>
-    request<ProjectSettings>(`/api/project-settings/${projectId}`),
+    request<SettingsValues>(`/api/project-settings/${projectId}`),
 
-  updateProjectSettings: (projectId: string, settings: Record<string, any>) =>
-    request<Record<string, any>>(`/api/project-settings/${projectId}`, {
+  updateProjectSettings: (projectId: string, settings: SettingsValues) =>
+    request<SettingsValues>(`/api/project-settings/${projectId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ settings }),
+      body: JSON.stringify(settings),
     }).catch((e) => {
       console.error('request failed:', e)
       throw e
