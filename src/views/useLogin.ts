@@ -38,11 +38,16 @@ export function useLogin(onSuccess?: () => void) {
 
   // Validate all form fields.
   function validateForm(): boolean {
-    // Email validation
-    if (!email.value.trim()) {
-      errors.value.email = 'Please enter your email address.'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-      errors.value.email = 'Please enter a valid email address.'
+    // Email or username validation
+    const loginIdentifier = email.value.trim().toLowerCase()
+
+    if (!loginIdentifier) {
+      errors.value.email = 'Please enter your email address or username.'
+    } else if (
+        loginIdentifier !== 'admin' &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginIdentifier)
+    ) {
+      errors.value.email = 'Please enter a valid email address or username.'
     }
 
     // Password validation
