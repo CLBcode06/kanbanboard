@@ -1,7 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDb } from '../test/testDb.ts'
 import { startTestServer } from '../test/testApp.ts'
-import { users, projects, columns, types, issues, icons, sessions } from '../db/schema/index.ts'
+import {
+  users,
+  projects,
+  projectMembers,
+  columns,
+  types,
+  issues,
+  icons,
+  sessions,
+} from '../db/schema/index.ts'
 
 vi.mock('../db/index.ts', () => import('../test/testDb.ts'))
 
@@ -21,7 +30,7 @@ describe('/api/issues', () => {
   })
 
   beforeEach(async () => {
-    await resetDb()
+    resetDb()
 
     // Create a user, project, columns, and issue type to satisfy foreign keys
     const { db } = await import('../db/index.ts')
@@ -205,5 +214,236 @@ describe('/api/issues', () => {
 
     const listRes = await api.get(`/api/issues/${columnId}`)
     expect(listRes.json).toEqual([])
+  })
+
+  describe('blockers', () => {
+    type IssueWithLinks = { id: string; blockedByIds: string[]; blocksIds: string[] }
+
+    // Creates an issue in the test column and returns its id.
+    const createIssue = async (name: string, extra: Record<string, unknown> = {}) => {
+      const res = await api.post('/api/issues', {
+        name,
+        description: '',
+        context: '',
+        columnId,
+        typeId,
+        ...extra,
+      })
+      expect(res.status).toBe(201)
+      return res.json.id as string
+    }
+
+    // Reads an issue's links back through GET, so both directions are checked from the API.
+    const getLinks = async (issueId: string) => {
+      const res = await api.get(`/api/issues/${columnId}`)
+      const issue = (res.json as IssueWithLinks[]).find((i) => i.id === issueId)
+      return { blockedByIds: issue?.blockedByIds, blocksIds: issue?.blocksIds }
+    }
+
+    it('creates an issue with blockedByIds and links both directions', async () => {
+      const a = await createIssue('A')
+      const res = await api.post('/api/issues', {
+        name: 'B',
+        description: '',
+        context: '',
+        columnId,
+        typeId,
+        blockedByIds: [a],
+      })
+
+      expect(res.status).toBe(201)
+      expect(res.json.blockedByIds).toEqual([a])
+      expect(await getLinks(a)).toEqual({ blockedByIds: [], blocksIds: [res.json.id] })
+    })
+
+    it('creates an issue with blocksIds and links both directions', async () => {
+      const b = await createIssue('B')
+      const a = await createIssue('A', { blocksIds: [b] })
+
+      expect(await getLinks(a)).toEqual({ blockedByIds: [], blocksIds: [b] })
+      expect(await getLinks(b)).toEqual({ blockedByIds: [a], blocksIds: [] })
+    })
+
+    it('replaces the blocker list on PATCH', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B')
+      const c = await createIssue('C', { blockedByIds: [a] })
+
+      const res = await api.patch(`/api/issues/${c}`, { blockedByIds: [b] })
+
+      expect(res.status).toBe(200)
+      expect(res.json.blockedByIds).toEqual([b])
+      expect(await getLinks(a)).toEqual({ blockedByIds: [], blocksIds: [] })
+    })
+
+    it('clears all blockers when PATCHed with an empty list', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B', { blockedByIds: [a] })
+
+      const res = await api.patch(`/api/issues/${b}`, { blockedByIds: [] })
+
+      expect(res.status).toBe(200)
+      expect(await getLinks(b)).toEqual({ blockedByIds: [], blocksIds: [] })
+    })
+
+    it('accepts a PATCH that only changes links', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B')
+
+      const res = await api.patch(`/api/issues/${b}`, { blocksIds: [a] })
+
+      expect(res.status).toBe(200)
+      expect(res.json.name).toBe('B')
+      expect(res.json.blocksIds).toEqual([a])
+    })
+
+    it('leaves links alone when the fields are not sent', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B', { blockedByIds: [a] })
+
+      const res = await api.patch(`/api/issues/${b}`, { name: 'B renamed' })
+
+      expect(res.status).toBe(200)
+      expect(res.json.blockedByIds).toEqual([a])
+    })
+
+    it('rejects an issue blocking itself', async () => {
+      const a = await createIssue('A')
+
+      const res = await api.patch(`/api/issues/${a}`, { blockedByIds: [a] })
+
+      expect(res.status).toBe(400)
+    })
+
+    it('rejects an ID that does not exist and does not create the issue', async () => {
+      const res = await api.post('/api/issues', {
+        name: 'Orphan',
+        description: '',
+        context: '',
+        columnId,
+        typeId,
+        blockedByIds: ['does-not-exist'],
+      })
+
+      expect(res.status).toBe(400)
+      const list = await api.get(`/api/issues/${columnId}`)
+      expect(list.json).toEqual([])
+    })
+
+    it('rejects an issue from another project', async () => {
+      const { db } = await import('../db/index.ts')
+      await db.insert(projects).values({ id: 'project2', name: 'Other', ownerId: '1' })
+      await db
+        .insert(columns)
+        .values({ id: 'p2col', name: 'To Do', projectId: 'project2', position: 0 })
+      await db.insert(issues).values({
+        id: 'foreign',
+        name: 'Foreign',
+        description: '',
+        context: '',
+        columnId: 'p2col',
+        typeId,
+        createdAt: new Date().toISOString(),
+      })
+      const a = await createIssue('A')
+
+      const res = await api.patch(`/api/issues/${a}`, { blockedByIds: ['foreign'] })
+
+      expect(res.status).toBe(400)
+    })
+
+    it('rejects a direct loop (A blocks B, B blocks A)', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B', { blockedByIds: [a] })
+
+      const res = await api.patch(`/api/issues/${b}`, { blocksIds: [a] })
+
+      expect(res.status).toBe(400)
+    })
+
+    it('rejects a longer loop and keeps the existing links', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B', { blockedByIds: [a] })
+      const c = await createIssue('C', { blockedByIds: [b] })
+
+      // A → B → C already; C blocks A would close the loop.
+      const res = await api.patch(`/api/issues/${a}`, { blockedByIds: [c] })
+
+      expect(res.status).toBe(400)
+      expect(await getLinks(a)).toEqual({ blockedByIds: [], blocksIds: [b] })
+      expect(await getLinks(b)).toEqual({ blockedByIds: [a], blocksIds: [c] })
+    })
+
+    it('rejects link fields that are not arrays of IDs', async () => {
+      const a = await createIssue('A')
+
+      const notArray = await api.patch(`/api/issues/${a}`, { blockedByIds: 'abc' })
+      const notStrings = await api.patch(`/api/issues/${a}`, { blocksIds: [1] })
+
+      expect(notArray.status).toBe(400)
+      expect(notStrings.status).toBe(400)
+    })
+
+    it('saves duplicate IDs only once', async () => {
+      const a = await createIssue('A')
+
+      const res = await api.post('/api/issues', {
+        name: 'B',
+        description: '',
+        context: '',
+        columnId,
+        typeId,
+        blockedByIds: [a, a],
+      })
+
+      expect(res.status).toBe(201)
+      expect(res.json.blockedByIds).toEqual([a])
+    })
+
+    it('removes links when an issue is deleted', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B', { blockedByIds: [a] })
+
+      await api.delete(`/api/issues/${a}`)
+
+      expect(await getLinks(b)).toEqual({ blockedByIds: [], blocksIds: [] })
+    })
+
+    it('returns 404 when setting links on an issue that does not exist', async () => {
+      const a = await createIssue('A')
+
+      const res = await api.patch('/api/issues/does-not-exist', { blockedByIds: [a] })
+
+      expect(res.status).toBe(404)
+    })
+
+    it('does not let a developer change blocker links', async () => {
+      const a = await createIssue('A')
+      const b = await createIssue('B')
+
+      // A second user who is only a developer on the project.
+      const { db } = await import('../db/index.ts')
+      await db.insert(users).values({
+        id: '2',
+        firstName: 'Simon',
+        lastName: 'Pegg',
+        email: 'SP@example.com',
+        password: 'password',
+      })
+      await db
+        .insert(projectMembers)
+        .values({ projectId: 'project1', userId: '2', role: 'developer' })
+      await db.insert(sessions).values({
+        token: 'dev-token',
+        userId: '2',
+        expiresAt: Date.now() + 60_000,
+      })
+      api.setAuthToken('dev-token')
+
+      const res = await api.patch(`/api/issues/${b}`, { blockedByIds: [a] })
+
+      expect(res.status).toBe(403)
+      expect(await getLinks(b)).toEqual({ blockedByIds: [], blocksIds: [] })
+    })
   })
 })
