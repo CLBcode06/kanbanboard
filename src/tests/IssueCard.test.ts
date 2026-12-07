@@ -16,6 +16,7 @@ const baseIssue: IssueWithAssignee = {
   importanceWeight: 'medium',
   position: 0,
   typeId: 'type-1',
+  tool: 'Not Selected',
 }
 
 const issueNames = new Map([
