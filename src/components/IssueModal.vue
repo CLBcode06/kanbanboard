@@ -26,6 +26,12 @@ const props = defineProps<{
   role?: Role
 }>()
 
+const emit = defineEmits<{
+  close: []
+  saved: [issue: Issue]
+  deleted: [issueId: string]
+}>()
+
 const IMPORTANCE_OPTIONS: { value: ImportanceWeight; label: string }[] = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
@@ -41,12 +47,6 @@ const canAssignIssue = computed(() => can(props.role, PROJECT_PERMISSIONS.ASSIGN
 // Developers may only move an issue: the column (and position) stay editable,
 // everything else is locked and the submit payload only contains those fields.
 const isDeveloper = computed(() => props.role === 'developer')
-
-const emit = defineEmits<{
-  close: []
-  saved: [issue: Issue]
-  deleted: [issueId: string]
-}>()
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const isSubmitting = ref(false)
