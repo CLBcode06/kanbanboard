@@ -1,0 +1,1 @@
+ALTER TABLE `issues` ADD `tool` text DEFAULT 'Not Selected' NOT NULL;

@@ -787,3 +787,284 @@ describe('KanbanBoard.vue role permissions', () => {
     expect(wrapper.findAll('button[title="add_issue"]')).toHaveLength(4) // header + 3 columns
   })
 })
+
+describe('KanbanBoard.vue modal features, assignees, and edge cases', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.getProject).mockResolvedValue(mockProject)
+    vi.mocked(api.getIssues).mockResolvedValue([])
+    vi.mocked(api.getTypes).mockResolvedValue([
+      { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+      { id: 'type-2', projectId: 'proj-1', title: 'Feature', colourHex: 0x00ff00 },
+    ])
+    vi.mocked(api.getProjectMembers).mockResolvedValue([])
+
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    })
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+    })
+  })
+
+  const mockIssues = (issues: Issue[]) =>
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(columnId === 'c0' ? issues : []),
+    )
+
+  it('deletes an issue from the edit modal and refreshes the board', async () => {
+    mockIssues([existingIssue])
+    vi.mocked(api.deleteIssue).mockResolvedValue(undefined)
+
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    await wrapper.findComponent(IssueCard).trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    const deleteBtn = modal.findAll('button').find((b) => b.text() === 'Delete')
+    expect(deleteBtn).toBeDefined()
+
+    // Simulate the issue being removed when the board refetches
+    mockIssues([])
+    await deleteBtn!.trigger('click')
+    await flushPromises()
+
+    expect(api.deleteIssue).toHaveBeenCalledWith('issue-1')
+    expect(modal.props('isOpen')).toBe(false)
+    expect(wrapper.findComponent(IssueCard).exists()).toBe(false)
+  })
+
+  it('displays an error inside the modal if deleting an issue fails', async () => {
+    mockIssues([existingIssue])
+    vi.mocked(api.deleteIssue).mockRejectedValueOnce(new Error('Forbidden: cannot delete'))
+
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    await wrapper.findComponent(IssueCard).trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    const deleteBtn = modal.findAll('button').find((b) => b.text() === 'Delete')!
+    await deleteBtn.trigger('click')
+    await flushPromises()
+
+    expect(modal.props('isOpen')).toBe(true)
+    expect(modal.text()).toContain('Forbidden: cannot delete')
+  })
+
+  it('submits the selected AI tool, importance, due date, and assignee when creating an issue', async () => {
+    vi.mocked(api.getProjectMembers).mockResolvedValue([
+      {
+        userId: 'user-42',
+        firstName: 'Grace',
+        lastName: 'Hopper',
+        email: 'grace@example.com',
+        role: 'developer',
+        isOwner: false,
+        addedAt: '',
+      },
+    ])
+    vi.mocked(api.createIssue).mockResolvedValue({
+      ...existingIssue,
+      id: 'issue-99',
+      name: 'AI Assisted Task',
+      tool: 'Claude',
+      importanceWeight: 'critical',
+      assigneeId: 'user-42',
+    })
+
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    await wrapper.find('button[title="add_issue"]').trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    await modal.find('input[type="text"]').setValue('AI Assisted Task')
+
+    const textareas = modal.findAll('textarea')
+    await textareas[0].setValue('Detailed description')
+    await textareas[1].setValue('**Markdown** context')
+
+    const toolSelect = modal
+      .findAll('select')
+      .find((s) => s.find('option[value="Claude"]').exists())!
+    await toolSelect.setValue('Claude')
+
+    const importanceSelect = modal
+      .findAll('select')
+      .find((s) => s.find('option[value="critical"]').exists())!
+    await importanceSelect.setValue('critical')
+
+    const assigneeSelect = modal
+      .findAll('select')
+      .find((s) => s.find('option[value="user-42"]').exists())!
+    await assigneeSelect.setValue('user-42')
+
+    await modal.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(api.createIssue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'AI Assisted Task',
+        description: 'Detailed description',
+        context: '**Markdown** context',
+        tool: 'Claude',
+        importanceWeight: 'critical',
+        assigneeId: 'user-42',
+      }),
+    )
+  })
+
+  it('copies full formatted issue Markdown to the clipboard and shows feedback', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+
+    mockIssues([
+      {
+        ...existingIssue,
+        name: 'Auth Bug',
+        description: 'Session expires too early',
+        context: 'Check `requireAuth.ts`',
+        importanceWeight: 'high',
+        tool: 'Gemini',
+      },
+    ])
+
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    await wrapper.findComponent(IssueCard).trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    const copyBtn = modal
+      .findAll('button')
+      .find((b) => b.text().includes('Copy Markdown'))!
+
+    expect(copyBtn.attributes('disabled')).toBeUndefined()
+    await copyBtn.trigger('click')
+    await flushPromises()
+
+    expect(writeText).toHaveBeenCalledTimes(1)
+    const copiedText = writeText.mock.calls[0][0] as string
+    expect(copiedText).toContain('# Auth Bug')
+    expect(copiedText).toContain('- **Type:** Bug')
+    expect(copiedText).toContain('- **Status:** Backlog')
+    expect(copiedText).toContain('- **Importance:** High')
+    expect(copiedText).toContain('- **AI Tool:** Gemini')
+    expect(copiedText).toContain('Session expires too early')
+    expect(copiedText).toContain('Check `requireAuth.ts`')
+    expect(copyBtn.text()).toContain('Copied!')
+  })
+
+  it('toggles between Write and Preview tabs for issue context Markdown', async () => {
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    await wrapper.find('button[title="add_issue"]').trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    const contextTextarea = modal.findAll('textarea')[1]
+    await contextTextarea.setValue('**Bold Note**')
+
+    const previewBtn = modal.findAll('button').find((b) => b.text() === 'Preview')!
+    await previewBtn.trigger('click')
+
+    const previewPane = modal.find('.markdown-preview')
+    expect(previewPane.exists()).toBe(true)
+    expect(previewPane.html()).toContain('<strong>Bold Note</strong>')
+
+    const writeBtn = modal.findAll('button').find((b) => b.text() === 'Write')!
+    await writeBtn.trigger('click')
+    expect(modal.find('.markdown-preview').exists()).toBe(false)
+  })
+
+  it('resolves assignee names from project members when issue lacks embedded assignee object', async () => {
+    vi.mocked(api.getProjectMembers).mockResolvedValue([
+      {
+        userId: 'user-7',
+        firstName: 'Bob',
+        lastName: 'Jones',
+        email: 'bob@example.com',
+        role: 'developer',
+        isOwner: false,
+        addedAt: '',
+      },
+    ])
+    mockIssues([{ ...existingIssue, assigneeId: 'user-7' }])
+
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    const card = wrapper.findComponent(IssueCard)
+    expect(card.props('assigneeName')).toBe('Bob Jones')
+    expect(card.text()).toContain('Bob Jones')
+  })
+
+  it('shows a validation error in the modal if title is whitespace-only or types are missing', async () => {
+    vi.mocked(api.getTypes).mockResolvedValueOnce([])
+
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    await wrapper.find('button[title="add_issue"]').trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    await modal.find('input[type="text"]').setValue('   ')
+    await modal.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(modal.text()).toContain('Issue title is required.')
+    expect(api.createIssue).not.toHaveBeenCalled()
+
+    await modal.find('input[type="text"]').setValue('Valid Title')
+    await modal.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(modal.text()).toContain('Please select an issue type.')
+    expect(api.createIssue).not.toHaveBeenCalled()
+  })
+
+  it('surfaces an error message in the modal when api.createIssue fails', async () => {
+    vi.mocked(api.createIssue).mockRejectedValueOnce(new Error('Server validation failed'))
+
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    await wrapper.find('button[title="add_issue"]').trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findComponent(IssueModal)
+    await modal.find('input[type="text"]').setValue('Failing Issue')
+    await modal.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(modal.props('isOpen')).toBe(true)
+    expect(modal.text()).toContain('Server validation failed')
+  })
+
+  it('refetches board data when the projectId prop changes', async () => {
+    const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
+    await flushPromises()
+
+    expect(api.getProject).toHaveBeenCalledWith('proj-1')
+
+    vi.mocked(api.getProject).mockResolvedValueOnce({
+      ...mockProject,
+      id: 'proj-2',
+      name: 'Sprint 2',
+    })
+
+    await wrapper.setProps({ projectId: 'proj-2' })
+    await flushPromises()
+
+    expect(api.getProject).toHaveBeenCalledWith('proj-2')
+    expect(wrapper.find('h1').text()).toBe('Sprint 2')
+  })
+})
