@@ -33,7 +33,10 @@ async function getIssue(issueId: string) {
  * The acting user's role in the project the column belongs to. Returns the
  * role or undefined (column missing, or user has no project access).
  */
-async function columnRole(columnId: string, actorId: string | undefined): Promise<Role | undefined> {
+async function columnRole(
+  columnId: string,
+  actorId: string | undefined,
+): Promise<Role | undefined> {
   if (!actorId) return undefined
   const column = await getColumn(columnId)
   if (!column) return undefined
@@ -100,10 +103,7 @@ async function validateCreateTargets(
 const DEVELOPER_MOVE_FIELDS = new Set<string>(['columnId', 'position'])
 
 /** Verify an issue patch against the acting user's project role. */
-function checkPatchPermissions(
-  role: Role,
-  body: IssuePatch,
-): { allowed: boolean; error?: string } {
+function checkPatchPermissions(role: Role, body: IssuePatch): { allowed: boolean; error?: string } {
   const fieldNames = Object.keys(body)
 
   if (role === 'developer') {

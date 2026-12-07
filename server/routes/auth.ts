@@ -56,13 +56,13 @@ authRouter.post('/login', async (req, res) => {
 // Invalidate the session identified by the request's Bearer token.
 // Always succeeds (idempotent) so logging out without a token is harmless.
 authRouter.post('/logout', (req, res) => {
-    const authHeader = req.headers.authorization
+  const authHeader = req.headers.authorization
 
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-        deleteSession(authHeader.substring(7))
-    }
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    deleteSession(authHeader.substring(7))
+  }
 
-    return res.status(204).send()
+  return res.status(204).send()
 })
 
 // Restore the current user from an existing session

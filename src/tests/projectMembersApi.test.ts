@@ -88,13 +88,16 @@ describe('project membership requests', () => {
   })
 
   it('findProjectCandidate: GET /api/projects/:id/candidates with the encoded email', async () => {
-    respond(200, { userId: USER_ID, firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com' })
+    respond(200, {
+      userId: USER_ID,
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+    })
 
     await api.findProjectCandidate(PROJECT_ID, 'ada@example.com')
 
-    expect(lastCall().url).toBe(
-      `/api/projects/${PROJECT_ID}/candidates?email=ada%40example.com`,
-    )
+    expect(lastCall().url).toBe(`/api/projects/${PROJECT_ID}/candidates?email=ada%40example.com`)
     expectSessionHeaders()
   })
 

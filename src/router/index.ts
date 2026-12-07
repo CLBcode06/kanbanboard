@@ -67,9 +67,9 @@ const router = createRouter({
 
 // Protected pages require an active session; anything else can be viewed.
 router.beforeEach((to) => {
-    if (to.meta.requiresAuth && !sessionToken.value) {
-        return { path: '/login' }
-    }
+  if (to.meta.requiresAuth && !sessionToken.value) {
+    return { path: '/login' }
+  }
 })
 
 export default router

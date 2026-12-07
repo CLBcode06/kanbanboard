@@ -127,7 +127,9 @@ describe('project membership and teams', () => {
 
     // Team roles map to project roles: senior stays senior, team admin -> PM.
     expect(res.json.members).toHaveLength(2)
-    const byUser = new Map(res.json.members.map((m: { userId: string; role: string }) => [m.userId, m.role]))
+    const byUser = new Map(
+      res.json.members.map((m: { userId: string; role: string }) => [m.userId, m.role]),
+    )
     expect(byUser.get(graceAuth.userId)).toBe('senior_developer')
     expect(byUser.get(linusAuth.userId)).toBe('project_manager')
   })
@@ -293,7 +295,9 @@ describe('project membership and teams', () => {
     expect(res.status).toBe(201)
 
     const members = await api.get(`/api/projects/${project.json.id}/members`, bearer(adaAuth.token))
-    const byUser = new Map(members.json.map((m: { userId: string; role: string }) => [m.userId, m.role]))
+    const byUser = new Map(
+      members.json.map((m: { userId: string; role: string }) => [m.userId, m.role]),
+    )
     // Grace's existing project role is preserved, not overwritten by team B.
     expect(byUser.get(graceAuth.userId)).toBe('project_manager')
     expect(byUser.get(linusAuth.userId)).toBe('developer')
@@ -505,7 +509,10 @@ describe('project membership and teams', () => {
     const project = await createProject(adaAuth.token, { name: 'Board' })
     const projectId = project.json.id as string
 
-    const adminPerms = await api.get(`/api/projects/${projectId}/permissions`, bearer(adaAuth.token))
+    const adminPerms = await api.get(
+      `/api/projects/${projectId}/permissions`,
+      bearer(adaAuth.token),
+    )
     expect(adminPerms.json.role).toBe('admin')
     expect(adminPerms.json.permissions).toContain('delete_project')
 
@@ -514,7 +521,10 @@ describe('project membership and teams', () => {
       { userId: graceAuth.userId, role: 'developer' },
       bearer(adaAuth.token),
     )
-    const devPerms = await api.get(`/api/projects/${projectId}/permissions`, bearer(graceAuth.token))
+    const devPerms = await api.get(
+      `/api/projects/${projectId}/permissions`,
+      bearer(graceAuth.token),
+    )
     expect(devPerms.json.role).toBe('developer')
     expect(devPerms.json.permissions).toEqual(['view_project', 'move_issues'])
   })
@@ -635,7 +645,11 @@ describe('project role permission matrix', () => {
     expect(create.status).toBe(201)
 
     // Still cannot edit project details.
-    const rename = await api.patch(`/api/projects/${projectId}`, { name: 'Nope' }, bearer(graceAuth.token))
+    const rename = await api.patch(
+      `/api/projects/${projectId}`,
+      { name: 'Nope' },
+      bearer(graceAuth.token),
+    )
     expect(rename.status).toBe(403)
 
     // Still cannot manage members.
@@ -693,7 +707,11 @@ describe('project role permission matrix', () => {
     expect(delIssue.status).toBe(403)
 
     // Cannot edit project details.
-    const rename = await api.patch(`/api/projects/${projectId}`, { name: 'Nope' }, bearer(graceAuth.token))
+    const rename = await api.patch(
+      `/api/projects/${projectId}`,
+      { name: 'Nope' },
+      bearer(graceAuth.token),
+    )
     expect(rename.status).toBe(403)
 
     // Cannot manage members or teams.
@@ -713,12 +731,23 @@ describe('project role permission matrix', () => {
     const { linusAuth, projectId, columns, issueId } = await setup('developer')
 
     expect((await api.get(`/api/projects/${projectId}`, bearer(linusAuth.token))).status).toBe(404)
-    expect((await api.get(`/api/projects/${projectId}/members`, bearer(linusAuth.token))).status).toBe(404)
-    expect((await api.get(`/api/issues/${columns[0].id}`, bearer(linusAuth.token))).status).toBe(404)
-    expect((await api.patch(`/api/issues/${issueId}`, { name: 'x' }, bearer(linusAuth.token))).status).toBe(404)
+    expect(
+      (await api.get(`/api/projects/${projectId}/members`, bearer(linusAuth.token))).status,
+    ).toBe(404)
+    expect((await api.get(`/api/issues/${columns[0].id}`, bearer(linusAuth.token))).status).toBe(
+      404,
+    )
+    expect(
+      (await api.patch(`/api/issues/${issueId}`, { name: 'x' }, bearer(linusAuth.token))).status,
+    ).toBe(404)
     expect((await api.delete(`/api/issues/${issueId}`, bearer(linusAuth.token))).status).toBe(404)
-    expect((await api.patch(`/api/projects/${projectId}`, { name: 'x' }, bearer(linusAuth.token))).status).toBe(404)
-    expect((await api.delete(`/api/projects/${projectId}`, bearer(linusAuth.token))).status).toBe(404)
+    expect(
+      (await api.patch(`/api/projects/${projectId}`, { name: 'x' }, bearer(linusAuth.token)))
+        .status,
+    ).toBe(404)
+    expect((await api.delete(`/api/projects/${projectId}`, bearer(linusAuth.token))).status).toBe(
+      404,
+    )
   })
 
   it('unauthenticated requests are rejected', async () => {

@@ -269,9 +269,9 @@ describe('KanbanBoard.vue search', () => {
   })
 
   const mockIssues = (issues: TestIssue[]) =>
-    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
-      Promise.resolve(columnId === 'c0' ? issues : []),
-    )
+    vi
+      .mocked(api.getIssues)
+      .mockImplementation((columnId: string) => Promise.resolve(columnId === 'c0' ? issues : []))
 
   const mountBoard = async () => {
     const wrapper = mount(KanbanBoard, {
@@ -281,8 +281,7 @@ describe('KanbanBoard.vue search', () => {
     return wrapper
   }
 
-  const searchInput = (wrapper: VueWrapper) =>
-    wrapper.find('input[aria-label="Search issues"]')
+  const searchInput = (wrapper: VueWrapper) => wrapper.find('input[aria-label="Search issues"]')
 
   const columnCards = (wrapper: VueWrapper, heading: string) => {
     const header = wrapper
@@ -306,11 +305,7 @@ describe('KanbanBoard.vue search', () => {
 
     await searchInput(wrapper).setValue('alpha')
 
-    expect(cardTitles(wrapper, 'Backlog')).toEqual([
-      'Alpha Release',
-      'Alpha Triage',
-      'Beta Task',
-    ])
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Alpha Release', 'Alpha Triage', 'Beta Task'])
     const cards = columnCards(wrapper, 'Backlog')
     expect(cards[0].className).toContain('outline-amber-400')
     expect(cards[1].className).toContain('outline-amber-400')
@@ -404,18 +399,10 @@ describe('KanbanBoard.vue search', () => {
     const wrapper = await mountBoard()
 
     await searchInput(wrapper).setValue('beta')
-    expect(cardTitles(wrapper, 'Backlog')).toEqual([
-      'Beta Task',
-      'Alpha Release',
-      'Gamma Fix',
-    ])
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Beta Task', 'Alpha Release', 'Gamma Fix'])
 
     await searchInput(wrapper).setValue('')
-    expect(cardTitles(wrapper, 'Backlog')).toEqual([
-      'Alpha Release',
-      'Beta Task',
-      'Gamma Fix',
-    ])
+    expect(cardTitles(wrapper, 'Backlog')).toEqual(['Alpha Release', 'Beta Task', 'Gamma Fix'])
     for (const card of columnCards(wrapper, 'Backlog')) {
       expect(card.className).not.toContain('opacity-40')
       expect(card.className).not.toContain('outline-amber-400')
@@ -433,10 +420,7 @@ describe('KanbanBoard.vue search', () => {
     // Both sample cards match, each in its own column, neither dimmed.
     expect(cardTitles(wrapper, 'To Do')).toEqual(['Sample Issue 1'])
     expect(cardTitles(wrapper, 'In Review')).toEqual(['Sample Issue 2'])
-    for (const card of [
-      ...columnCards(wrapper, 'To Do'),
-      ...columnCards(wrapper, 'In Review'),
-    ]) {
+    for (const card of [...columnCards(wrapper, 'To Do'), ...columnCards(wrapper, 'In Review')]) {
       expect(card.className).toContain('outline-amber-400')
       expect(card.className).not.toContain('opacity-40')
     }
@@ -690,9 +674,9 @@ describe('KanbanBoard.vue role permissions', () => {
   })
 
   const mockIssues = (issues: Issue[]) =>
-    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
-      Promise.resolve(columnId === 'c0' ? issues : []),
-    )
+    vi
+      .mocked(api.getIssues)
+      .mockImplementation((columnId: string) => Promise.resolve(columnId === 'c0' ? issues : []))
 
   it('passes the user’s role to the issue modal', async () => {
     vi.mocked(api.getProject).mockResolvedValueOnce({ ...mockProject, role: 'project_manager' })

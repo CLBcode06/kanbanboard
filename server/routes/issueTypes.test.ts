@@ -99,7 +99,9 @@ describe('GET /api/types/:projectId', () => {
     expect(res.status).toBe(200)
     expect(res.json).toHaveLength(2)
     expect(res.json.map((t: { title: string }) => t.title).sort()).toEqual(['Bug', 'Feature'])
-    expect(res.json.every((t: { id: string; projectId: string }) => t.projectId === projectId)).toBe(true)
+    expect(
+      res.json.every((t: { id: string; projectId: string }) => t.projectId === projectId),
+    ).toBe(true)
 
     // The returned ids correspond to real database records.
     const { db } = await import('../db/index.ts')
@@ -196,8 +198,14 @@ describe('project → types → issue integration (real API chain)', () => {
     const adaAuth = await registerAndLogin(ada)
     const graceAuth = await registerAndLogin(grace)
 
-    const teamId = (await api.post('/api/teams', { title: 'Core', description: 'Core' }, bearer(adaAuth.token))).json.id as string
-    await api.post(`/api/teams/${teamId}/members`, { userId: graceAuth.userId, role: 'developer' }, bearer(adaAuth.token))
+    const teamId = (
+      await api.post('/api/teams', { title: 'Core', description: 'Core' }, bearer(adaAuth.token))
+    ).json.id as string
+    await api.post(
+      `/api/teams/${teamId}/members`,
+      { userId: graceAuth.userId, role: 'developer' },
+      bearer(adaAuth.token),
+    )
 
     const projectRes = await api.post(
       '/api/projects',
@@ -213,7 +221,11 @@ describe('project → types → issue integration (real API chain)', () => {
     // ...but only the Admin can create issues, using the real type id.
     const realTypeId = (types.json as { id: string }[])[1].id
     const columns = await projectColumns(adaAuth.token, projectId)
-    const res = await api.post('/api/issues', issueBody(columns[0].id, realTypeId), bearer(adaAuth.token))
+    const res = await api.post(
+      '/api/issues',
+      issueBody(columns[0].id, realTypeId),
+      bearer(adaAuth.token),
+    )
     expect(res.status).toBe(201)
     expect(res.json.typeId).toBe(realTypeId)
   })
@@ -228,7 +240,9 @@ describe('issue type validation', () => {
     const otherProjectId = await createProject(graceAuth.token, 'Other')
     const columns = await projectColumns(adaAuth.token, projectId)
     const types = (await projectTypes(adaAuth.token, projectId)).json as { id: string }[]
-    const otherTypes = (await projectTypes(graceAuth.token, otherProjectId)).json as { id: string }[]
+    const otherTypes = (await projectTypes(graceAuth.token, otherProjectId)).json as {
+      id: string
+    }[]
 
     const created = await api.post(
       '/api/issues',
@@ -263,7 +277,11 @@ describe('issue type validation', () => {
     async (placeholder) => {
       const { adaAuth, columns } = await setup()
 
-      const res = await api.post('/api/issues', issueBody(columns[0].id, placeholder), bearer(adaAuth.token))
+      const res = await api.post(
+        '/api/issues',
+        issueBody(columns[0].id, placeholder),
+        bearer(adaAuth.token),
+      )
       expect(res.status).toBe(400)
       expect(res.json.error).toContain('type')
     },
@@ -306,7 +324,11 @@ describe('issue type validation', () => {
   it('allows changing an issue type within the same project', async () => {
     const { adaAuth, issueId, types } = await setup()
 
-    const res = await api.patch(`/api/issues/${issueId}`, { typeId: types[1].id }, bearer(adaAuth.token))
+    const res = await api.patch(
+      `/api/issues/${issueId}`,
+      { typeId: types[1].id },
+      bearer(adaAuth.token),
+    )
     expect(res.status).toBe(200)
     expect(res.json.typeId).toBe(types[1].id)
   })
@@ -418,10 +440,7 @@ describe('issue creation edge cases', () => {
     const { token } = await registerAndLogin(ada)
     await createProject(token, 'Board')
 
-    const res = await api.delete(
-      '/api/issues/00000000-0000-0000-0000-000000000000',
-      bearer(token),
-    )
+    const res = await api.delete('/api/issues/00000000-0000-0000-0000-000000000000', bearer(token))
     expect(res.status).toBe(404)
     expect(res.json.error).toBe('Issue not found')
   })

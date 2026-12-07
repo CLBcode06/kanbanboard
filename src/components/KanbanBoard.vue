@@ -7,7 +7,7 @@ import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
 import { PROJECT_PERMISSIONS } from '../../server/services/projectPermissions'
 import '../assets/css/board.css'
-import { api } from "../api.ts"
+import { api } from '../api.ts'
 
 const props = defineProps<{
   projectId: string
@@ -108,7 +108,7 @@ const reorderIssue = async (issue: Issue, direction: -1 | 1) => {
   const newIdx = idx + direction
   if (idx === -1 || newIdx < 0 || newIdx >= list.length) return // already at top/bottom
 
-      ;[list[idx], list[newIdx]] = [list[newIdx], list[idx]]
+  ;[list[idx], list[newIdx]] = [list[newIdx], list[idx]]
 
   // Renumber the whole column so null/duplicate positions get cleaned up too
   const renumbered = list.map((i, index) => ({ ...i, position: index }))
@@ -150,7 +150,6 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
   await action
   await focusIssue(issue.id) // after fetchBoard re-renders
 }
-
 </script>
 <template>
   <div class="kanban-board">
@@ -168,8 +167,7 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
             <input
               v-model="searchQuery"
               type="search"
-              class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm
-                placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
+              class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
               placeholder="Search issues or assignees"
               aria-label="Search issues"
             />
@@ -202,9 +200,11 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
             v-for="column in displayColumns"
             :key="column.id"
             class="flex min-h-[75vh] flex-col rounded-xl border p-3.5 transition-colors"
-            :class="dragOverColumnId === column.id
-            ? 'border-stone-400 bg-stone-200/80'
-            : 'border-stone-200 bg-stone-100/80'"
+            :class="
+              dragOverColumnId === column.id
+                ? 'border-stone-400 bg-stone-200/80'
+                : 'border-stone-200 bg-stone-100/80'
+            "
             @dragover.prevent="dragOverColumnId = column.id"
             @drop.prevent="onDrop(column.id)"
           >
@@ -222,27 +222,28 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
 
             <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
               <IssueCard
-                  v-for="issue in column.issues ?? []"
-                  :key="issue.id"
-                  :issue="issue"
-                  :data-issue-id="issue.id"
-                  :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
-                  tabindex="0"
-                  aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
-                  class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
-                  :class="[
-                    'issue-card flex-shrink-0',
-                    {
-                      'outline outline-2 outline-amber-400': isSearchActive && searchMatchIds.has(issue.id),
-                      'opacity-40 saturate-50': isSearchActive && !searchMatchIds.has(issue.id),
-                      'opacity-40': draggedIssue?.id === issue.id,
-                    },
-                  ]"
-                  draggable="true"
-                  @dragstart="onDragStart($event, issue)"
-                  @dragend="onDragEnd"
-                  @keydown="onCardKeydown($event, issue)"
-                  @edit="openEditModal"
+                v-for="issue in column.issues ?? []"
+                :key="issue.id"
+                :issue="issue"
+                :data-issue-id="issue.id"
+                :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
+                tabindex="0"
+                aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
+                :class="[
+                  'issue-card flex-shrink-0',
+                  {
+                    'outline outline-2 outline-amber-400':
+                      isSearchActive && searchMatchIds.has(issue.id),
+                    'opacity-40 saturate-50': isSearchActive && !searchMatchIds.has(issue.id),
+                    'opacity-40': draggedIssue?.id === issue.id,
+                  },
+                ]"
+                draggable="true"
+                @dragstart="onDragStart($event, issue)"
+                @dragend="onDragEnd"
+                @keydown="onCardKeydown($event, issue)"
+                @edit="openEditModal"
               />
 
               <!-- Empty column -->

@@ -1,6 +1,7 @@
 # The Board
 
 <!-- TODO: replace REPO_PATH with your Cardiff GitLab path, e.g. c1234567/kanban-board -->
+
 [![pipeline status](https://git.cardiff.ac.uk/REPO_PATH/badges/main/pipeline.svg)](https://git.cardiff.ac.uk/REPO_PATH/-/pipelines)
 [![coverage report](https://git.cardiff.ac.uk/REPO_PATH/badges/main/coverage.svg)](https://git.cardiff.ac.uk/REPO_PATH/-/pipelines)
 [![latest release](https://git.cardiff.ac.uk/REPO_PATH/-/badges/release.svg)](https://git.cardiff.ac.uk/REPO_PATH/-/releases)
@@ -11,12 +12,12 @@ The Board is a Kanban project-management tool for small teams. Users create team
 
 ## Quick links
 
-| What | Where |
-| --- | --- |
-| Requirements | [Issue board](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/boards#/) |
-| Wiki (onboarding, architecture, design decisions) | [Project Wiki](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/pages) |
-| Architecture diagrams (C4) | [Wiki: Architecture](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/Project-Board-Architecture) |
-| How we work (branching, commits, reviews) | [Wiki: Git workflow](https://git.cardiff.ac.uk/REPO_PATH/-/wikis/Git-workflow) |
+| What                                              | Where                                                                                                       |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Requirements                                      | [Issue board](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/boards#/)                                |
+| Wiki (onboarding, architecture, design decisions) | [Project Wiki](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/pages)                            |
+| Architecture diagrams (C4)                        | [Wiki: Architecture](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/Project-Board-Architecture) |
+| How we work (branching, commits, reviews)         | [Wiki: Git workflow](https://git.cardiff.ac.uk/REPO_PATH/-/wikis/Git-workflow)                              |
 
 ---
 
@@ -34,21 +35,21 @@ In development, Vite runs the frontend on **http://localhost:5173** and the Expr
 
 <!-- TODO: these are draft reasons. Replace them with your group's real reasons. The full comparison with alternatives is in the Wiki. -->
 
-| Tool | Docs | Why we use it |
-| --- | --- | --- |
-| TypeScript | [typescriptlang.org/docs](https://www.typescriptlang.org/docs/) | One language and shared types across frontend and backend; catches errors at compile time. |
-| Vue 3 | [vuejs.org/guide](https://vuejs.org/guide/introduction.html) | Component-based UI with a gentle learning curve; the Composition API keeps page logic in testable composables. |
-| Vue Router | [router.vuejs.org](https://router.vuejs.org/) | Official router for Vue; one view per route. |
-| Vite | [vite.dev/guide](https://vite.dev/guide/) | Fast dev server and builds; built-in proxy lets the frontend call `/api` without CORS setup. |
-| Tailwind CSS | [tailwindcss.com/docs](https://tailwindcss.com/docs) | Consistent styling without writing much custom CSS. |
-| Express | [expressjs.com](https://expressjs.com/) | Minimal, widely used Node web framework with a large middleware ecosystem. |
-| SQLite (better-sqlite3) | [sqlite.org/docs](https://www.sqlite.org/docs.html) · [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) | Zero-setup file database, so every developer and marker can run the app with no database server. |
-| Drizzle ORM | [orm.drizzle.team/docs](https://orm.drizzle.team/docs/overview) | Type-safe queries and versioned SQL migrations that keep everyone's database in step. |
-| Vitest | [vitest.dev](https://vitest.dev/) | Test runner that shares Vite's config and works for both Node and browser-like tests. |
-| Vue Test Utils + happy-dom | [test-utils.vuejs.org](https://test-utils.vuejs.org/) · [happy-dom](https://github.com/capricorn86/happy-dom) | Test Vue components without a real browser. |
-| ESLint | [eslint.org/docs](https://eslint.org/docs/latest/) | Catches bugs and enforces team rules. |
-| Prettier | [prettier.io/docs](https://prettier.io/docs/) | One code format for everyone, so diffs only show real changes. |
-| GitLab CI | [docs.gitlab.com/ci](https://docs.gitlab.com/ci/) | Runs every check automatically on each merge request. |
+| Tool                       | Docs                                                                                                               | Why we use it                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| TypeScript                 | [typescriptlang.org/docs](https://www.typescriptlang.org/docs/)                                                    | One language and shared types across frontend and backend; catches errors at compile time.                     |
+| Vue 3                      | [vuejs.org/guide](https://vuejs.org/guide/introduction.html)                                                       | Component-based UI with a gentle learning curve; the Composition API keeps page logic in testable composables. |
+| Vue Router                 | [router.vuejs.org](https://router.vuejs.org/)                                                                      | Official router for Vue; one view per route.                                                                   |
+| Vite                       | [vite.dev/guide](https://vite.dev/guide/)                                                                          | Fast dev server and builds; built-in proxy lets the frontend call `/api` without CORS setup.                   |
+| Tailwind CSS               | [tailwindcss.com/docs](https://tailwindcss.com/docs)                                                               | Consistent styling without writing much custom CSS.                                                            |
+| Express                    | [expressjs.com](https://expressjs.com/)                                                                            | Minimal, widely used Node web framework with a large middleware ecosystem.                                     |
+| SQLite (better-sqlite3)    | [sqlite.org/docs](https://www.sqlite.org/docs.html) · [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) | Zero-setup file database, so every developer and marker can run the app with no database server.               |
+| Drizzle ORM                | [orm.drizzle.team/docs](https://orm.drizzle.team/docs/overview)                                                    | Type-safe queries and versioned SQL migrations that keep everyone's database in step.                          |
+| Vitest                     | [vitest.dev](https://vitest.dev/)                                                                                  | Test runner that shares Vite's config and works for both Node and browser-like tests.                          |
+| Vue Test Utils + happy-dom | [test-utils.vuejs.org](https://test-utils.vuejs.org/) · [happy-dom](https://github.com/capricorn86/happy-dom)      | Test Vue components without a real browser.                                                                    |
+| ESLint                     | [eslint.org/docs](https://eslint.org/docs/latest/)                                                                 | Catches bugs and enforces team rules.                                                                          |
+| Prettier                   | [prettier.io/docs](https://prettier.io/docs/)                                                                      | One code format for everyone, so diffs only show real changes.                                                 |
+| GitLab CI                  | [docs.gitlab.com/ci](https://docs.gitlab.com/ci/)                                                                  | Runs every check automatically on each merge request.                                                          |
 
 ---
 
@@ -251,10 +252,10 @@ npm run check
 
 GitLab CI ([`.gitlab-ci.yml`](.gitlab-ci.yml)) runs on every merge request and every push to `main`:
 
-| Stage | What it runs |
-| --- | --- |
+| Stage   | What it runs                                                              |
+| ------- | ------------------------------------------------------------------------- |
 | `check` | `npm ci`, then `npm run check` (lint, formatting, types, tests, coverage) |
-| `build` | `npm run build`, saving `dist/` as a downloadable artifact |
+| `build` | `npm run build`, saving `dist/` as a downloadable artifact                |
 
 A merge request cannot merge until the pipeline passes. The coverage percentage is shown on each merge request and in the badge at the top of this file.
 
@@ -353,7 +354,7 @@ Something is already running on 3001 or 5173. Close the other terminal, or chang
 ## Team
 
 | Name                      | Role         |
-|---------------------------|--------------|
+| ------------------------- | ------------ |
 | Cameron McCreadie Chaplin | Scrum Master |
 | Noah Williams             | Scrum Master |
 | Sen Guan                  | Developer    |

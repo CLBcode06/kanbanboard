@@ -51,8 +51,7 @@ async function confirmLogout() {
     emit('close')
     await router.push('/login')
   } catch (err) {
-    errorMessage.value =
-      err instanceof Error ? err.message : 'Failed to log out. Please try again.'
+    errorMessage.value = err instanceof Error ? err.message : 'Failed to log out. Please try again.'
   } finally {
     isLoggingOut.value = false
   }

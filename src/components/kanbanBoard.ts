@@ -58,7 +58,7 @@ const DEFAULT_ISSUE_TYPES: Type[] = [
     title: 'Bug',
     projectId: '',
     colourHex: 0xff0000,
-  }
+  },
 ]
 
 export type ColumnWithIssues = Column & { issues?: IssueWithAssignee[] }
@@ -116,9 +116,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     const query = normalizedQuery.value
     if (!query) return new Set<string>()
     const allIssues = sortedColumns.value.flatMap((column) => column.issues ?? [])
-    return new Set(
-      allIssues.filter((issue) => isIssueMatch(issue, query)).map((issue) => issue.id),
-    )
+    return new Set(allIssues.filter((issue) => isIssueMatch(issue, query)).map((issue) => issue.id))
   })
 
   // Columns as rendered: while a search is active, matching issues are moved
@@ -199,7 +197,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       isLoading.value = false
     }
   }
-  
+
   watch(() => toValue(projectId), fetchBoard, { immediate: true })
 
   return {

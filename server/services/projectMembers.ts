@@ -236,7 +236,11 @@ export function removeProjectMember(projectId: string, userId: string): RemovePr
     if (project.ownerId === userId) return 'is_owner'
 
     const where = and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId))
-    const member = tx.select({ userId: projectMembers.userId }).from(projectMembers).where(where).get()
+    const member = tx
+      .select({ userId: projectMembers.userId })
+      .from(projectMembers)
+      .where(where)
+      .get()
     if (!member) return 'not_member'
 
     tx.delete(projectMembers).where(where).run()
@@ -262,7 +266,10 @@ export function removeProjectTeam(projectId: string, teamId: string): RemoveProj
 }
 
 export type ProjectCandidateResult =
-  | { status: 'found'; user: { userId: string; firstName: string; lastName: string; email: string } }
+  | {
+      status: 'found'
+      user: { userId: string; firstName: string; lastName: string; email: string }
+    }
   | { status: 'not_found' }
   | { status: 'already_member' }
 

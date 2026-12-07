@@ -16,18 +16,18 @@
 
 Ownership was established from Git history (`git log`/commit contents), not assumptions:
 
-| File | Ownership |
-|---|---|
-| `src/components/KanbanBoard.vue` | **Shared.** Drag & drop, Alt+Arrow movement, focus styling: Jack Taylor (`ed7ddcf`, `753035e`, `43f0b59`). Ours: `canDo` gating on both add buttons, `typesError` banner + Retry, `:role` passed to the modal. |
-| `src/components/IssueModal.vue` | **Shared.** Core form/markdown preview: teammate. Ours: `role` prop, permission computeds (`canEditIssue`/`canDeleteIssue`/`canAssignIssue`/`isDeveloper`), disabled-field bindings, Developer move-only payload, assignee wiring, real-type default + fallback watcher. |
-| `src/components/kanbanBoard.ts` | **Ours (board state).** Search logic (earlier feature), `role`/`canDo`, real type fetch + `typesError`. The `getDefaultBoard`/`DEFAULT_*` sample data is pre-existing shared scaffolding. |
-| `src/components/layout/AppNavbar.vue` | **Shared.** Navbar structure/a11y: teammate (`sg-add-navbar-footer`). Ours: button colours, Logout trigger + confirmation modal wiring. |
-| `src/components/layout/LogoutConfirmation.vue` | **Ours** (replaced the teammate-era dropdown). |
-| `src/views/ProjectsView.vue` | **Ours** (Issue #9 + roles + member management). |
-| `server/routes/projects.ts`, `columns.ts`, `issues.ts`, `types.ts` | **Ours** (roles enforcement + Create-Issue fix; `columns.ts`/`issues.ts` were extended from teammate routes). |
-| `server/services/projectMembers.ts`, `projectPermissions.ts` | **Ours.** |
-| `src/api.ts` | **Shared.** Our project/member/team/types endpoints; settings/anchor/team-page methods are teammates'. |
-| `IssueCard.vue`, `TeamView.vue`, `TeamsView.vue`, settings pages, `HomeView.vue`, `AuthLayout.vue`, `App.vue` | **Teammates'** (out of scope). |
+| File                                                                                                          | Ownership                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/components/KanbanBoard.vue`                                                                              | **Shared.** Drag & drop, Alt+Arrow movement, focus styling: Jack Taylor (`ed7ddcf`, `753035e`, `43f0b59`). Ours: `canDo` gating on both add buttons, `typesError` banner + Retry, `:role` passed to the modal.                                                           |
+| `src/components/IssueModal.vue`                                                                               | **Shared.** Core form/markdown preview: teammate. Ours: `role` prop, permission computeds (`canEditIssue`/`canDeleteIssue`/`canAssignIssue`/`isDeveloper`), disabled-field bindings, Developer move-only payload, assignee wiring, real-type default + fallback watcher. |
+| `src/components/kanbanBoard.ts`                                                                               | **Ours (board state).** Search logic (earlier feature), `role`/`canDo`, real type fetch + `typesError`. The `getDefaultBoard`/`DEFAULT_*` sample data is pre-existing shared scaffolding.                                                                                |
+| `src/components/layout/AppNavbar.vue`                                                                         | **Shared.** Navbar structure/a11y: teammate (`sg-add-navbar-footer`). Ours: button colours, Logout trigger + confirmation modal wiring.                                                                                                                                  |
+| `src/components/layout/LogoutConfirmation.vue`                                                                | **Ours** (replaced the teammate-era dropdown).                                                                                                                                                                                                                           |
+| `src/views/ProjectsView.vue`                                                                                  | **Ours** (Issue #9 + roles + member management).                                                                                                                                                                                                                         |
+| `server/routes/projects.ts`, `columns.ts`, `issues.ts`, `types.ts`                                            | **Ours** (roles enforcement + Create-Issue fix; `columns.ts`/`issues.ts` were extended from teammate routes).                                                                                                                                                            |
+| `server/services/projectMembers.ts`, `projectPermissions.ts`                                                  | **Ours.**                                                                                                                                                                                                                                                                |
+| `src/api.ts`                                                                                                  | **Shared.** Our project/member/team/types endpoints; settings/anchor/team-page methods are teammates'.                                                                                                                                                                   |
+| `IssueCard.vue`, `TeamView.vue`, `TeamsView.vue`, settings pages, `HomeView.vue`, `AuthLayout.vue`, `App.vue` | **Teammates'** (out of scope).                                                                                                                                                                                                                                           |
 
 ## 3. Existing tests covering our contributions
 
@@ -55,14 +55,14 @@ Not chased (deliberately): teammate drag-and-drop code in `KanbanBoard.vue`, tem
 
 ## 5. Additional tests implemented
 
-| File | New tests |
-|---|---|
+| File                                                        | New tests                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server/services/projectPermissions.test.ts` (new, 6 tests) | Non-member denies all; Admin has every permission; PM everything except delete; **Senior can create issues but cannot manage the project (revised matrix)**; Developer only view+move with the exact `permissionsFor` list; `permissionsFor` order for admin/PM/senior. |
-| `server/routes/projectMembers.test.ts` (+5) | Candidate lookup 404; role change for non-member 404; removal of non-member 404; removing an unassociated team 404; **permissions endpoint includes `create_issues` for Senior Developers**. |
-| `server/routes/issueTypes.test.ts` (+2) | Creating in a non-existent column 404; deleting a non-existent issue 404. |
-| `src/tests/kanbanBoard.test.ts` (+1) | Types-fetch failure shows the error and empty list, then **Retry** refetches and repopulates the modal's types. |
-| `src/tests/ProjectsView.test.ts` (+1) | Removing a team association calls `removeProjectTeam` and refreshes the teams list. |
-| `src/tests/AppNavbar.test.ts` (+1) | The native dialog `close` event dismisses the confirmation without logging out. |
+| `server/routes/projectMembers.test.ts` (+5)                 | Candidate lookup 404; role change for non-member 404; removal of non-member 404; removing an unassociated team 404; **permissions endpoint includes `create_issues` for Senior Developers**.                                                                            |
+| `server/routes/issueTypes.test.ts` (+2)                     | Creating in a non-existent column 404; deleting a non-existent issue 404.                                                                                                                                                                                               |
+| `src/tests/kanbanBoard.test.ts` (+1)                        | Types-fetch failure shows the error and empty list, then **Retry** refetches and repopulates the modal's types.                                                                                                                                                         |
+| `src/tests/ProjectsView.test.ts` (+1)                       | Removing a team association calls `removeProjectTeam` and refreshes the teams list.                                                                                                                                                                                     |
+| `src/tests/AppNavbar.test.ts` (+1)                          | The native dialog `close` event dismisses the confirmation without logging out.                                                                                                                                                                                         |
 
 16 new tests; no existing tests were removed or weakened.
 
@@ -70,26 +70,26 @@ Not chased (deliberately): teammate drag-and-drop code in `KanbanBoard.vue`, tem
 
 Overall (whole repository, thresholds pass — exit 0):
 
-| Metric | Before | After |
-|---|---|---|
+| Metric     | Before | After      |
+| ---------- | ------ | ---------- |
 | Statements | 71.75% | **72.56%** |
-| Branches | 61.43% | **62.42%** |
-| Functions | 64.49% | **65.21%** |
-| Lines | 73.89% | **74.60%** |
+| Branches   | 61.43% | **62.42%** |
+| Functions  | 64.49% | **65.21%** |
+| Lines      | 73.89% | **74.60%** |
 
 Per-file (our files; line % / branch %):
 
-| File | Before | After |
-|---|---|---|
-| `server/services/projectPermissions.ts` | 88.88 / 75.00 | **100 / 100** (no longer listed with uncovered lines) |
-| `server/services/projectMembers.ts` | 90.66 / 73.17 | **93.33 / 82.92** |
-| `server/routes/issues.ts` | 90.26 / 79.82 | **92.03 / 82.45** |
-| `server/routes/projects.ts` | 82.47 / 66.00 | **84.06 / 68.66** |
-| `src/views/ProjectsView.vue` | 91.93 / 77.83 | **94.51 / 78.32** |
-| `src/components/layout/LogoutConfirmation.vue` | 96.87 / 95.65 | **100 / 95.65** |
-| `src/components/KanbanBoard.vue` | 34.42 / 34.17 | **35.24 / 36.70** (our banner/Retry lines now covered; the rest is teammate drag & drop) |
-| `src/components/kanbanBoard.ts` | 98.64 / 80.00 | 98.64 / 80.00 (remaining line 70 is the documented-unreachable default-board sort comparator) |
-| `src/components/layout/AppNavbar.vue` | 95.45 / 94.44 | unchanged (remaining line 125 is a teammate-era mobile-link click handler) |
+| File                                           | Before        | After                                                                                         |
+| ---------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------- |
+| `server/services/projectPermissions.ts`        | 88.88 / 75.00 | **100 / 100** (no longer listed with uncovered lines)                                         |
+| `server/services/projectMembers.ts`            | 90.66 / 73.17 | **93.33 / 82.92**                                                                             |
+| `server/routes/issues.ts`                      | 90.26 / 79.82 | **92.03 / 82.45**                                                                             |
+| `server/routes/projects.ts`                    | 82.47 / 66.00 | **84.06 / 68.66**                                                                             |
+| `src/views/ProjectsView.vue`                   | 91.93 / 77.83 | **94.51 / 78.32**                                                                             |
+| `src/components/layout/LogoutConfirmation.vue` | 96.87 / 95.65 | **100 / 95.65**                                                                               |
+| `src/components/KanbanBoard.vue`               | 34.42 / 34.17 | **35.24 / 36.70** (our banner/Retry lines now covered; the rest is teammate drag & drop)      |
+| `src/components/kanbanBoard.ts`                | 98.64 / 80.00 | 98.64 / 80.00 (remaining line 70 is the documented-unreachable default-board sort comparator) |
+| `src/components/layout/AppNavbar.vue`          | 95.45 / 94.44 | unchanged (remaining line 125 is a teammate-era mobile-link click handler)                    |
 
 Whole-file percentages for shared components intentionally include teammate code and are not our responsibility (§7).
 

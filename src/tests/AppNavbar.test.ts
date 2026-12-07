@@ -50,7 +50,9 @@ function dialog(wrapper: ReturnType<typeof mountNavbar>['wrapper']) {
 }
 
 function dialogButton(wrapper: ReturnType<typeof mountNavbar>['wrapper'], text: string) {
-  const button = dialog(wrapper).findAll('button').find((b) => b.text() === text)
+  const button = dialog(wrapper)
+    .findAll('button')
+    .find((b) => b.text() === text)
   expect(button, `dialog button "${text}" should exist`).toBeDefined()
   return button!
 }
@@ -393,11 +395,7 @@ describe('AppNavbar', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
     const menu = wrapper.get('#mobile-menu')
     // Logged out: Projects, Settings and the Log In link.
-    expect(menu.findAll('a').map((a) => a.text())).toEqual([
-      'Projects',
-      'Settings',
-      'Log In',
-    ])
+    expect(menu.findAll('a').map((a) => a.text())).toEqual(['Projects', 'Settings', 'Log In'])
 
     await toggle.trigger('click')
     expect(wrapper.find('#mobile-menu').exists()).toBe(false)
@@ -410,11 +408,7 @@ describe('AppNavbar', () => {
     await wrapper.get('button[aria-label="Toggle navigation menu"]').trigger('click')
 
     const menu = wrapper.get('#mobile-menu')
-    expect(menu.findAll('a').map((a) => a.text())).toEqual([
-      'Projects',
-      'Settings',
-      'Teams',
-    ])
+    expect(menu.findAll('a').map((a) => a.text())).toEqual(['Projects', 'Settings', 'Teams'])
     expect(menu.text()).not.toContain('Log In')
 
     const mobileTrigger = menu.get(`button[aria-controls="${dialogId}"]`)

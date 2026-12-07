@@ -90,16 +90,15 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-    // Invalidate the current session server-side. The Authorization header
-    // is attached automatically by request().
-    logout: () =>
-        request<void>('/api/auth/logout', {
-            method: 'POST',
-        }),
+  // Invalidate the current session server-side. The Authorization header
+  // is attached automatically by request().
+  logout: () =>
+    request<void>('/api/auth/logout', {
+      method: 'POST',
+    }),
 
-    // Retrieve the user associated with the currently stored session token.
-    getCurrentUser: () =>
-        request<CurrentUserResponse>('/api/auth/me'),
+  // Retrieve the user associated with the currently stored session token.
+  getCurrentUser: () => request<CurrentUserResponse>('/api/auth/me'),
 
   deleteUser: (id: string) =>
     request<void>(`/api/users/${id}`, {
@@ -139,7 +138,11 @@ export const api = {
   // includes the authenticated user's project role.
   listProjects: () => request<ProjectWithRole[]>('/api/projects'),
 
-  createProject: (data: { name: string; teamId?: string; members?: { userId: string; role: AssignableProjectRole }[] }) =>
+  createProject: (data: {
+    name: string
+    teamId?: string
+    members?: { userId: string; role: AssignableProjectRole }[]
+  }) =>
     request<ProjectWithRole>('/api/projects', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -156,8 +159,7 @@ export const api = {
       method: 'DELETE',
     }),
 
-    getIssues: (columnId: string) =>
-        request<IssueWithAssignee[]>(`/api/issues/${columnId}`),
+  getIssues: (columnId: string) => request<IssueWithAssignee[]>(`/api/issues/${columnId}`),
 
   // Project members, the owner first with isOwner + role admin.
   getProjectMembers: (projectId: string) =>
@@ -192,11 +194,7 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  updateProjectMember: (
-    projectId: string,
-    userId: string,
-    data: { role: AssignableProjectRole },
-  ) =>
+  updateProjectMember: (projectId: string, userId: string, data: { role: AssignableProjectRole }) =>
     request<ProjectMemberDetails[]>(`/api/projects/${projectId}/members/${userId}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -248,10 +246,10 @@ export const api = {
   getTeam: (teamId: string) => request<TeamWithMembers>(`/api/teams/${teamId}`),
 
   createTeam: (data: { title: string; description: string }) =>
-       request<Team>('/api/teams', {
-           method: 'POST',
-           body: JSON.stringify(data),
-       }),
+    request<Team>('/api/teams', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
   updateTeam: (teamId: string, patch: { title?: string; description?: string }) =>
     request<Team>(`/api/teams/${teamId}`, {
