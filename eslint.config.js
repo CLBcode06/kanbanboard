@@ -30,7 +30,10 @@ export default defineConfigWithVueTs(
       complexity: ['warn', 12], // functions with too many branches are hard to test
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': 'error', // `import type { X }` for types
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
       '@typescript-eslint/no-floating-promises': 'error', // every promise is awaited or handled
       // Express 5 handles errors from async route handlers, so passing them is fine
       '@typescript-eslint/no-misused-promises': [

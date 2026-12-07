@@ -10,8 +10,7 @@ const router = createRouter({
     // visitors see the page's own sign-in prompt instead of being redirected.
     { path: '/', redirect: '/projects' },
 
-    // The legacy Home page still exists in the codebase (HomeView.vue) but
-    // is no longer reachable; it simply redirects to the default page.
+    // Old /home links redirect to the default page.
     { path: '/home', redirect: '/projects' },
 
     {
