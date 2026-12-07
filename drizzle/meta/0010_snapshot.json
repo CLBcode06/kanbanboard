@@ -1,12 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-<<<<<<< HEAD
-  "id": "f26506a7-1615-4b7b-8586-99fb830f5fab",
-=======
-  "id": "bfc68833-4494-4f19-a456-a48c35f7bce8",
->>>>>>> origin/Development
-  "prevId": "aa32d3c8-706d-4799-9c27-10eb501343ea",
+  "id": "acc60ec0-6fe3-4fec-86f3-07d99eab0df7",
+  "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "anchor_links": {
       "name": "anchor_links",
@@ -788,7 +784,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-<<<<<<< HEAD
         },
         "tool": {
           "name": "tool",
@@ -797,8 +792,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'Not Selected'"
-=======
->>>>>>> origin/Development
         }
       },
       "indexes": {},
@@ -847,8 +840,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-<<<<<<< HEAD
-=======
     "issue_blockers": {
       "name": "issue_blockers",
       "columns": {
@@ -913,7 +904,6 @@
         }
       }
     },
->>>>>>> origin/Development
     "sessions": {
       "name": "sessions",
       "columns": {

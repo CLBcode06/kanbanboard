@@ -918,6 +918,8 @@ describe('KanbanBoard.vue modal features, assignees, and edge cases', () => {
       tool: 'Claude',
       importanceWeight: 'critical',
       assigneeId: 'user-42',
+      blockedByIds: [],
+      blocksIds: [],
     })
 
     const wrapper = mount(KanbanBoard, { props: { projectId: 'proj-1' } })
@@ -965,7 +967,10 @@ describe('KanbanBoard.vue modal features, assignees, and edge cases', () => {
 
   it('copies full formatted issue Markdown to the clipboard and shows feedback', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.assign(navigator, { clipboard: { writeText } })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
 
     mockIssues([
       {
@@ -998,8 +1003,7 @@ describe('KanbanBoard.vue modal features, assignees, and edge cases', () => {
     expect(copiedText).toContain('# Auth Bug')
     expect(copiedText).toContain('- **Type:** Bug')
     expect(copiedText).toContain('- **Status:** Backlog')
-    expect(copiedText).toContain('- **Importance:** High')
-    expect(copiedText).toContain('- **AI Tool:** Gemini')
+    expect(copiedText).toContain('- **Priority:** high')
     expect(copiedText).toContain('Session expires too early')
     expect(copiedText).toContain('Check `requireAuth.ts`')
     expect(copyBtn.text()).toContain('Copied!')

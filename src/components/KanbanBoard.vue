@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
-import { computed, ref, nextTick } from 'vue'
+import { ref, nextTick } from 'vue'
 import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
@@ -30,13 +30,6 @@ const {
   role,
   canDo,
 } = useKanbanBoard(() => props.projectId)
-
-// Issue names by ID, so cards can list the issues they're linked to.
-// Built from sortedColumns (not displayColumns) so names still resolve while searching.
-const issueNames = computed(
-  () =>
-    new Map(sortedColumns.value.flatMap((col) => (col.issues ?? []).map((i) => [i.id, i.name]))),
-)
 
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
@@ -174,15 +167,13 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
       <div v-if="isLoading">Loading...</div>
       <div v-else-if="error">{{ error }}</div>
       <div v-else>
-        <!-- Project title (left) and, on the right, the search bar followed by
-             the New Issue button — all in one row. The right group wraps below
-             the title on small screens. -->
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h1 class="board-title text-xl font-bold">
-            {{ project?.name ?? 'Untitled Project' }}
-          </h1>
+        <h1 class="board-title mb-4 text-xl font-bold">
+          {{ project?.name ?? 'Untitled Project' }}
+        </h1>
 
-          <div class="flex flex-wrap items-center gap-2">
+        <header class="board-header mb-4 flex items-center justify-between">
+          <AnchorLinks :project-id="projectId" />
+          <div class="flex items-center gap-2">
             <input
               v-model="searchQuery"
               type="search"
@@ -197,13 +188,9 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
               title="add_issue"
               @click="openCreateModal('')"
             >
-              New Issue
+              New Issue +
             </button>
           </div>
-        </div>
-
-        <header class="board-header mb-4 flex items-center justify-between">
-          <AnchorLinks :project-id="projectId" />
         </header>
 
         <!-- Issue types failed to load: creating issues is blocked until they do -->
@@ -249,11 +236,7 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
                   :issue="issue"
                   :data-issue-id="issue.id"
                   :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
-<<<<<<< HEAD
                   :assignee-name="getAssigneeName(issue)"
-=======
-                  :issue-names="issueNames"
->>>>>>> origin/Development
                   tabindex="0"
                   aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
                   class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"

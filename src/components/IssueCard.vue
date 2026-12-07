@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { ArrowRightFromLine, OctagonMinus } from 'lucide-vue-next'
 
 const props = defineProps<{
-  issue: Issue | IssueWithAssignee
+  issue: IssueWithAssignee
   issueType?: Type | null
   assigneeName?: string | null
   // Names of every issue on the board by ID, for the blocker popovers.
