@@ -1,8 +1,14 @@
+
 import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { users } from '../db/schema/index.ts'
 import { createSession, deleteSession, getSession } from '../utils/session.ts'
+import {
+  verifyPassword,
+  isPasswordHash,
+  hashPassword,
+} from '../utils/password.ts'
 
 export const authRouter = Router()
 
@@ -26,10 +32,32 @@ authRouter.post('/login', async (req, res) => {
       where: eq(users.email, normalisedEmail),
     })
 
-    if (!user || user.password !== password) {
+    // Check the submitted password against the stored password
+    // Supports existing plaintext passwords temporarily
+    if (!user) {
       return res.status(401).json({
         error: 'Invalid email or password',
       })
+    }
+
+    const passwordMatches = isPasswordHash(user.password)
+        ? await verifyPassword(password, user.password)
+        : user.password === password
+
+    if (!passwordMatches) {
+      return res.status(401).json({
+        error: 'Invalid email or password',
+      })
+    }
+
+    // Upgrade an existing plaintext password to a secure hash
+    if (!isPasswordHash(user.password)) {
+      const hashedPassword = await hashPassword(password)
+
+      await db
+          .update(users)
+          .set({ password: hashedPassword })
+          .where(eq(users.id, user.id))
     }
 
     const token = createSession(user.id)
@@ -56,13 +84,13 @@ authRouter.post('/login', async (req, res) => {
 // Invalidate the session identified by the request's Bearer token.
 // Always succeeds (idempotent) so logging out without a token is harmless.
 authRouter.post('/logout', (req, res) => {
-    const authHeader = req.headers.authorization
+  const authHeader = req.headers.authorization
 
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-        deleteSession(authHeader.substring(7))
-    }
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    deleteSession(authHeader.substring(7))
+  }
 
-    return res.status(204).send()
+  return res.status(204).send()
 })
 
 // Restore the current user from an existing session
