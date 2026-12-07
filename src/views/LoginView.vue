@@ -34,7 +34,7 @@ void [emailInput, passwordInput]
     footer-link="/signUp"
     @navigate="router.push($event)"
   >
-    <form class="signup-form" @submit.prevent="login" novalidate>
+    <form class="signup-form" novalidate @submit.prevent="login">
       <!-- Email -->
       <div class="form-group">
         <label for="login-email">Email address</label>

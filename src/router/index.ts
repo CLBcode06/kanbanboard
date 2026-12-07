@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Login from '../views/Login.vue'
+import LoginView from '../views/LoginView.vue'
 import { sessionToken } from '../stores/auth'
 // import ProjectBoard from '@/views/ProjectBoard.vue'
 
@@ -49,7 +49,7 @@ const router = createRouter({
 
     { path: '/signUp', name: 'SignUp', component: () => import('../views/SignUp.vue') },
 
-    { path: '/login', name: 'Login', component: Login },
+    { path: '/login', name: 'Login', component: LoginView },
 
     {
       path: '/terms',

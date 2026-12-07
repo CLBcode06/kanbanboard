@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import Login from '../views/Login.vue'
+import LoginView from '../views/LoginView.vue'
 import { api } from '../api'
 
 vi.mock('../api', () => ({
@@ -22,7 +22,7 @@ function makeRouter() {
   return createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/login', component: Login },
+      { path: '/login', component: LoginView },
       { path: '/projects', component: { template: '<div>Projects page</div>' } },
     ],
   })
@@ -32,7 +32,7 @@ async function mountLogin() {
   const router = makeRouter()
   await router.push('/login')
   await router.isReady()
-  const wrapper = mount(Login, {
+  const wrapper = mount(LoginView, {
     attachTo: document.body,
     global: { plugins: [router] },
   })
