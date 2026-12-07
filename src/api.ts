@@ -34,7 +34,7 @@ export type IssueLinks = { blockedByIds: string[]; blocksIds: string[] }
 // issues from the server always include both lists.
 export type IssueWithAssignee = Issue & Partial<IssueLinks> & { assignee?: IssueAssignee | null }
 
-type CurrentUser = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt'>
+type CurrentUser = Pick<User, 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt' | 'isSuperAdmin'>
 
 type CurrentUserResponse = {
   user: CurrentUser
