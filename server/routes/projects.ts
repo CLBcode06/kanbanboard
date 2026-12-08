@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/index.ts'
-import { anchorLinks, columns, issues, projects, types } from '../db/schema/index.ts'
+import { anchorLinks, columns, issues, projects, teams, types } from '../db/schema/index.ts'
 import { teamMembers } from '../db/schema/teamMembers.ts'
 import {
   PROJECT_ASSIGNABLE_ROLE_VALUES,
@@ -26,6 +26,7 @@ import {
 import { can, PROJECT_PERMISSIONS, permissionsFor } from '../services/projectPermissions.ts'
 import { ROLE, type Role } from '../db/schema/teamMembers.ts'
 import { users } from '../db/schema/users.ts'
+import { isSuperAdmin } from '../services/admin.ts'
 
 const DEFAULT_COLUMNS = [
   { name: 'To Do', position: 0 },
@@ -131,14 +132,28 @@ projectsRouter.post('/', (req, res) => {
   const { name, teamId, members: roleOverrides } = parsed.data
 
   if (teamId) {
-    // The creator must be a member of the team they want to add.
-    const creatorTeamMembership = db
-      .select({ role: teamMembers.role })
-      .from(teamMembers)
-      .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
-      .get()
-    if (!creatorTeamMembership) {
-      return res.status(403).json({ error: 'You are not a member of this team' })
+    const team = db
+        .select({ id: teams.id })
+        .from(teams)
+        .where(eq(teams.id, teamId))
+        .get()
+
+    if (!team) {
+      return res.status(404).json({ error: 'Team not found' })
+    }
+
+    // Normal users must belong to the team.
+    // Global admins can add any existing team.
+    if (!isSuperAdmin(userId)) {
+      const creatorTeamMembership = db
+          .select({ role: teamMembers.role })
+          .from(teamMembers)
+          .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
+          .get()
+
+      if (!creatorTeamMembership) {
+        return res.status(403).json({ error: 'You are not a member of this team' })
+      }
     }
   }
 
@@ -522,13 +537,28 @@ projectsRouter.post('/:projectId/teams', (req, res) => {
     return res.status(404).json({ error: 'Project not found' })
   }
 
-  const actorTeamMembership = db
-    .select({ role: teamMembers.role })
-    .from(teamMembers)
-    .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
-    .get()
-  if (!actorTeamMembership) {
-    return res.status(403).json({ error: 'You are not a member of this team' })
+  const team = db
+      .select({ id: teams.id })
+      .from(teams)
+      .where(eq(teams.id, teamId))
+      .get()
+
+  if (!team) {
+    return res.status(404).json({ error: 'Team not found' })
+  }
+
+    // Normal users must belong to the team.
+    // Global admins can add any existing team.
+  if (!isSuperAdmin(userId)) {
+    const actorTeamMembership = db
+        .select({ role: teamMembers.role })
+        .from(teamMembers)
+        .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
+        .get()
+
+    if (!actorTeamMembership) {
+      return res.status(403).json({ error: 'You are not a member of this team' })
+    }
   }
 
   // Snapshot: only the team's CURRENT members are added. Role overrides may

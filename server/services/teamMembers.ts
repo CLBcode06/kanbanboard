@@ -3,6 +3,7 @@ import { db } from '../db/index.ts'
 import { teams } from '../db/schema/teams.ts'
 import { users } from '../db/schema/users.ts'
 import { teamMembers, ROLE, type Role } from '../db/schema/teamMembers.ts'
+import { isSuperAdmin } from './admin.ts'
 
 // The type of `tx`, the object you get inside db.transaction(async (tx) => ...).
 // Looked up from db.transaction itself so it always matches the database driver.
@@ -92,11 +93,13 @@ export async function addUserToTeam(
     .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, actingUserId)))
     .limit(1)
 
-  if (!actor || !CAN_MANAGE_MEMBERS.has(actor.role)) {
+  const superAdmin = isSuperAdmin(actingUserId)
+
+  if ((!actor || !CAN_MANAGE_MEMBERS.has(actor.role)) && !superAdmin) {
     throw new Error('You are not authorized to add this user to this team')
   }
 
-  if (role === ROLE.ADMIN && actor.role !== ROLE.ADMIN) {
+  if (role === ROLE.ADMIN && actor?.role !== ROLE.ADMIN && !superAdmin) {
     throw new Error('You are not authorized to promote this user to admin')
   }
 

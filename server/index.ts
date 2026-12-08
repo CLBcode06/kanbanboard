@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express'
 import { apiRouter } from './routes/index.ts'
+import { bootstrapAdmin } from './services/bootstrapAdmin.ts'
 
 const app = express()
 app.use(express.json())
@@ -11,7 +12,7 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Not found' })
 })
 
-// Catches any error thrown in a route (Express 5 forwards async errors here)
+// Catches any error thrown in a route
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   console.error(err)
   res.status(500).json({ error: 'Something went wrong' })
@@ -19,4 +20,18 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 app.use(errorHandler)
 
 const PORT = 3001
-app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`))
+
+async function startServer() {
+  try {
+    await bootstrapAdmin()
+
+    app.listen(PORT, () => {
+      console.log(`API running on http://localhost:${PORT}`)
+    })
+  } catch (error) {
+    console.error('Failed to initialise admin account:', error)
+    process.exit(1)
+  }
+}
+
+startServer()

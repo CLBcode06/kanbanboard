@@ -1,8 +1,10 @@
-import { Router } from 'express'
+import { Router, type Request, type Response } from 'express'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '../db'
 import { projectSettings, DEFAULT_PROJECT_SETTINGS } from '../db/schema'
 import { requireSession } from '../middleware/requireSession.ts'
+import { getProjectRole } from '../services/projectMembers.ts'
+import { can, PROJECT_PERMISSIONS } from '../services/projectPermissions.ts'
 
 export const projectSettingsRouter = Router()
 
@@ -10,16 +12,35 @@ export const projectSettingsRouter = Router()
 projectSettingsRouter.use(requireSession)
 
 projectSettingsRouter.get('/:projectId', async (req: Request, res: Response) => {
+  const projectId = req.params.projectId
+
+  // Only users who are members of this specific project may read its settings.
+  const role = getProjectRole(projectId, req.userId)
+  if (!role) {
+    return res.status(404).json({ error: 'Project not found' })
+  }
+
   const row = await db.query.projectSettings.findFirst({
-    where: eq(projectSettings.projectId, req.params.projectId),
+    where: eq(projectSettings.projectId, projectId),
   })
 
-  await res.json({ ...DEFAULT_PROJECT_SETTINGS, ...row?.settings })
+  return res.json({ ...DEFAULT_PROJECT_SETTINGS, ...row?.settings })
 })
 
 projectSettingsRouter.patch('/:projectId', async (req: Request, res: Response) => {
   const reqSettings = req.body as Record<string, any>
   const projectId = req.params.projectId
+
+  // Only users who are members of this specific project may edit its settings.
+  const role = getProjectRole(projectId, req.userId)
+  if (!role) {
+    return res.status(404).json({ error: 'Project not found' })
+  }
+
+  // Check that the user's project role allows them to edit project settings.
+  if (!can(role, PROJECT_PERMISSIONS.EDIT_PROJECT)) {
+    return res.status(403).json({ error: 'You are not allowed to change project settings' })
+  }
 
   const existing = await db.query.projectSettings.findFirst({
     where: eq(projectSettings.projectId, projectId),
@@ -28,12 +49,12 @@ projectSettingsRouter.patch('/:projectId', async (req: Request, res: Response) =
   settings = { ...settings, ...reqSettings }
 
   await db
-    .insert(projectSettings)
-    .values({ projectId, settings })
-    .onConflictDoUpdate({
-      target: projectSettings.projectId,
-      set: { settings: settings, updatedAt: sql`CURRENT_TIMESTAMP` },
-    })
+      .insert(projectSettings)
+      .values({ projectId, settings })
+      .onConflictDoUpdate({
+        target: projectSettings.projectId,
+        set: { settings: settings, updatedAt: sql`CURRENT_TIMESTAMP` },
+      })
 
-  await res.json(settings)
+  return res.json(settings)
 })
