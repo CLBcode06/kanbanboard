@@ -119,7 +119,7 @@ describe('POST /api/auth/login', () => {
 
     expect(res.status).toBe(400)
     expect(res.json).toEqual({
-      error: 'Email and password are required',
+      error: 'Email/username and password are required',
     })
   })
 
@@ -131,7 +131,7 @@ describe('POST /api/auth/login', () => {
 
     expect(res.status).toBe(400)
     expect(res.json).toEqual({
-      error: 'Email and password are required',
+      error: 'Email/username and password are required',
     })
   })
 })

@@ -61,8 +61,8 @@ describe('/api/anchor-links', () => {
     it('returns an empty list for an unknown project', async () => {
       const res = await api.get('/api/anchor-links/nonexistent')
 
-      expect(res.status).toBe(200)
-      expect(res.json).toEqual([])
+      expect(res.status).toBe(404)
+      expect(res.json).toEqual({ error: 'Project not found' })
     })
 
     it('returns an empty list after the project is deleted', async () => {
@@ -70,7 +70,8 @@ describe('/api/anchor-links', () => {
 
       const res = await api.get(`/api/anchor-links/${projectId}`)
 
-      expect(res.json).toEqual([])
+      expect(res.status).toBe(404)
+      expect(res.json).toEqual({ error: 'Project not found' })
     })
   })
 

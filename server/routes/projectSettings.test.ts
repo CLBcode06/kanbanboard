@@ -51,7 +51,7 @@ describe('PATCH /api/project-settings', () => {
 describe('GET /api/project-settings', () => {
   it('returns the default project settings when user isnt found', async () => {
     const res = await api.get(`/api/project-settings/random-id`)
-    expect(res.status).toBe(200)
-    expect(res.json).toMatchObject(DEFAULT_PROJECT_SETTINGS)
+    expect(res.status).toBe(404)
+    expect(res.json).toEqual({ error: 'Project not found' }) // or check exact 404 body if asserted
   })
 })

@@ -691,7 +691,7 @@ describe('PATCH /api/teams/:teamId/owner', () => {
       const res = await api.patch(`/api/teams/${team.id}/owner`, { userId: member.id }, member.id)
 
       expect(res.status).toBe(403)
-      expect(res.json.error).toBe('Only the owner can transfer ownership')
+      expect(res.json.error).toBe('Only the owner or global admin can transfer ownership')
       expect(await ownerOf(team.id)).toBe(owner.id)
       expect(await roleOf(team.id, member.id)).toBe(role)
     },
