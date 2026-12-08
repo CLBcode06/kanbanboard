@@ -25,16 +25,24 @@ async function run(action: () => Promise<unknown>) {
 
 const settings = ref<Setting[]>([
   {
-    key: 'test-colour',
-    label: 'Test colour',
-    type: 'colour',
-    value: '#d0a21c',
+    ...PROJECT_SETTINGS.overdueColour,
+    key: 'overdueColour',
   },
   {
-    key: 'test-colour',
-    label: 'Test colour',
-    type: 'colour',
-    value: '#d0a21c',
+    ...PROJECT_SETTINGS.urgentColour,
+    key: 'urgentColour',
+  },
+  {
+    ...PROJECT_SETTINGS.soonColour,
+    key: 'soonColour',
+  },
+  {
+    ...PROJECT_SETTINGS.normalColour,
+    key: 'normalColour',
+  },
+  {
+    ...PROJECT_SETTINGS.noneColour,
+    key: 'noneColour',
   },
   {
     ...PROJECT_SETTINGS.columns,
@@ -59,6 +67,7 @@ onMounted(() => {
       }
 
       if(!projectSettings.hasOwnProperty(setting.key)) return
+
       setting.value = projectSettings[setting.key]
     })
   })
@@ -66,7 +75,7 @@ onMounted(() => {
 
 function save() {
   settings.value.filter((s) => s.save).forEach((s) => s.save?.(s.value))
-  return run(() => api.updateProjectSettings(projectId.value, values.value))
+  return run(() => api.updateProjectSettings(props.projectId, values.value))
 }
 </script>
 

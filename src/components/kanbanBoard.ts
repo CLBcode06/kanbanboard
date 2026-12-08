@@ -104,6 +104,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
   const projectAssignees = ref<AssigneeOption[]>([])
+  const settings = ref<Record<string, unknown>>({})
 
   // The authenticated user's role in the project (undefined while loading or
   // when the project is not accessible). The backend enforces permissions on
@@ -162,6 +163,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       types.value = DEFAULT_ISSUE_TYPES
       typesError.value = null
       role.value = undefined
+      settings.value = {}
       return
     }
 
@@ -201,6 +203,8 @@ export function useKanbanBoard(projectId: string | (() => string)) {
         api.getProjectSettings(currentProjectId).catch(() => null),
         data.columns ? Promise.resolve(data.columns) : api.getColumns(currentProjectId),
       ])
+
+      settings.value = projectSettings ?? {} as Record<string, unknown>
 
       const columnNames = getColumnNames(projectSettings)
       const normalise = (s: string) => s.trim().toLocaleLowerCase()
@@ -259,5 +263,6 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     project,
     role,
     canDo,
+    settings,
   }
 }

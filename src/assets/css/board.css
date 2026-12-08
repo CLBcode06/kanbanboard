@@ -204,26 +204,19 @@
   box-shadow: 0 4px 12px color-mix(in srgb, var(--color-text-main) 14%, transparent);
 }
 
-/* Left border proximity states */
-.issue-card--overdue {
-  border-left-color: #ef4444; /* Red: past due */
+.kanban-board {
+  --due-overdue: #ef4444; /* Red: past due */
+  --due-urgent: #f97316;  /* Orange: due today or within 2 days */
+  --due-soon: #eab308;    /* Amber: due within 7 days */
+  --due-normal: #22c55e;  /* Green: > 7 days away */
+  --due-none: #cbd5e1;    /* Slate: no due date set */
 }
 
-.issue-card--urgent {
-  border-left-color: #f97316; /* Orange: due today or within 2 days */
-}
-
-.issue-card--soon {
-  border-left-color: #eab308; /* Amber: due within 7 days */
-}
-
-.issue-card--normal {
-  border-left-color: #22c55e; /* Green: > 7 days away */
-}
-
-.issue-card--none {
-  border-left-color: #cbd5e1; /* Slate: no due date set */
-}
+.issue-card--overdue { border-left-color: var(--due-overdue); }
+.issue-card--urgent  { border-left-color: var(--due-urgent); }
+.issue-card--soon    { border-left-color: var(--due-soon); }
+.issue-card--normal  { border-left-color: var(--due-normal); }
+.issue-card--none    { border-left-color: var(--due-none); }
 
 /* Top-left Type Badge */
 .issue-type-badge {

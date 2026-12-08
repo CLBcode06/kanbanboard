@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
-import { ref, nextTick } from 'vue'
+import {ref, nextTick, computed} from 'vue'
 import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
@@ -29,6 +29,7 @@ const {
   project,
   role,
   canDo,
+  settings,
 } = useKanbanBoard(() => props.projectId)
 
 const isModalOpen = ref(false)
@@ -160,9 +161,29 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
   await focusIssue(issue.id) // after fetchBoard re-renders
 }
 
+const DUE_COLOUR_VARS: Record<string, string> = {
+  overdueColour: '--due-overdue',
+  urgentColour: '--due-urgent',
+  soonColour: '--due-soon',
+  normalColour: '--due-normal',
+  noneColour: '--due-none',
+}
+
+const dueColourStyle = computed(() => {
+  const style: Record<string, string> = {}
+  for (const [key, cssVar] of Object.entries(DUE_COLOUR_VARS)) {
+    const value = settings.value[key]
+    // Only pass through real hex colours; anything else uses the CSS fallback.
+    if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) {
+      style[cssVar] = value
+    }
+  }
+  return style
+})
+
 </script>
 <template>
-  <div class="kanban-board">
+  <div class="kanban-board" :style="dueColourStyle">
     <div class="board-container">
       <div v-if="isLoading">Loading...</div>
       <div v-else-if="error">{{ error }}</div>
