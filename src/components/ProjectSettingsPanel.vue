@@ -37,8 +37,8 @@ const settings = ref<Setting[]>([
     value: '#d0a21c',
   },
   {
-    ...PROJECT_SETTINGS.exampleSetting,
-    key: 'exampleSetting',
+    ...PROJECT_SETTINGS.columns,
+    key: 'columns',
   },
 ])
 

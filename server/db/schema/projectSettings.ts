@@ -22,6 +22,12 @@ export const PROJECT_SETTINGS = {
     type: 'boolean',
     value: false,
   },
+  columns: {
+    label: 'Columns',
+    type: 'stringList',
+    value: ['To Do', 'In Progress', 'In Review', 'Done'] as string[],
+    placeholder: 'Add a column…',
+  }
 } as const satisfies Record<string, FieldDef>
 
 export const DEFAULT_PROJECT_SETTINGS: Record<string, any> = Object.fromEntries(
