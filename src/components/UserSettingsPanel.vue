@@ -32,6 +32,14 @@ const settings = ref<Setting[]>([
       await api.updateUser(userId.value, { email: email })
     },
   },
+  {
+    ...USER_SETTINGS.canBeAddedToTeams,
+    key: 'canBeAddedToTeams',
+  },
+  {
+    ...USER_SETTINGS.canBeAddedToProjects,
+    key: 'canBeAddedToProjects',
+  },
 ])
 
 const values = computed(() =>
@@ -86,6 +94,7 @@ function save() {
   justify-content: center;
   align-items: center;
   margin-top: 10px;
+  margin-bottom: 10px;
 }
 
 .settings_field {

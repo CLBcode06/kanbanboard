@@ -7,6 +7,7 @@ import { projectMembers, type AssignableProjectRole } from '../db/schema/project
 import { projectTeams } from '../db/schema/projectTeams.ts'
 import { teamMembers, ROLE, type Role } from '../db/schema/teamMembers.ts'
 import type { ProjectMemberDetails, ProjectWithRole } from '../db/schema/relations.ts'
+import {getUserSetting} from "../routes/util";
 
 // The type of `tx`, the object you get inside db.transaction((tx) => ...).
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -161,7 +162,7 @@ export type AddedTeamMember = { userId: string; role: AssignableProjectRole }
  * Existing project members keep their roles. Permission checks (manage_teams,
  * actor's team membership) are the caller's job.
  */
-export function addTeamToProject(
+export async function addTeamToProject(
   conn: DbOrTx,
   projectId: string,
   ownerId: string,
@@ -173,6 +174,7 @@ export function addTeamToProject(
   const added: AddedTeamMember[] = []
   for (const row of getTeamMemberRows(conn, teamId)) {
     if (row.userId === ownerId) continue // the owner is already the Admin
+    if (!await getUserSetting(row.userId, "canBeAddedToProjects")) continue
     const role = roleOverrides[row.userId] ?? TEAM_TO_PROJECT_ROLE[row.role]
     const inserted = conn
       .insert(projectMembers)

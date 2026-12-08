@@ -121,6 +121,7 @@ export const api = {
     }),
 
   getUserSettings: (userId: string) => request<Record<string, any>>(`/api/user-settings/${userId}`),
+  getUserSetting: (userId: string, setting: string) => request<any>(`/api/user-settings/${userId}/:${setting}`),
 
   updateUserSettings: (userId: string, settings: Record<string, any>) =>
     request<Record<string, any>>(`/api/user-settings/${userId}`, {
@@ -196,9 +197,9 @@ export const api = {
 
   // Look up a registered user to invite by exact email.
   findProjectCandidate: (projectId: string, email: string) =>
-    request<{ userId: string; firstName: string; lastName: string; email: string }>(
-      `/api/projects/${projectId}/candidates?email=${encodeURIComponent(email)}`,
-    ),
+      request<{ userId: string; firstName: string; lastName: string; email: string }>(
+          `/api/projects/${projectId}/candidates?email=${encodeURIComponent(email)}`,
+      ),
 
   addProjectMember: (projectId: string, data: { userId: string; role: AssignableProjectRole }) =>
     request<ProjectMemberDetails[]>(`/api/projects/${projectId}/members`, {
@@ -278,10 +279,11 @@ export const api = {
     }),
 
   addTeamMember: (teamId: string, member: { userId: string; role?: Role }) =>
-    request<TeamMember>(`/api/teams/${teamId}/members`, {
-      method: 'POST',
-      body: JSON.stringify(member),
-    }),
+      request<TeamMember>(`/api/teams/${teamId}/members`, {
+          method: 'POST',
+          body: JSON.stringify(member),
+      }),
+
 
   removeTeamMember: (teamId: string, memberId: string) =>
     request<void>(`/api/teams/${teamId}/members/${memberId}`, {
