@@ -5,7 +5,7 @@ import IssueModal from '../components/IssueModal.vue'
 import IssueCard from '../components/IssueCard.vue'
 import type { Issue } from '../../server/db/schema/issues'
 import type { Column } from '../../server/db/schema/columns'
-import { api, type ProjectWithColumns } from '../api'
+import { api, type IssueWithAssignee, type ProjectWithColumns } from '../api'
 
 vi.mock('../api', () => ({
   api: {
@@ -258,7 +258,7 @@ describe('KanbanBoard.vue search', () => {
     vi.mocked(api.getProjectMembers).mockResolvedValue([])
   })
 
-  type TestIssue = Issue & {
+  type TestIssue = IssueWithAssignee & {
     assignee?: {
       id: string
       firstName: string
@@ -357,6 +357,7 @@ describe('KanbanBoard.vue search', () => {
           lastName: 'Lovelace',
           email: 'ada@example.com',
           createdAt: '',
+          isSuperAdmin: false,
         },
       }),
       makeIssue({ id: 'b', name: 'Gadget', position: 1 }),
@@ -480,6 +481,7 @@ describe('KanbanBoard.vue search', () => {
           lastName: '',
           email: 'cher@example.com',
           createdAt: '',
+          isSuperAdmin: false,
         },
       }),
       makeIssue({ id: 'b', name: 'Gadget', position: 1 }),
