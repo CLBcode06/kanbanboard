@@ -29,6 +29,7 @@ const DEFAULT_ISSUES: Issue[] = [
     typeId: 'bug',
     dueDate: null,
     assigneeId: null,
+    tool: 'Not Selected',
   },
   {
     id: 'default-1',
@@ -43,6 +44,7 @@ const DEFAULT_ISSUES: Issue[] = [
     typeId: 'feature',
     dueDate: null,
     assigneeId: null,
+    tool: 'Not Selected',
   },
 ]
 
