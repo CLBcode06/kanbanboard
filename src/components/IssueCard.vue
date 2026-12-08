@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Issue } from '../../server/db/schema/issues'
-import type { Type } from '../../server/db/schema/types'
 import type { IssueWithAssignee } from '../api'
+import type { Type } from '../../server/db/schema/types'
 import { computed } from 'vue'
 import { ArrowRightFromLine, OctagonMinus } from 'lucide-vue-next'
 
@@ -85,6 +85,10 @@ const deadlineMeta = computed(() => {
 
 const displayAssignee = computed(() => {
   if (props.assigneeName?.trim()) return props.assigneeName.trim()
+  if ('assignee' in props.issue && props.issue.assignee) {
+    const fullName = `${props.issue.assignee.firstName} ${props.issue.assignee.lastName}`.trim()
+    if (fullName) return fullName
+  }
   if (props.issue.assigneeId?.trim()) return props.issue.assigneeId.trim()
   return 'Unassigned'
 })

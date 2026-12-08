@@ -58,6 +58,7 @@ const createIssueBody = z.object({
   dueDate: z.string().nullable().optional(),
   assigneeId: z.string().uuid().nullable().optional(),
   importanceWeight: z.enum(['low', 'medium', 'high', 'critical']).optional(),
+  tool: z.enum(['Not Selected','Gemini', 'Claude', 'ChatGPT', 'Copilot', 'Multiple', 'Other']).optional(),
 })
 
 const issuePatchBody = z.object({
@@ -70,6 +71,7 @@ const issuePatchBody = z.object({
   dueDate: z.string().nullable().optional(),
   assigneeId: z.string().uuid().nullable().optional(),
   importanceWeight: z.enum(['low', 'medium', 'high', 'critical']).optional(),
+  tool: z.enum(['Not Selected','Gemini', 'Claude', 'ChatGPT', 'Copilot', 'Multiple', 'Other']).optional(),
 })
 
 type IssuePatch = z.infer<typeof issuePatchBody>
@@ -199,6 +201,7 @@ function buildIssueChanges(body: IssuePatch) {
     }),
     ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
     ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
+    ...(body.tool !== undefined && { tool: body.tool }),
   }
 }
 
@@ -332,6 +335,7 @@ issuesRouter.post('/', async (req, res) => {
           dueDate: body.dueDate ? new Date(body.dueDate).toISOString() : null,
           ...(body.assigneeId !== undefined && { assigneeId: body.assigneeId }),
           ...(body.importanceWeight !== undefined && { importanceWeight: body.importanceWeight }),
+          ...(body.tool !== undefined && { tool: body.tool }),
         })
         .returning()
         .get()
