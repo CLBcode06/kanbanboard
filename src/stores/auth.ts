@@ -1,3 +1,4 @@
+
 import { ref } from 'vue'
 
 export type CurrentUser = {
@@ -6,13 +7,16 @@ export type CurrentUser = {
   lastName: string
   email: string
   createdAt: string
+  isSuperAdmin: boolean
 }
 
 // Restore previously saved login data when this module loads.
 const savedUser = localStorage.getItem('currentUser')
 const savedToken = localStorage.getItem('sessionToken')
 
-export const currentUser = ref<CurrentUser | null>(savedUser ? JSON.parse(savedUser) : null)
+export const currentUser = ref<CurrentUser | null>(
+    savedUser ? JSON.parse(savedUser) as CurrentUser : null,
+)
 
 export const sessionToken = ref<string | null>(savedToken)
 

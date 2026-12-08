@@ -8,6 +8,7 @@ import AnchorLinks from './AnchorLinks.vue'
 import { PROJECT_PERMISSIONS } from '../../server/services/projectPermissions'
 import '../assets/css/board.css'
 import { api } from "../api.ts"
+import ProjectPulse from './ProjectPulse.vue'
 import type { IssueWithAssignee } from '../api'
 
 const props = defineProps<{
@@ -203,6 +204,8 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
         <header class="board-header mb-4 flex items-center justify-between">
           <AnchorLinks :project-id="projectId" />
         </header>
+
+        <ProjectPulse :project-id="projectId" />
 
         <!-- Issue types failed to load: creating issues is blocked until they do -->
         <p v-if="typesError" class="mt-2 text-xs text-red-600" role="alert">
