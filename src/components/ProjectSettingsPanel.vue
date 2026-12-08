@@ -5,6 +5,7 @@ import SettingField from './SettingField.vue'
 import { api } from '@/api.ts'
 import {PROJECT_SETTINGS} from '@/../server/db/schema'
 import {useRouter} from "vue-router";
+import {currentUser} from "@/stores/auth.ts";
 
 const router = useRouter()
 
@@ -24,6 +25,20 @@ async function run(action: () => Promise<unknown>) {
 }
 
 const settings = ref<Setting[]>([
+  {
+    key: 'projectName',
+    type: 'string',
+    label: 'Project Name',
+    value: "",
+    placeholder: 'Change your projects name...',
+    get: async () => {
+      const project = await api.getProject(props.projectId)
+      return project.name
+    },
+    save: async (_name: string) => {
+      await api.renameProject(props.projectId, _name)
+    },
+  },
   {
     ...PROJECT_SETTINGS.overdueColour,
     key: 'overdueColour',
