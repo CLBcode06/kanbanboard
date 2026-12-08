@@ -2,7 +2,11 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
-import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+<<<<<<< src/components/KanbanBoard.vue
+import { ref, nextTick, onMounted, onUnmounted, computed } from 'vue'
+=======
+import { ref, nextTick, computed } from 'vue'
+>>>>>>> src/components/KanbanBoard.vue
 import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
@@ -32,6 +36,13 @@ const {
   role,
   canDo,
 } = useKanbanBoard(() => props.projectId)
+
+const IssueNames = computed(
+  () => 
+  new Map(
+    sortedColumns.value.flatMap((col) => (col.issues ?? []).map((i) => [i.id, i.name]))
+  ),
+)
 
 const isModalOpen = ref(false)
 const activeColumnId = ref('')
@@ -310,6 +321,7 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
                   :issue="issue"
                   :data-issue-id="issue.id"
                   :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
+                  :issue-names="IssueNames"
                   :assignee-name="getAssigneeName(issue)"
                   tabindex="0"
                   aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
