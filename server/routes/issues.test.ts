@@ -142,6 +142,7 @@ describe('/api/issues', () => {
       typeId,
       importanceWeight: 'medium',
       dueDate: '2026-12-01',
+      tool: 'ChatGPT',
     })
 
     expect(res.status).toBe(201)
@@ -151,6 +152,7 @@ describe('/api/issues', () => {
     expect(res.json.position).toBe(1)
     expect(res.json.importanceWeight).toBe('medium')
     expect(res.json.dueDate).toBe(new Date('2026-12-01').toISOString())
+    expect(res.json.tool).toBe('ChatGPT')
   })
 
   it('returns 400 when required fields are missing or blank', async () => {

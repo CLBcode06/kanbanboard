@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "25546692-0a3c-4d03-9af3-232cb47f24c4",
-  "prevId": "bfc68833-4494-4f19-a456-a48c35f7bce8",
+  "id": "acc60ec0-6fe3-4fec-86f3-07d99eab0df7",
+  "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "anchor_links": {
       "name": "anchor_links",
@@ -792,6 +792,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "tool": {
+          "name": "tool",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'Not Selected'"
         }
       },
       "indexes": {},

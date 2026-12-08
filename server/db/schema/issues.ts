@@ -27,6 +27,7 @@ export const issues = sqliteTable('issues', {
   typeId: text('type_id')
     .notNull()
     .references(() => types.id, { onDelete: 'cascade' }),
+  tool: text('tool', { enum: ['Not Selected','Gemini', 'Claude', 'ChatGPT', 'Copilot', 'Multiple', 'Other'] }).notNull().default('Not Selected'),
 })
 
 export type Issue = typeof issues.$inferSelect
