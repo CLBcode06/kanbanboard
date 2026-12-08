@@ -328,3 +328,11 @@
 .issue-card.due-none {
   border-left-color: var(--color-border);
 }
+
+.btn-settings {
+  color: var(--color-text-secondary);
+}
+
+.btn-settings:hover {
+  color: var(--color-brand);
+}

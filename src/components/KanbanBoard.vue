@@ -167,7 +167,11 @@ const onCardKeydown = async (e: KeyboardEvent, issue: Issue) => {
       <div v-if="isLoading">Loading...</div>
       <div v-else-if="error">{{ error }}</div>
       <div v-else>
+
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+
+          <router-link :to="`/project-settings/${projectId}`" class="btn-settings">Settings</router-link>
+
           <h1 class="board-title text-xl font-bold">
             {{ project?.name ?? 'Untitled Project' }}
           </h1>

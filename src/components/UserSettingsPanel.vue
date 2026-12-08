@@ -101,6 +101,7 @@ function save() {
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  margin-top: 10px;
 }
 
 .settings_field {
