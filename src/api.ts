@@ -238,23 +238,24 @@ export const api = {
     getProjectPermissions: (projectId: string) =>
         request<{ role: Role; permissions: string[] }>(`/api/projects/${projectId}/permissions`),
 
-    createIssue: (data: {
-        name: string
-        description: string
-        context: string
-        columnId: string
-        typeId: string
-        importanceWeight?: 'low' | 'medium' | 'high' | 'critical'
-        position?: number
-        dueDate?: string | null
-        assigneeId?: string | null
-        blockedByIds?: string[]
-        blocksIds?: string[]
-    }) =>
-        request<Issue & IssueLinks>('/api/issues', {
-            method: 'POST',
-            body: JSON.stringify(data),
-        }),
+  createIssue: (data: {
+    name: string
+    description: string
+    context: string
+    columnId: string
+    typeId: string
+    importanceWeight?: 'low' | 'medium' | 'high' | 'critical'
+    position?: number
+    dueDate?: string | null
+    assigneeId?: string | null
+    blockedByIds?: string[]
+    blocksIds?: string[]
+    tool?: 'Not Selected' | 'Gemini' | 'Claude' | 'ChatGPT' | 'Copilot' | 'Multiple' | 'Other'
+  }) =>
+    request<Issue & IssueLinks>('/api/issues', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
     updateIssue: (id: string, data: Partial<Issue> & Partial<IssueLinks>) =>
         request<Issue & IssueLinks>(`/api/issues/${id}`, {
