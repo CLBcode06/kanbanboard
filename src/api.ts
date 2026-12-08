@@ -89,6 +89,15 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  updateUser: (userId: string, data: Record<string, any>) => {
+      return request<User>(`/api/users/${userId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(data)
+      }).catch((e) => {
+          console.error('request failed:', e)
+          throw e
+      }) },
+
   login: (data: Pick<NewUser, 'email' | 'password'>) =>
     request<LoginResponse>('/api/auth/login', {
       method: 'POST',

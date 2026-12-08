@@ -21,6 +21,15 @@ usersRouter.get('/', async (_req, res) => {
   res.json(result)
 })
 
+usersRouter.patch('/:id', async (req, res) => {
+  const data = req.body as Record<string, any>
+  const [user] = await db.update(users)
+      .set(data)
+      .where(eq(users.id, req.params.id))
+      .returning(publicUser)
+  res.json(user)
+})
+
 usersRouter.get('/:id', async (req, res) => {
   const user = await db.query.users.findFirst({
     where: eq(users.id, req.params.id),

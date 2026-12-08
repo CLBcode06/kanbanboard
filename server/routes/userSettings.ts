@@ -25,7 +25,7 @@ userSettingsRouter.patch('/:userId', async (req: Request, res: Response) => {
     where: eq(userSettings.userId, userId),
   })
   let settings = { ...DEFAULT_USER_SETTINGS, ...existing?.settings }
-  settings = { ...settings, ...reqSettings }
+  settings = { ...settings, ...reqSettings.settings }
 
   await db
     .insert(userSettings)
