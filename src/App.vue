@@ -1,9 +1,15 @@
 <script setup lang="ts">
-// Main application layout
+import AppFooter from './components/layout/AppFooter.vue'
+import AppNavbar from './components/layout/AppNavbar.vue'
+
+import { provide } from 'vue'
+import { currentUser } from './stores/auth'
+
+provide('currentUser', currentUser)
 </script>
 
 <template>
-  <main>
-    <h1>Project Initialized</h1>
-  </main>
+  <AppNavbar />
+  <RouterView />
+  <AppFooter />
 </template>
