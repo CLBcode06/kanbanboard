@@ -1,10 +1,9 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import KanbanBoard from '../components/KanbanBoard.vue'
 import IssueModal from '../components/IssueModal.vue'
 import IssueCard from '../components/IssueCard.vue'
-import type { Issue } from '../../server/db/schema/issues'
-import type { Column } from '../../server/db/schema/columns'
+import type { Issue, Column } from '../../server/db/schema'
 import { api, type IssueWithAssignee, type ProjectWithColumns } from '../api'
 
 vi.mock('../api', () => ({
@@ -13,6 +12,8 @@ vi.mock('../api', () => ({
     getColumns: vi.fn(),
     getTypes: vi.fn(),
     getProjectMembers: vi.fn(),
+    // No settings row: the board falls back to the project's own columns.
+    getProjectSettings: vi.fn(() => Promise.resolve(null)),
     getIssues: vi.fn(),
     createIssue: vi.fn(),
     updateIssue: vi.fn(),
@@ -1118,3 +1119,406 @@ describe('KanbanBoard.vue modal features, assignees, and edge cases', () => {
     expect(wrapper.find('h1').text()).toBe('Sprint 2')
   })
 })
+
+
+describe('KanbanBoard.vue moving issues', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.getProject).mockResolvedValue(mockProject)
+    vi.mocked(api.getTypes).mockResolvedValue([
+      { id: 'type-1', projectId: 'proj-1', title: 'Bug', colourHex: 0xff0000 },
+    ])
+    vi.mocked(api.getProjectMembers).mockResolvedValue([])
+
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    })
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+    })
+  })
+
+  let mounted: VueWrapper<any> | undefined
+  afterEach(() => {
+    mounted?.unmount()
+    mounted = undefined
+  })
+
+  const makeIssue = (
+      id: string,
+      name: string,
+      columnId: string,
+      position: number,
+      extra: Partial<IssueWithAssignee> = {},
+  ): IssueWithAssignee => ({ ...existingIssue, id, name, columnId, position, ...extra })
+
+  /**
+   * A tiny in-memory backend: getIssues reads from it and updateIssue writes to
+   * it, so the refetch after every move shows what the server would return.
+   */
+  const useStore = (issues: IssueWithAssignee[]) => {
+    const store = new Map(issues.map((i) => [i.id, { ...i }]))
+
+    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>
+        [...store.values()].filter((i) => i.columnId === columnId).map((i) => ({ ...i })),
+    )
+    vi.mocked(api.updateIssue).mockImplementation(async (id, patch) => {
+      const next = { ...store.get(id)!, ...(patch as Partial<IssueWithAssignee>) }
+      store.set(id, next)
+      return { ...next, blockedByIds: [], blocksIds: [] } as Awaited<
+          ReturnType<typeof api.updateIssue>
+      >
+    })
+    return store
+  }
+
+  // Backlog: Alpha, Bravo, Charlie · Doing: Delta · Done: (empty)
+  const defaultIssues = () => [
+    makeIssue('a', 'Alpha', 'c0', 0),
+    makeIssue('b', 'Bravo', 'c0', 1),
+    makeIssue('c', 'Charlie', 'c0', 2),
+    makeIssue('d', 'Delta', 'c1', 0),
+  ]
+
+  const mountBoard = async (options: { attach?: boolean } = {}) => {
+    mounted = mount(KanbanBoard, {
+      props: { projectId: 'proj-1' },
+      attachTo: options.attach ? document.body : undefined,
+    })
+    await flushPromises()
+    return mounted
+  }
+
+  const columnEl = (w: VueWrapper<any>, name: string) =>
+      w.findAll('.columns > div').find((c) => c.find('h2').text() === name)!
+
+  const titlesIn = (w: VueWrapper<any>, name: string) =>
+      columnEl(w, name)
+          .findAll('.issue-card h3')
+          .map((h) => h.text())
+
+  const card = (w: VueWrapper<any>, id: string) => w.get(`[data-issue-id="${id}"]`)
+
+  const drag = async (w: VueWrapper<any>, issueId: string, toColumn: string) => {
+    await card(w, issueId).trigger('dragstart')
+    await columnEl(w, toColumn).trigger('dragover')
+    await columnEl(w, toColumn).trigger('drop')
+    await flushPromises()
+  }
+
+  const press = async (w: VueWrapper<any>, issueId: string, key: string, altKey = true) => {
+    await card(w, issueId).trigger('keydown', { key, altKey })
+    await flushPromises()
+  }
+
+  describe('drag and drop', () => {
+    it('moves a dragged issue to the end of another column', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await drag(w, 'a', 'Doing')
+
+      expect(api.updateIssue).toHaveBeenCalledTimes(1)
+      expect(api.updateIssue).toHaveBeenCalledWith('a', { columnId: 'c1', position: 1 })
+      expect(titlesIn(w, 'Backlog')).toEqual(['Bravo', 'Charlie'])
+      expect(titlesIn(w, 'Doing')).toEqual(['Delta', 'Alpha'])
+    })
+
+    it('gives an issue position 0 when dropped into an empty column', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await drag(w, 'b', 'Done')
+
+      expect(api.updateIssue).toHaveBeenCalledWith('b', { columnId: 'c2', position: 0 })
+      expect(titlesIn(w, 'Done')).toEqual(['Bravo'])
+    })
+
+    it('places a dropped issue after the highest position, even with gaps', async () => {
+      useStore([makeIssue('a', 'Alpha', 'c0', 0), makeIssue('x', 'Xray', 'c1', 7)])
+      const w = await mountBoard()
+
+      await drag(w, 'a', 'Doing')
+
+      expect(api.updateIssue).toHaveBeenCalledWith('a', { columnId: 'c1', position: 8 })
+    })
+
+    it('does nothing when an issue is dropped back into its own column', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await drag(w, 'a', 'Backlog')
+
+      expect(api.updateIssue).not.toHaveBeenCalled()
+      expect(titlesIn(w, 'Backlog')).toEqual(['Alpha', 'Bravo', 'Charlie'])
+    })
+
+    it('ignores a drop when no drag was started', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await columnEl(w, 'Done').trigger('drop')
+      await flushPromises()
+
+      expect(api.updateIssue).not.toHaveBeenCalled()
+    })
+
+    it('dims the dragged card and clears it when the drag ends', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await card(w, 'a').trigger('dragstart')
+      expect(card(w, 'a').classes()).toContain('opacity-40')
+      expect(card(w, 'b').classes()).not.toContain('opacity-40')
+
+      await card(w, 'a').trigger('dragend')
+      expect(card(w, 'a').classes()).not.toContain('opacity-40')
+    })
+
+    it('highlights the column being dragged over and clears it on drop', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await card(w, 'a').trigger('dragstart')
+      await columnEl(w, 'Doing').trigger('dragover')
+      expect(columnEl(w, 'Doing').classes()).toContain('border-stone-400')
+      expect(columnEl(w, 'Done').classes()).not.toContain('border-stone-400')
+
+      await columnEl(w, 'Doing').trigger('drop')
+      await flushPromises()
+      expect(columnEl(w, 'Doing').classes()).not.toContain('border-stone-400')
+    })
+
+    it('does not move anything if the drag was cancelled before the drop', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await card(w, 'a').trigger('dragstart')
+      await card(w, 'a').trigger('dragend')
+      await columnEl(w, 'Done').trigger('drop')
+      await flushPromises()
+
+      expect(api.updateIssue).not.toHaveBeenCalled()
+    })
+
+    it('lets a Developer drag issues between columns', async () => {
+      vi.mocked(api.getProject).mockResolvedValue({ ...mockProject, role: 'developer' })
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await drag(w, 'a', 'Doing')
+
+      expect(api.updateIssue).toHaveBeenCalledWith('a', { columnId: 'c1', position: 1 })
+    })
+
+    it('puts the issue back where it was when the move fails', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      useStore(defaultIssues())
+      vi.mocked(api.updateIssue).mockRejectedValueOnce(new Error('Forbidden'))
+      const w = await mountBoard()
+      vi.mocked(api.getIssues).mockClear()
+
+      await drag(w, 'a', 'Doing')
+
+      // The board refetches, and the server still has Alpha in Backlog.
+      expect(api.getIssues).toHaveBeenCalled()
+      expect(titlesIn(w, 'Backlog')).toEqual(['Alpha', 'Bravo', 'Charlie'])
+      expect(titlesIn(w, 'Doing')).toEqual(['Delta'])
+      expect(consoleError).toHaveBeenCalled()
+      consoleError.mockRestore()
+    })
+  })
+
+  describe('keyboard moves (Alt + arrow keys)', () => {
+    it('Alt+ArrowRight moves an issue to the end of the next column', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await press(w, 'a', 'ArrowRight')
+
+      expect(api.updateIssue).toHaveBeenCalledWith('a', { columnId: 'c1', position: 1 })
+      expect(titlesIn(w, 'Backlog')).toEqual(['Bravo', 'Charlie'])
+      expect(titlesIn(w, 'Doing')).toEqual(['Delta', 'Alpha'])
+    })
+
+    it('Alt+ArrowLeft moves an issue to the end of the previous column', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await press(w, 'd', 'ArrowLeft')
+
+      expect(api.updateIssue).toHaveBeenCalledWith('d', { columnId: 'c0', position: 3 })
+      expect(titlesIn(w, 'Backlog')).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta'])
+      expect(titlesIn(w, 'Doing')).toEqual([])
+    })
+
+    it('does nothing at the left and right edges of the board', async () => {
+      useStore([...defaultIssues(), makeIssue('e', 'Echo', 'c2', 0)])
+      const w = await mountBoard()
+
+      await press(w, 'a', 'ArrowLeft') // already in the first column
+      await press(w, 'e', 'ArrowRight') // already in the last column
+
+      expect(api.updateIssue).not.toHaveBeenCalled()
+    })
+
+    it('Alt+ArrowDown swaps an issue with the one below it', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await press(w, 'b', 'ArrowDown')
+
+      // Only the two issues whose positions changed are saved.
+      expect(api.updateIssue).toHaveBeenCalledTimes(2)
+      expect(api.updateIssue).toHaveBeenCalledWith('c', { position: 1 })
+      expect(api.updateIssue).toHaveBeenCalledWith('b', { position: 2 })
+      expect(titlesIn(w, 'Backlog')).toEqual(['Alpha', 'Charlie', 'Bravo'])
+    })
+
+    it('Alt+ArrowUp swaps an issue with the one above it', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await press(w, 'b', 'ArrowUp')
+
+      expect(api.updateIssue).toHaveBeenCalledTimes(2)
+      expect(api.updateIssue).toHaveBeenCalledWith('b', { position: 0 })
+      expect(api.updateIssue).toHaveBeenCalledWith('a', { position: 1 })
+      expect(titlesIn(w, 'Backlog')).toEqual(['Bravo', 'Alpha', 'Charlie'])
+    })
+
+    it('does nothing when moving the top issue up or the bottom issue down', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await press(w, 'a', 'ArrowUp')
+      await press(w, 'c', 'ArrowDown')
+      await press(w, 'd', 'ArrowUp') // only issue in its column
+
+      expect(api.updateIssue).not.toHaveBeenCalled()
+      expect(titlesIn(w, 'Backlog')).toEqual(['Alpha', 'Bravo', 'Charlie'])
+    })
+
+    it('renumbers a column with duplicate positions when reordering', async () => {
+      useStore([
+        makeIssue('a', 'Alpha', 'c0', 0),
+        makeIssue('b', 'Bravo', 'c0', 0),
+        makeIssue('c', 'Charlie', 'c0', 0),
+      ])
+      const w = await mountBoard()
+
+      await press(w, 'b', 'ArrowDown')
+
+      expect(api.updateIssue).toHaveBeenCalledWith('c', { position: 1 })
+      expect(api.updateIssue).toHaveBeenCalledWith('b', { position: 2 })
+      expect(api.updateIssue).not.toHaveBeenCalledWith('a', expect.anything())
+      expect(titlesIn(w, 'Backlog')).toEqual(['Alpha', 'Charlie', 'Bravo'])
+    })
+
+    it('ignores arrow keys pressed without Alt', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+        await press(w, 'b', key, false)
+      }
+
+      expect(api.updateIssue).not.toHaveBeenCalled()
+    })
+
+    it('ignores other keys pressed with Alt', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      await press(w, 'b', 'Enter')
+      await press(w, 'b', 'a')
+
+      expect(api.updateIssue).not.toHaveBeenCalled()
+    })
+
+    it('prevents the browser default for Alt+arrow but not for plain arrows', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      // Alt+ArrowLeft is browser Back, so it must be cancelled.
+      const withAlt = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        altKey: true,
+        cancelable: true,
+      })
+      card(w, 'd').element.dispatchEvent(withAlt)
+      expect(withAlt.defaultPrevented).toBe(true)
+      await flushPromises()
+
+      // Plain arrows keep scrolling the page as normal.
+      const withoutAlt = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true })
+      card(w, 'a').element.dispatchEvent(withoutAlt)
+      expect(withoutAlt.defaultPrevented).toBe(false)
+    })
+
+    it('ignores Alt+arrow when focus is on something inside the card', async () => {
+      useStore([
+        makeIssue('a', 'Alpha', 'c0', 0, { blockedByIds: ['b'] }),
+        makeIssue('b', 'Bravo', 'c0', 1),
+      ])
+      const w = await mountBoard()
+
+      // The blocker icon is focusable on its own; keys there must not move the card.
+      const blockerIcon = card(w, 'a').get('[aria-label^="Blocked by"]')
+      await blockerIcon.trigger('keydown', { key: 'ArrowRight', altKey: true })
+      await flushPromises()
+
+      expect(api.updateIssue).not.toHaveBeenCalled()
+    })
+
+    it('ignores further key presses while a move is still saving', async () => {
+      useStore(defaultIssues())
+      let finish!: (value: Awaited<ReturnType<typeof api.updateIssue>>) => void
+      vi.mocked(api.updateIssue).mockImplementation(
+        () => new Promise((resolve) => { finish = resolve }),
+      )
+      const w = await mountBoard()
+
+      await card(w, 'a').trigger('keydown', { key: 'ArrowRight', altKey: true })
+      await card(w, 'b').trigger('keydown', { key: 'ArrowDown', altKey: true })
+
+      expect(api.updateIssue).toHaveBeenCalledTimes(1)
+
+      finish!({ ...existingIssue, id: 'a', columnId: 'c1', position: 1, blockedByIds: [], blocksIds: [] })
+      await flushPromises()
+    })
+
+    it('keeps focus on the moved card after it changes column', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard({ attach: true })
+
+      ;(card(w, 'a').element as HTMLElement).focus()
+      await press(w, 'a', 'ArrowRight')
+
+      expect(titlesIn(w, 'Doing')).toEqual(['Delta', 'Alpha'])
+      expect(document.activeElement?.getAttribute('data-issue-id')).toBe('a')
+    })
+
+    it('keeps focus on the moved card after reordering within a column', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard({ attach: true })
+
+      ;(card(w, 'a').element as HTMLElement).focus()
+      await press(w, 'a', 'ArrowDown')
+
+      expect(titlesIn(w, 'Backlog')).toEqual(['Bravo', 'Alpha', 'Charlie'])
+      expect(document.activeElement?.getAttribute('data-issue-id')).toBe('a')
+    })
+
+    it('makes every card focusable and advertises the shortcuts', async () => {
+      useStore(defaultIssues())
+      const w = await mountBoard()
+
+      for (const el of w.findAll('.issue-card')) {
+        expect(el.attributes('tabindex')).toBe('0')
+        expect(el.attributes('aria-keyshortcuts')).toContain('Alt+ArrowRight')
+      }
+    })
+  })
+})
+

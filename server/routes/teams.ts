@@ -13,6 +13,7 @@ import {
 import { addUserToTeam, findCandidateByEmail, removeTeamMember } from '../services/teamMembers.ts'
 import { getSession } from '../utils/session.ts'
 import { isSuperAdmin } from '../services/admin.ts'
+import {getUserSetting} from "./util.js";
 
 export const teamsRouter = Router()
 
@@ -225,13 +226,17 @@ teamsRouter.post('/:teamId/members', async (req: Request, res, next) => {
       return sendValidationError(res, body.error)
     }
 
-    const member = await addUserToTeam(
-      actingUserId,
-      params.data.teamId,
-      body.data.userId,
-      body.data.role,
-    )
-    res.status(201).json(member)
+    if (await getUserSetting(body.data.userId, "canBeAddedToProjects")) {
+      const member = await addUserToTeam(
+          actingUserId,
+          params.data.teamId,
+          body.data.userId,
+          body.data.role,
+      )
+      res.status(201).json(member)
+    } else {
+      res.json()
+    }
   } catch (e) {
     next(e)
   }
