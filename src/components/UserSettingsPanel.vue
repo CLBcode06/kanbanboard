@@ -27,7 +27,7 @@ const settings = ref<Setting[]>([
     type: 'email',
     value: '',
     placeholder: 'Update your email',
-    get: async () => currentUser.value?.email ?? '',
+    get: () => Promise.resolve(currentUser.value?.email ?? ''),
     save: async (email: string) => {
       await api.updateUser(userId.value, { email: email })
     },
@@ -51,15 +51,15 @@ onMounted(() => {
   // visitors so the public Settings page doesn't trigger a 401/404.
   if (!currentUser.value) return
 
-  run(async () => {
+  void run(async () => {
     const userSettings = await api.getUserSettings(userId.value)
-    settings.value.forEach(setting => {
-      if(setting.get) {
-        setting.get().then(value => setting.value = value)
+    settings.value.forEach((setting) => {
+      if (setting.get) {
+        void setting.get().then((value) => (setting.value = value))
         return
       }
 
-      if(!userSettings.hasOwnProperty(setting.key)) return
+      if (!userSettings.hasOwnProperty(setting.key)) return
       setting.value = userSettings[setting.key]
     })
   })
@@ -74,10 +74,10 @@ function save() {
 <template>
   <div class="settings_panel">
     <SettingField
-      class="settings_field"
       v-for="(s, i) in settings"
       :key="s.key"
       v-model="settings[i]"
+      class="settings_field"
     />
 
     <button class="save_button" :disabled="!currentUser" @click="save">Save</button>

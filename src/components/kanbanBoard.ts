@@ -8,6 +8,7 @@ import type { Role } from '../../server/db/schema/teamMembers'
 import type { AssigneeOption } from './IssueModal.vue'
 import { can, type ProjectPermission } from '../../server/services/projectPermissions'
 import { PROJECT_SETTINGS, type ProjectSettings } from '../../server/db/schema'
+import type { SettingsValues } from '../../server/types/settings'
 
 const DEFAULT_ISSUES: Issue[] = [
   {
@@ -57,7 +58,9 @@ const DEFAULT_ISSUE_TYPES: Type[] = [
   },
 ]
 
-const getColumnNames = (projectSettings: ProjectSettings | null): string[] | null => {
+const getColumnNames = (
+  projectSettings: ProjectSettings | SettingsValues | null,
+): string[] | null => {
   if (!projectSettings) return null
   // Accept either the full row ({ settings: {...} }) or just the settings map.
   const row = projectSettings as { settings?: { columns?: unknown }; columns?: unknown }
