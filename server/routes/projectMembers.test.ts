@@ -125,9 +125,10 @@ describe('project membership and teams', () => {
     const res = await createProject(adaAuth.token, { name: 'Board', teamId })
     expect(res.status).toBe(201)
 
-    // Team roles map to project roles: senior stays senior, team admin -> PM.
-    expect(res.json.members).toHaveLength(2)
-    const byUser = new Map(res.json.members.map((m: { userId: string; role: string }) => [m.userId, m.role]))
+    const membersRes = await api.get(`/api/projects/${res.json.id}/members`, bearer(adaAuth.token))
+    expect(membersRes.json).toHaveLength(3)
+    const byUser = new Map(membersRes.json.map((m: { userId: string; role: string }) => [m.userId, m.role]))
+    expect(byUser.get(graceAuth.userId)).toBe('senior_developer')
     expect(byUser.get(graceAuth.userId)).toBe('senior_developer')
     expect(byUser.get(linusAuth.userId)).toBe('project_manager')
   })
@@ -146,9 +147,11 @@ describe('project membership and teams', () => {
     })
 
     expect(res.status).toBe(201)
-    expect(res.json.members).toEqual([
+    const membersRes = await api.get(`/api/projects/${res.json.id}/members`, bearer(adaAuth.token))
+    expect(membersRes.json).toHaveLength(2)
+    expect(membersRes.json).toContainEqual(
       expect.objectContaining({ userId: graceAuth.userId, role: 'project_manager' }),
-    ])
+    )
   })
 
   it('does not add the creator twice when they are also a team member', async () => {
@@ -160,7 +163,9 @@ describe('project membership and teams', () => {
 
     const res = await createProject(adaAuth.token, { name: 'Board', teamId })
     expect(res.status).toBe(201)
-    expect(res.json.members).toHaveLength(1) // Grace only; Ada is the Admin
+
+    const membersRes = await api.get(`/api/projects/${res.json.id}/members`, bearer(adaAuth.token))
+    expect(membersRes.json).toHaveLength(2)
 
     const members = await api.get(`/api/projects/${res.json.id}/members`, bearer(adaAuth.token))
     expect(members.json).toHaveLength(2)

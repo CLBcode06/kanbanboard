@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import type { Issue } from '../../server/db/schema/issues'
+import type { Issue, Type } from '../../server/db/schema'
 import type { IssueWithAssignee } from '../api'
-import type { Type } from '../../server/db/schema/types'
 import { computed } from 'vue'
 import { ArrowRightFromLine, OctagonMinus } from 'lucide-vue-next'
 

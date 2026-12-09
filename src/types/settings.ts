@@ -35,4 +35,17 @@ export interface BooleanSetting extends BaseSetting {
   value: boolean
 }
 
-export type Setting = StringSetting | EmailSetting | ColourSetting | IntSetting | BooleanSetting
+export interface StringListSetting extends BaseSetting {
+  type: 'stringList'
+  value: string[]
+  placeholder?: string
+  allowDuplicates?: boolean
+}
+
+export type Setting =
+    | StringSetting
+    | EmailSetting
+    | ColourSetting
+    | IntSetting
+    | BooleanSetting
+    | StringListSetting
