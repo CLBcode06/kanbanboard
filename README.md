@@ -4,11 +4,11 @@
 
 [![pipeline status](https://git.cardiff.ac.uk/REPO_PATH/badges/main/pipeline.svg)](https://git.cardiff.ac.uk/REPO_PATH/-/pipelines)
 [![coverage report](https://git.cardiff.ac.uk/REPO_PATH/badges/main/coverage.svg)](https://git.cardiff.ac.uk/REPO_PATH/-/pipelines)
-[![latest release](https://git.cardiff.ac.uk/REPO_PATH/-/badges/release.svg)](https://git.cardiff.ac.uk/REPO_PATH/-/releases)
+[![latest release](https://git.cardiff.ac.uk/REPO_PATH/-/badges/release.svg)](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/releases)
 
 The Board is a Kanban project-management tool for small teams. Users create teams, invite members, and track work as issues that move across columns on a shared board.
 
-**Current version:** v1.0.0 · [Releases](https://git.cardiff.ac.uk/REPO_PATH/-/releases) 
+**Current version:** v1.0.0 · [Releases](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/releases)
 
 ## Quick links
 
@@ -177,9 +177,9 @@ Something is already running on 3001 or 5173. Close the other terminal, or chang
 ## Team
 
 | Name                      | Role         |
-|---------------------------|--------------|
+| ------------------------- | ------------ |
 | Cameron McCreadie Chaplin | Scrum Master |
 | Noah Williams             | Scrum Master |
 | Sen Guan                  | Developer    |
-  | Jack Taylor               | Developer    |
-| Ciaran Bagley             | Developer    | 
+| Jack Taylor               | Developer    |
+| Ciaran Bagley             | Developer    |
