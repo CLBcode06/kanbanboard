@@ -1,10 +1,8 @@
 # The Board
 
-<!-- TODO: replace REPO_PATH with your Cardiff GitLab path, e.g. c1234567/kanban-board -->
-
-[![pipeline status](https://git.cardiff.ac.uk/REPO_PATH/badges/main/pipeline.svg)](https://git.cardiff.ac.uk/REPO_PATH/-/pipelines)
-[![coverage report](https://git.cardiff.ac.uk/REPO_PATH/badges/main/coverage.svg)](https://git.cardiff.ac.uk/REPO_PATH/-/pipelines)
-[![latest release](https://git.cardiff.ac.uk/REPO_PATH/-/badges/release.svg)](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/releases)
+[![pipeline status](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/badges/main/pipeline.svg)](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/pipelines)
+[![coverage report](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/badges/main/coverage.svg)](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/pipelines)
+[![latest release](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/badges/release.svg)](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/releases)
 
 The Board is a Kanban project-management tool for small teams. Users create teams, invite members, and track work as issues that move across columns on a shared board.
 
@@ -18,7 +16,7 @@ The Board is a Kanban project-management tool for small teams. Users create team
 | Requirements                                                | [Issue board](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/boards#/)                                |
 | Wiki (onboarding, architecture, design decisions)           | [Project Wiki](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/pages)                            |
 | Architecture diagrams (C4)                                  | [Wiki: Architecture](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/Project-Board-Architecture) |
-| How we work (branching, commits, reviews)                   | [Wiki: Git workflow](https://git.cardiff.ac.uk/REPO_PATH/-/wikis/Git-workflow)                              |
+| How we work (branching, commits, reviews)                   | [Contributing guide](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/Coding-Standards)           |
 
 ---
 
@@ -60,7 +58,7 @@ In development, Vite runs the frontend on **http://localhost:5173** and the Expr
 ```bash
 # 1. Clone the repo and move into it
 git clone https://git.cardiff.ac.uk/c24067465/group_2_cm6311.git
-cd group-2-cm6311
+cd group_2_cm6311
 
 # 2. Install packages
 npm install
