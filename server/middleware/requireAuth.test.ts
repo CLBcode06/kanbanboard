@@ -112,78 +112,75 @@ describe('requireAuth middleware', () => {
   })
 
   it('rejects a validly formatted token that does not exist', () => {
-  const token = randomBytes(32).toString('hex')
+    const token = randomBytes(32).toString('hex')
 
-  const { req, res, next } = createMocks({
-    [SESSION_COOKIE_NAME]: token,
+    const { req, res, next } = createMocks({
+      [SESSION_COOKIE_NAME]: token,
+    })
+
+    requireAuth(req, res, next)
+
+    expect(res.status).toHaveBeenCalledWith(401)
+    expect(next).not.toHaveBeenCalled()
   })
-
-  requireAuth(req, res, next)
-
-  expect(res.status).toHaveBeenCalledWith(401)
-  expect(next).not.toHaveBeenCalled()
-})
 
   it('rejects expired sessions', () => {
-  const userId = createTestUser()
-  const token = createSession(userId)
+    const userId = createTestUser()
+    const token = createSession(userId)
 
-  // Expire the session manually.
-  db.update(sessions)
-    .set({
-      expiresAt: Date.now() - 1000,
+    // Expire the session manually.
+    db.update(sessions)
+      .set({
+        expiresAt: Date.now() - 1000,
+      })
+      .where(eq(sessions.token, token))
+      .run()
+
+    const { req, res, next } = createMocks({
+      [SESSION_COOKIE_NAME]: token,
     })
-    .where(eq(sessions.token, token))
-    .run()
 
-  const { req, res, next } = createMocks({
-    [SESSION_COOKIE_NAME]: token,
+    requireAuth(req, res, next)
+
+    expect(res.status).toHaveBeenCalledWith(401)
+
+    expect(res.json).toHaveBeenCalledWith({
+      error: 'Invalid or expired session',
+    })
+
+    expect(next).not.toHaveBeenCalled()
   })
-
-  requireAuth(req, res, next)
-
-  expect(res.status).toHaveBeenCalledWith(401)
-
-  expect(res.json).toHaveBeenCalledWith({
-    error: 'Invalid or expired session',
-  })
-
-  expect(next).not.toHaveBeenCalled()
-})
 
   it('rejects revoked sessions', () => {
-  const userId = createTestUser()
-  const token = createSession(userId)
+    const userId = createTestUser()
+    const token = createSession(userId)
 
-  // Delete the session from the database.
-  db.delete(sessions)
-    .where(eq(sessions.token, token))
-    .run()
+    // Delete the session from the database.
+    db.delete(sessions).where(eq(sessions.token, token)).run()
 
-  const { req, res, next } = createMocks({
-    [SESSION_COOKIE_NAME]: token,
+    const { req, res, next } = createMocks({
+      [SESSION_COOKIE_NAME]: token,
+    })
+
+    requireAuth(req, res, next)
+
+    expect(res.status).toHaveBeenCalledWith(401)
+    expect(next).not.toHaveBeenCalled()
   })
-
-  requireAuth(req, res, next)
-
-  expect(res.status).toHaveBeenCalledWith(401)
-  expect(next).not.toHaveBeenCalled()
-})
 
   it('allows requests with a valid session', () => {
-  const userId = createTestUser()
-  const token = createSession(userId)
+    const userId = createTestUser()
+    const token = createSession(userId)
 
-  const { req, res, next } = createMocks({
-    [SESSION_COOKIE_NAME]: token,
+    const { req, res, next } = createMocks({
+      [SESSION_COOKIE_NAME]: token,
+    })
+
+    requireAuth(req, res, next)
+
+    expect(req.userId).toBe(userId)
+    expect(next).toHaveBeenCalledOnce()
+    expect(res.status).not.toHaveBeenCalled()
+    expect(res.json).not.toHaveBeenCalled()
   })
-
-  requireAuth(req, res, next)
-
-  expect(req.userId).toBe(userId)
-  expect(next).toHaveBeenCalledOnce()
-  expect(res.status).not.toHaveBeenCalled()
-  expect(res.json).not.toHaveBeenCalled()
 })
-}
-)

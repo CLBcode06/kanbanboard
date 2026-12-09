@@ -311,7 +311,12 @@ const addTeamBusy = ref(false)
 const inviteOpen = ref(false)
 const inviteEmail = ref('')
 const inviteRole = ref<AssignableProjectRole>('developer')
-const inviteCandidate = ref<{ userId: string; firstName: string; lastName: string; email: string } | null>(null)
+const inviteCandidate = ref<{
+  userId: string
+  firstName: string
+  lastName: string
+  email: string
+} | null>(null)
 const inviteBusy = ref(false)
 
 function resetManageState() {
@@ -455,7 +460,8 @@ async function removeProjectTeam(teamId: string) {
   try {
     await api.removeProjectTeam(manageProject.value.id, teamId)
     projectTeams.value = await api.getProjectTeams(manageProject.value.id)
-    manageSuccess.value = 'Team association removed. Existing members keep their access; remove them individually if needed.'
+    manageSuccess.value =
+      'Team association removed. Existing members keep their access; remove them individually if needed.'
   } catch (err) {
     manageError.value = err instanceof Error ? err.message : 'Failed to remove team'
   }
@@ -780,9 +786,7 @@ function hasPendingChanges() {
       class="m-auto w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-lg"
       @cancel.prevent="closeManageDialog"
     >
-      <h2 class="text-lg font-semibold text-text-main">
-        Members — {{ manageProject?.name }}
-      </h2>
+      <h2 class="text-lg font-semibold text-text-main">Members — {{ manageProject?.name }}</h2>
 
       <p v-if="manageLoading" class="mt-3 text-sm text-text-secondary">Loading members…</p>
 
@@ -820,7 +824,12 @@ function hasPendingChanges() {
                 class="shrink-0 rounded-lg border border-border bg-background px-2 py-1 text-xs outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30"
                 :disabled="isSavingMembers"
                 :aria-label="`Project role for ${fullName(member)}`"
-                @change="setRole(member, ($event.target as HTMLSelectElement).value as AssignableProjectRole)"
+                @change="
+                  setRole(
+                    member,
+                    ($event.target as HTMLSelectElement).value as AssignableProjectRole,
+                  )
+                "
               >
                 <option v-for="role in ASSIGNABLE_ROLES" :key="role" :value="role">
                   {{ ROLE_LABELS[role] }}
@@ -871,7 +880,10 @@ function hasPendingChanges() {
             </button>
           </div>
 
-          <ul v-if="projectTeams.length > 0" class="mt-2 divide-y divide-border rounded-lg border border-border">
+          <ul
+            v-if="projectTeams.length > 0"
+            class="mt-2 divide-y divide-border rounded-lg border border-border"
+          >
             <li
               v-for="team in projectTeams"
               :key="team.id"
@@ -887,10 +899,15 @@ function hasPendingChanges() {
               </button>
             </li>
           </ul>
-          <p v-else class="mt-2 text-sm text-text-secondary">No teams associated with this project.</p>
+          <p v-else class="mt-2 text-sm text-text-secondary">
+            No teams associated with this project.
+          </p>
 
           <!-- Add-team panel: select team, tweak roles, confirm -->
-          <div v-if="addTeamOpen" class="mt-3 space-y-3 rounded-lg border border-border bg-page/60 p-3">
+          <div
+            v-if="addTeamOpen"
+            class="mt-3 space-y-3 rounded-lg border border-border bg-page/60 p-3"
+          >
             <select
               v-model="addTeamId"
               aria-label="Choose a team to add"
@@ -909,7 +926,9 @@ function hasPendingChanges() {
                 :key="row.userId"
                 class="flex items-center justify-between gap-3"
               >
-                <span class="min-w-0 flex-1 truncate text-sm text-text-main">{{ fullName(row) }}</span>
+                <span class="min-w-0 flex-1 truncate text-sm text-text-main">{{
+                  fullName(row)
+                }}</span>
                 <select
                   v-model="addTeamRoles[row.userId]"
                   class="shrink-0 rounded-lg border border-border bg-background px-2 py-1 text-xs outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30"
@@ -923,7 +942,12 @@ function hasPendingChanges() {
               </div>
             </div>
             <div class="flex justify-end gap-2">
-              <button type="button" :class="secondaryButtonClass" :disabled="addTeamBusy" @click="addTeamOpen = false">
+              <button
+                type="button"
+                :class="secondaryButtonClass"
+                :disabled="addTeamBusy"
+                @click="addTeamOpen = false"
+              >
                 Cancel
               </button>
               <button
@@ -952,7 +976,10 @@ function hasPendingChanges() {
             </button>
           </div>
 
-          <div v-if="inviteOpen" class="mt-3 space-y-3 rounded-lg border border-border bg-page/60 p-3">
+          <div
+            v-if="inviteOpen"
+            class="mt-3 space-y-3 rounded-lg border border-border bg-page/60 p-3"
+          >
             <form class="flex flex-wrap items-center gap-2" @submit.prevent="findInviteCandidate">
               <label class="min-w-0 flex-1">
                 <span class="sr-only">Email address</span>
@@ -975,7 +1002,9 @@ function hasPendingChanges() {
                 <span class="block truncate text-sm font-semibold text-text-main">
                   {{ inviteCandidate.firstName }} {{ inviteCandidate.lastName }}
                 </span>
-                <span class="block truncate text-xs text-text-secondary">{{ inviteCandidate.email }}</span>
+                <span class="block truncate text-xs text-text-secondary">{{
+                  inviteCandidate.email
+                }}</span>
               </span>
               <select
                 v-model="inviteRole"
@@ -987,7 +1016,12 @@ function hasPendingChanges() {
                   {{ ROLE_LABELS[role] }}
                 </option>
               </select>
-              <button type="button" :class="primaryButtonClass" :disabled="inviteBusy" @click="confirmInvite">
+              <button
+                type="button"
+                :class="primaryButtonClass"
+                :disabled="inviteBusy"
+                @click="confirmInvite"
+              >
                 {{ inviteBusy ? 'Inviting…' : 'Invite' }}
               </button>
             </div>
@@ -995,7 +1029,9 @@ function hasPendingChanges() {
         </div>
 
         <p v-if="manageError" class="mt-3 text-sm text-red-700" role="alert">{{ manageError }}</p>
-        <p v-if="manageSuccess" class="mt-3 text-sm text-green-700" role="status">{{ manageSuccess }}</p>
+        <p v-if="manageSuccess" class="mt-3 text-sm text-green-700" role="status">
+          {{ manageSuccess }}
+        </p>
       </template>
 
       <div class="mt-4 flex justify-end">

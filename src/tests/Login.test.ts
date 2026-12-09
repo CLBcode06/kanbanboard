@@ -169,7 +169,7 @@ describe('Login', () => {
     await wrapper.find('form').trigger('submit.prevent')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Please enter your email address or username.')    
+    expect(wrapper.text()).toContain('Please enter your email address or username.')
     expect(wrapper.text()).toContain('Please enter your password.')
     expect(api.login).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(wrapper.find('#login-email').element)

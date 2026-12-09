@@ -58,7 +58,9 @@ const createIssueBody = z.object({
   dueDate: z.string().nullable().optional(),
   assigneeId: z.string().uuid().nullable().optional(),
   importanceWeight: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-  tool: z.enum(['Not Selected','Gemini', 'Claude', 'ChatGPT', 'Copilot', 'Multiple', 'Other']).optional(),
+  tool: z
+    .enum(['Not Selected', 'Gemini', 'Claude', 'ChatGPT', 'Copilot', 'Multiple', 'Other'])
+    .optional(),
 })
 
 const issuePatchBody = z.object({
@@ -71,7 +73,9 @@ const issuePatchBody = z.object({
   dueDate: z.string().nullable().optional(),
   assigneeId: z.string().uuid().nullable().optional(),
   importanceWeight: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-  tool: z.enum(['Not Selected','Gemini', 'Claude', 'ChatGPT', 'Copilot', 'Multiple', 'Other']).optional(),
+  tool: z
+    .enum(['Not Selected', 'Gemini', 'Claude', 'ChatGPT', 'Copilot', 'Multiple', 'Other'])
+    .optional(),
 })
 
 type IssuePatch = z.infer<typeof issuePatchBody>

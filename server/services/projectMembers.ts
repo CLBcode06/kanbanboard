@@ -8,7 +8,7 @@ import { projectTeams } from '../db/schema/projectTeams.ts'
 import { teamMembers, ROLE, type Role } from '../db/schema/teamMembers.ts'
 import type { ProjectMemberDetails, ProjectWithRole } from '../db/schema/relations.ts'
 import { isSuperAdmin } from './admin.ts'
-import {getUserSetting} from "../routes/util";
+import { getUserSetting } from '../routes/util'
 
 // The type of `tx`, the object you get inside db.transaction((tx) => ...).
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -38,11 +38,11 @@ export function getProjectRole(projectId: string, userId: string | undefined): R
     .from(projects)
     .where(eq(projects.id, projectId))
     .get()
-    if (!project) return undefined
+  if (!project) return undefined
 
-    if (isSuperAdmin(userId)) return ROLE.ADMIN
+  if (isSuperAdmin(userId)) return ROLE.ADMIN
 
-    if (project.ownerId === userId) return ROLE.ADMIN
+  if (project.ownerId === userId) return ROLE.ADMIN
 
   return db
     .select({ role: projectMembers.role })
@@ -60,17 +60,17 @@ export function getProjectWithRole(projectId: string, userId: string) {
 
 /** Every project the user owns or is a member of, with their role in each. */
 export function listProjectsForUser(userId: string): ProjectWithRole[] {
-    if (isSuperAdmin(userId)) {
-        return db
-            .select()
-            .from(projects)
-            .all()
-            .map((project) => ({
-                ...project,
-                role: ROLE.ADMIN,
-            }))
-            .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    }
+  if (isSuperAdmin(userId)) {
+    return db
+      .select()
+      .from(projects)
+      .all()
+      .map((project) => ({
+        ...project,
+        role: ROLE.ADMIN,
+      }))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  }
 
   const owned = db.select().from(projects).where(eq(projects.ownerId, userId)).all()
   const withRoles: ProjectWithRole[] = owned.map((p) => ({ ...p, role: ROLE.ADMIN }))
@@ -190,7 +190,7 @@ export async function addTeamToProject(
   const added: AddedTeamMember[] = []
   for (const row of getTeamMemberRows(conn, teamId)) {
     if (row.userId === ownerId) continue // the owner is already the Admin
-    if (!await getUserSetting(row.userId, "canBeAddedToProjects")) continue
+    if (!(await getUserSetting(row.userId, 'canBeAddedToProjects'))) continue
     const role = roleOverrides[row.userId] ?? TEAM_TO_PROJECT_ROLE[row.role]
     const inserted = conn
       .insert(projectMembers)
@@ -254,7 +254,11 @@ export function removeProjectMember(projectId: string, userId: string): RemovePr
     if (project.ownerId === userId) return 'is_owner'
 
     const where = and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId))
-    const member = tx.select({ userId: projectMembers.userId }).from(projectMembers).where(where).get()
+    const member = tx
+      .select({ userId: projectMembers.userId })
+      .from(projectMembers)
+      .where(where)
+      .get()
     if (!member) return 'not_member'
 
     tx.delete(projectMembers).where(where).run()
@@ -280,7 +284,10 @@ export function removeProjectTeam(projectId: string, teamId: string): RemoveProj
 }
 
 export type ProjectCandidateResult =
-  | { status: 'found'; user: { userId: string; firstName: string; lastName: string; email: string } }
+  | {
+      status: 'found'
+      user: { userId: string; firstName: string; lastName: string; email: string }
+    }
   | { status: 'not_found' }
   | { status: 'already_member' }
 

@@ -166,7 +166,10 @@ describe('TeamsView.vue', () => {
     expect(pushMock).toHaveBeenCalledWith('/teams/team-99')
 
     // Cancel closes form
-    await wrapper.findAll('button').find((b) => b.text() === 'Cancel')?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Cancel')
+      ?.trigger('click')
     expect(wrapper.find('form').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -298,7 +301,10 @@ describe('TeamView.vue', () => {
     const wrapper = mountTeamView()
     await flushPromises()
 
-    await wrapper.findAll('button').find((b) => b.text() === '+ Add')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === '+ Add')!
+      .trigger('click')
     await flushPromises()
 
     const emailInput = wrapper.find('input[type="email"]')
@@ -330,18 +336,27 @@ describe('TeamView.vue', () => {
 
     // Add member error
     vi.mocked(api.addTeamMember).mockRejectedValueOnce(new Error('Already a member'))
-    await wrapper.findAll('button').find((b) => b.text() === 'Add to team')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Add to team')!
+      .trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Already a member')
 
     // Add member success
     vi.mocked(api.addTeamMember).mockResolvedValueOnce(undefined as never)
-    await wrapper.findAll('button').find((b) => b.text() === 'Add to team')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Add to team')!
+      .trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Charlie Coder added')
 
     // Cancel closes add panel
-    await wrapper.findAll('button').find((b) => b.text() === 'Cancel')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Cancel')!
+      .trigger('click')
     expect(wrapper.find('input[type="email"]').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -386,26 +401,44 @@ describe('TeamView.vue', () => {
     const removeBtns = wrapper.findAll('button').filter((b) => b.text() === 'Remove')
     await removeBtns[1].trigger('click')
     expect(wrapper.text()).toContain('Remove Charlie Dev from this team?')
-    await wrapper.findAll('button').find((b) => b.text() === 'Cancel')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Cancel')!
+      .trigger('click')
     expect(wrapper.text()).not.toContain('Remove Charlie Dev from this team?')
 
     // Error on remove
-    await wrapper.findAll('button').filter((b) => b.text() === 'Remove')[1].trigger('click')
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'Remove')[1]
+      .trigger('click')
     vi.mocked(api.removeTeamMember).mockRejectedValueOnce(new Error('Cannot remove member'))
-    await wrapper.findAll('button').filter((b) => b.text() === 'Remove')[1].trigger('click')
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'Remove')[1]
+      .trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Cannot remove member')
 
     // Successful removal of Charlie
     vi.mocked(api.removeTeamMember).mockResolvedValueOnce(undefined)
-    await wrapper.findAll('button').filter((b) => b.text() === 'Remove')[1].trigger('click')
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'Remove')[1]
+      .trigger('click')
     await flushPromises()
     expect(api.removeTeamMember).toHaveBeenCalledWith('team-1', 'user-3')
 
     // Removing self redirects to /teams
-    await wrapper.findAll('button').filter((b) => b.text() === 'Remove')[0].trigger('click')
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'Remove')[0]
+      .trigger('click')
     vi.mocked(api.removeTeamMember).mockResolvedValueOnce(undefined)
-    await wrapper.findAll('button').filter((b) => b.text() === 'Remove')[0].trigger('click')
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'Remove')[0]
+      .trigger('click')
     await flushPromises()
     expect(pushMock).toHaveBeenCalledWith('/teams')
     wrapper.unmount()
@@ -430,21 +463,36 @@ describe('TeamView.vue', () => {
     await flushPromises()
 
     // Click Transfer without selecting a member
-    await wrapper.findAll('button').find((b) => b.text() === 'Transfer')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Transfer')!
+      .trigger('click')
     expect(wrapper.text()).toContain('Choose a member to make owner')
 
     // Select Bob, start confirm, then cancel
     await wrapper.find('select').setValue('user-2')
-    await wrapper.findAll('button').find((b) => b.text() === 'Transfer')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Transfer')!
+      .trigger('click')
     expect(wrapper.text()).toContain("Make Bob Builder the owner? They'll become an admin")
 
-    await wrapper.findAll('button').find((b) => b.text() === 'Cancel')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Cancel')!
+      .trigger('click')
     expect(wrapper.text()).not.toContain('Make Bob Builder the owner?')
 
     // Confirm and handle API error
-    await wrapper.findAll('button').find((b) => b.text() === 'Transfer')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Transfer')!
+      .trigger('click')
     vi.mocked(api.transferOwnership).mockRejectedValueOnce(new Error('Transfer failed'))
-    await wrapper.findAll('button').filter((b) => b.text() === 'Transfer')[0].trigger('click')
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'Transfer')[0]
+      .trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Transfer failed')
 
@@ -458,7 +506,10 @@ describe('TeamView.vue', () => {
         ],
       }),
     )
-    await wrapper.findAll('button').filter((b) => b.text() === 'Transfer')[0].trigger('click')
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'Transfer')[0]
+      .trigger('click')
     await flushPromises()
 
     expect(api.transferOwnership).toHaveBeenCalledWith('team-1', 'user-2')

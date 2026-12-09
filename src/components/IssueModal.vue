@@ -67,8 +67,7 @@ const isCopied = ref(false)
 
 function formatIssueAsMarkdown(): string {
   const issueType = props.issueTypes?.find((t) => t.id === form.typeId)?.title ?? 'Task'
-  const column =
-    props.columns?.find((c) => c.id === form.columnId)?.name ?? ''
+  const column = props.columns?.find((c) => c.id === form.columnId)?.name ?? ''
 
   const markdown = [
     `# ${form.name.trim() || 'Untitled Issue'}`,
@@ -410,11 +409,7 @@ const handleDelete = async () => {
       <div class="flex items-end justify-between gap-3">
         <label class="flex flex-1 flex-col gap-1 text-xs font-medium text-stone-700">
           AI Tool
-          <select
-            v-model="form.tool"
-            class="input"
-            :disabled="!!issue && !canEditIssue"
-          >
+          <select v-model="form.tool" class="input" :disabled="!!issue && !canEditIssue">
             <option v-for="opt in TOOL_OPTIONS" :key="opt.value" :value="opt.value">
               {{ opt.label }}
             </option>

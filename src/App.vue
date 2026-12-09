@@ -10,6 +10,6 @@ provide('currentUser', currentUser)
 
 <template>
   <AppNavbar />
-    <RouterView />
+  <RouterView />
   <AppFooter />
 </template>

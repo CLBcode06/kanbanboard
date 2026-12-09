@@ -147,11 +147,7 @@ projectsRouter.post('/', (req, res) => {
   const { name, teamId, members: roleOverrides } = parsed.data
 
   if (teamId) {
-    const team = db
-        .select({ id: teams.id })
-        .from(teams)
-        .where(eq(teams.id, teamId))
-        .get()
+    const team = db.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).get()
 
     if (!team) {
       return res.status(404).json({ error: 'Team not found' })
@@ -161,10 +157,10 @@ projectsRouter.post('/', (req, res) => {
     // Global admins can add any existing team.
     if (!isSuperAdmin(userId)) {
       const creatorTeamMembership = db
-          .select({ role: teamMembers.role })
-          .from(teamMembers)
-          .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
-          .get()
+        .select({ role: teamMembers.role })
+        .from(teamMembers)
+        .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
+        .get()
 
       if (!creatorTeamMembership) {
         return res.status(403).json({ error: 'You are not a member of this team' })
@@ -174,11 +170,7 @@ projectsRouter.post('/', (req, res) => {
 
   try {
     const created = db.transaction((tx) => {
-      const [newProject] = tx
-        .insert(projects)
-        .values({ name, ownerId: userId })
-        .returning()
-        .all()
+      const [newProject] = tx.insert(projects).values({ name, ownerId: userId }).returning().all()
 
       tx.insert(columns)
         .values(
@@ -235,7 +227,8 @@ projectsRouter.post('/', (req, res) => {
   } catch (e) {
     if (e instanceof TeamChangedError) {
       return res.status(409).json({
-        error: 'The selected team has changed since it was displayed. Review the updated members and try again.',
+        error:
+          'The selected team has changed since it was displayed. Review the updated members and try again.',
       })
     }
     console.error(e)
@@ -412,16 +405,29 @@ projectsRouter.post('/:projectId/members', (req, res) => {
     return res.status(400).json({ error: 'Invalid request' })
   }
 
-  const project = db.select({ ownerId: projects.ownerId }).from(projects).where(eq(projects.id, projectId)).get()
+  const project = db
+    .select({ ownerId: projects.ownerId })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get()
   if (!project) {
     return res.status(404).json({ error: 'Project not found' })
   }
-  const invitedUser = db.select({ id: users.id }).from(users).where(eq(users.id, parsed.data.userId)).get()
+  const invitedUser = db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, parsed.data.userId))
+    .get()
   if (!invitedUser) {
     return res.status(404).json({ error: 'No user with that id' })
   }
 
-  const result = inviteProjectMember(projectId, project.ownerId, parsed.data.userId, parsed.data.role)
+  const result = inviteProjectMember(
+    projectId,
+    project.ownerId,
+    parsed.data.userId,
+    parsed.data.role,
+  )
   if (result === 'already_member') {
     return res.status(409).json({ error: 'Already a member of this project' })
   }
@@ -456,7 +462,11 @@ projectsRouter.patch('/:projectId/members/:userId', (req, res) => {
     return res.status(400).json({ error: 'Invalid request' })
   }
 
-  const project = db.select({ ownerId: projects.ownerId }).from(projects).where(eq(projects.id, projectId)).get()
+  const project = db
+    .select({ ownerId: projects.ownerId })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get()
   if (!project) {
     return res.status(404).json({ error: 'Project not found' })
   }
@@ -547,16 +557,16 @@ projectsRouter.post('/:projectId/teams', (req, res) => {
   }
   const { teamId, members: roleOverrides } = parsed.data
 
-  const project = db.select({ ownerId: projects.ownerId }).from(projects).where(eq(projects.id, projectId)).get()
+  const project = db
+    .select({ ownerId: projects.ownerId })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get()
   if (!project) {
     return res.status(404).json({ error: 'Project not found' })
   }
 
-  const team = db
-    .select({ id: teams.id })
-    .from(teams)
-    .where(eq(teams.id, teamId))
-    .get()
+  const team = db.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).get()
 
   if (!team) {
     return res.status(404).json({ error: 'Team not found' })
@@ -581,13 +591,22 @@ projectsRouter.post('/:projectId/teams', (req, res) => {
   const overrides = new Map((roleOverrides ?? []).map((m) => [m.userId, m.role]))
   if (!overridesMatchTeam(teamId, overrides.keys())) {
     return res.status(409).json({
-      error: 'The selected team has changed since it was displayed. Review the updated members and try again.',
+      error:
+        'The selected team has changed since it was displayed. Review the updated members and try again.',
     })
   }
 
-  const added = addTeamToProject(db, projectId, project.ownerId, teamId, Object.fromEntries(overrides))
+  const added = addTeamToProject(
+    db,
+    projectId,
+    project.ownerId,
+    teamId,
+    Object.fromEntries(overrides),
+  )
 
-  res.status(201).json({ added, members: getProjectMembers(projectId), teams: getProjectTeams(projectId) })
+  res
+    .status(201)
+    .json({ added, members: getProjectMembers(projectId), teams: getProjectTeams(projectId) })
 })
 
 // Remove a team association. Admin/PM only. Existing snapshot memberships are

@@ -1,14 +1,9 @@
-
 import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { users } from '../db/schema/index.ts'
 import { createSession, deleteSession, getSession } from '../utils/session.ts'
-import {
-  verifyPassword,
-  isPasswordHash,
-  hashPassword,
-} from '../utils/password.ts'
+import { verifyPassword, isPasswordHash, hashPassword } from '../utils/password.ts'
 
 export const authRouter = Router()
 
@@ -28,7 +23,8 @@ authRouter.post('/login', async (req, res) => {
   const loginIdentifier = email.trim().toLowerCase()
 
   // Allow "admin" as a username, mapped to the configured admin email.
-  const normalisedEmail = loginIdentifier === 'admin'
+  const normalisedEmail =
+    loginIdentifier === 'admin'
       ? (process.env.ADMIN_EMAIL || 'admin@local.invalid').trim().toLowerCase()
       : loginIdentifier
 
@@ -46,8 +42,8 @@ authRouter.post('/login', async (req, res) => {
     // Check the submitted password against the stored password.
     // Supports existing plaintext passwords temporarily.
     const passwordMatches = isPasswordHash(user.password)
-        ? await verifyPassword(password, user.password)
-        : user.password === password
+      ? await verifyPassword(password, user.password)
+      : user.password === password
 
     if (!passwordMatches) {
       return res.status(401).json({
@@ -59,10 +55,7 @@ authRouter.post('/login', async (req, res) => {
     if (!isPasswordHash(user.password)) {
       const hashedPassword = await hashPassword(password)
 
-      await db
-          .update(users)
-          .set({ password: hashedPassword })
-          .where(eq(users.id, user.id))
+      await db.update(users).set({ password: hashedPassword }).where(eq(users.id, user.id))
     }
 
     const token = createSession(user.id)
@@ -117,11 +110,7 @@ authRouter.get('/me', (req, res) => {
     })
   }
 
-  const user = db
-      .select()
-      .from(users)
-      .where(eq(users.id, session.userId))
-      .get()
+  const user = db.select().from(users).where(eq(users.id, session.userId)).get()
 
   if (!user) {
     return res.status(401).json({

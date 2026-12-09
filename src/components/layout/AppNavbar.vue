@@ -150,6 +150,10 @@ function linkClasses(href: string) {
       </ul>
     </div>
 
-    <LogoutConfirmation id="logout-confirmation-dialog" :open="logoutOpen" @close="logoutOpen = false" />
+    <LogoutConfirmation
+      id="logout-confirmation-dialog"
+      :open="logoutOpen"
+      @close="logoutOpen = false"
+    />
   </header>
 </template>

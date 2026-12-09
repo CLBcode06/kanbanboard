@@ -64,9 +64,7 @@ describe('board requests', () => {
   })
 
   it('getIssues: GET /api/issues/:columnId', async () => {
-    const issues = [
-      { id: ISSUE_ID, name: 'Fix login', columnId: COLUMN_ID, assignee: null },
-    ]
+    const issues = [{ id: ISSUE_ID, name: 'Fix login', columnId: COLUMN_ID, assignee: null }]
     respond(200, issues)
 
     const result = await api.getIssues(COLUMN_ID)

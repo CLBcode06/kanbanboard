@@ -1,4 +1,3 @@
-
 import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
@@ -25,10 +24,11 @@ usersRouter.get('/', async (_req, res) => {
 
 usersRouter.patch('/:id', async (req, res) => {
   const data = req.body as Record<string, any>
-  const [user] = await db.update(users)
-      .set(data)
-      .where(eq(users.id, req.params.id))
-      .returning(publicUser)
+  const [user] = await db
+    .update(users)
+    .set(data)
+    .where(eq(users.id, req.params.id))
+    .returning(publicUser)
   res.json(user)
 })
 
@@ -58,14 +58,14 @@ usersRouter.post('/', async (req, res) => {
     const hashedPassword = await hashPassword(password)
 
     const [user] = await db
-        .insert(users)
-        .values({
-          firstName,
-          lastName,
-          email: email.trim().toLocaleLowerCase(),
-          password: hashedPassword,
-        })
-        .returning(publicUser)
+      .insert(users)
+      .values({
+        firstName,
+        lastName,
+        email: email.trim().toLocaleLowerCase(),
+        password: hashedPassword,
+      })
+      .returning(publicUser)
 
     return res.status(201).json(user)
   } catch (e) {

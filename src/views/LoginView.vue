@@ -40,14 +40,14 @@ void [emailInput, passwordInput]
         <label for="login-email">Email address or username</label>
 
         <input
-            id="login-email"
-            ref="emailInput"
-            v-model="email"
-            type="text"
-            placeholder="Enter your email address or username"
-            autocomplete="username"
-            :aria-invalid="!!errors.email"
-            :aria-describedby="errors.email ? 'login-email-error' : undefined"
+          id="login-email"
+          ref="emailInput"
+          v-model="email"
+          type="text"
+          placeholder="Enter your email address or username"
+          autocomplete="username"
+          :aria-invalid="!!errors.email"
+          :aria-describedby="errors.email ? 'login-email-error' : undefined"
         />
 
         <div class="field-error-container">

@@ -18,9 +18,7 @@ describe('icons schema', () => {
       })
       .returning()
 
-    expect(created.id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-    )
+    expect(created.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
     expect(created.title).toBe('Rocket')
     expect(created.altText).toBe('Rocket icon')
     expect(created.imageLoc).toBe('/icons/rocket.svg')

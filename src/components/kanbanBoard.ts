@@ -1,13 +1,13 @@
-import {computed, ref, toValue, watch} from 'vue'
-import {api, type IssueWithAssignee} from '../api'
-import type {Column} from '../../server/db/schema/columns'
-import type {Project} from '../../server/db/schema/projects'
-import type {Issue} from '../../server/db/schema/issues'
-import type {Type} from '../../server/db/schema/types'
-import type {Role} from '../../server/db/schema/teamMembers'
-import type {AssigneeOption} from './IssueModal.vue'
-import {can, type ProjectPermission} from '../../server/services/projectPermissions'
-import {PROJECT_SETTINGS, type ProjectSettings} from "../../server/db/schema";
+import { computed, ref, toValue, watch } from 'vue'
+import { api, type IssueWithAssignee } from '../api'
+import type { Column } from '../../server/db/schema/columns'
+import type { Project } from '../../server/db/schema/projects'
+import type { Issue } from '../../server/db/schema/issues'
+import type { Type } from '../../server/db/schema/types'
+import type { Role } from '../../server/db/schema/teamMembers'
+import type { AssigneeOption } from './IssueModal.vue'
+import { can, type ProjectPermission } from '../../server/services/projectPermissions'
+import { PROJECT_SETTINGS, type ProjectSettings } from '../../server/db/schema'
 
 const DEFAULT_ISSUES: Issue[] = [
   {
@@ -54,7 +54,7 @@ const DEFAULT_ISSUE_TYPES: Type[] = [
     title: 'Bug',
     projectId: '',
     colourHex: 0xff0000,
-  }
+  },
 ]
 
 const getColumnNames = (projectSettings: ProjectSettings | null): string[] | null => {
@@ -70,19 +70,19 @@ export type ColumnWithIssues = Column & { issues?: IssueWithAssignee[] }
 // Sample board for when there's no project: columns come from the default
 // "columns" setting, with ids that DEFAULT_ISSUES can point at.
 const getDefaultBoard = (): ColumnWithIssues[] =>
-    PROJECT_SETTINGS.columns.value.map((name, position) => {
-      const id = `default-${position}`
-      return {
-        id,
-        name,
-        projectId: '',
-        createdAt: '',
-        position,
-        issues: DEFAULT_ISSUES.filter((issue) => issue.columnId == id).sort(
-            (a, b) => a.position - b.position,
-        ),
-      }
-    })
+  PROJECT_SETTINGS.columns.value.map((name, position) => {
+    const id = `default-${position}`
+    return {
+      id,
+      name,
+      projectId: '',
+      createdAt: '',
+      position,
+      issues: DEFAULT_ISSUES.filter((issue) => issue.columnId == id).sort(
+        (a, b) => a.position - b.position,
+      ),
+    }
+  })
 
 const getAssigneeName = (issue: IssueWithAssignee): string => {
   const assignee = issue.assignee
@@ -130,9 +130,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
     const query = normalizedQuery.value
     if (!query) return new Set<string>()
     const allIssues = sortedColumns.value.flatMap((column) => column.issues ?? [])
-    return new Set(
-      allIssues.filter((issue) => isIssueMatch(issue, query)).map((issue) => issue.id),
-    )
+    return new Set(allIssues.filter((issue) => isIssueMatch(issue, query)).map((issue) => issue.id))
   })
 
   // Columns as rendered: while a search is active, matching issues are moved
@@ -204,7 +202,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
         data.columns ? Promise.resolve(data.columns) : api.getColumns(currentProjectId),
       ])
 
-      settings.value = projectSettings ?? {} as Record<string, unknown>
+      settings.value = projectSettings ?? ({} as Record<string, unknown>)
 
       const columnNames = getColumnNames(projectSettings)
       const normalise = (s: string) => s.trim().toLocaleLowerCase()
@@ -220,24 +218,30 @@ export function useKanbanBoard(projectId: string | (() => string)) {
             used.add(existing.id)
             return { ...existing, position }
           }
-          return { id: `setting-${position}`, name, projectId: currentProjectId, createdAt: '', position }
+          return {
+            id: `setting-${position}`,
+            name,
+            projectId: currentProjectId,
+            createdAt: '',
+            position,
+          }
         })
         // Real columns not mentioned in settings go on the end so their issues still show.
         dbColumns
-            .filter((c) => !used.has(c.id))
-            .forEach((c, i) => orderedColumns.push({ ...c, position: columnNames.length + i }))
+          .filter((c) => !used.has(c.id))
+          .forEach((c, i) => orderedColumns.push({ ...c, position: columnNames.length + i }))
       }
 
       columns.value = await Promise.all(
-          orderedColumns.map(async (column) => {
-            // Columns that exist only in settings have no issues yet.
-            if (!realColumnIds.has(column.id)) return {...column, issues: []}
-            const colIssues = await api.getIssues(column.id)
-            return {
-              ...column,
-              issues: [...colIssues].sort((a, b) => a.position - b.position),
-            }
-          }),
+        orderedColumns.map(async (column) => {
+          // Columns that exist only in settings have no issues yet.
+          if (!realColumnIds.has(column.id)) return { ...column, issues: [] }
+          const colIssues = await api.getIssues(column.id)
+          return {
+            ...column,
+            issues: [...colIssues].sort((a, b) => a.position - b.position),
+          }
+        }),
       )
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to load board'
@@ -245,7 +249,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
       isLoading.value = false
     }
   }
-  
+
   watch(() => toValue(projectId), fetchBoard, { immediate: true })
 
   return {
