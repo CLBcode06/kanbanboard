@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import Login from '../views/Login.vue'
 import { api } from '../api'
+import { is } from 'drizzle-orm'
 
 vi.mock('../api', () => ({
   api: {
@@ -16,6 +17,7 @@ const aliceUser = {
   lastName: 'Lovelace',
   email: 'ada@example.com',
   createdAt: '2026-11-01 10:00:00',
+  isSuperAdmin: false,
 }
 
 function makeRouter() {
@@ -168,7 +170,7 @@ describe('Login', () => {
     await wrapper.find('form').trigger('submit.prevent')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Please enter your email address.')
+    expect(wrapper.text()).toContain('Please enter your email address or username.')    
     expect(wrapper.text()).toContain('Please enter your password.')
     expect(api.login).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(wrapper.find('#login-email').element)
@@ -183,7 +185,7 @@ describe('Login', () => {
     await wrapper.find('form').trigger('submit.prevent')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Please enter a valid email address.')
+    expect(wrapper.text()).toContain('Please enter a valid email address or username.')
     expect(api.login).not.toHaveBeenCalled()
   })
 

@@ -12,6 +12,7 @@ import {
 } from '../services/teams.ts'
 import { addUserToTeam, findCandidateByEmail, removeTeamMember } from '../services/teamMembers.ts'
 import { getSession } from '../utils/session.ts'
+import { isSuperAdmin } from '../services/admin.ts'
 import {getUserSetting} from "./util";
 
 export const teamsRouter = Router()
@@ -169,8 +170,10 @@ teamsRouter.patch('/:teamId/owner', (req: Request, res, next) => {
       return res.status(404).json({ error: 'Team not found' })
     }
 
-    if (team.ownerId !== actingUserId) {
-      return res.status(403).json({ error: 'Only the owner can transfer ownership' })
+    if (team.ownerId !== actingUserId && !isSuperAdmin(actingUserId)) {
+      return res.status(403).json({
+        error: 'Only the owner or global admin can transfer ownership',
+      })
     }
 
     const result = transferOwnership(teamId, body.data.userId)

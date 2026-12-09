@@ -259,7 +259,7 @@ describe('KanbanBoard.vue search', () => {
     vi.mocked(api.getProjectMembers).mockResolvedValue([])
   })
 
-  type TestIssue = Issue & {
+  type TestIssue = IssueWithAssignee & {
     assignee?: {
       id: string
       firstName: string
@@ -358,6 +358,7 @@ describe('KanbanBoard.vue search', () => {
           lastName: 'Lovelace',
           email: 'ada@example.com',
           createdAt: '',
+          isSuperAdmin: false,
         },
       }),
       makeIssue({ id: 'b', name: 'Gadget', position: 1 }),
@@ -481,6 +482,7 @@ describe('KanbanBoard.vue search', () => {
           lastName: '',
           email: 'cher@example.com',
           createdAt: '',
+          isSuperAdmin: false,
         },
       }),
       makeIssue({ id: 'b', name: 'Gadget', position: 1 }),

@@ -7,6 +7,7 @@ import { projectMembers, type AssignableProjectRole } from '../db/schema/project
 import { projectTeams } from '../db/schema/projectTeams.ts'
 import { teamMembers, ROLE, type Role } from '../db/schema/teamMembers.ts'
 import type { ProjectMemberDetails, ProjectWithRole } from '../db/schema/relations.ts'
+import { isSuperAdmin } from './admin.ts'
 import {getUserSetting} from "../routes/util";
 
 // The type of `tx`, the object you get inside db.transaction((tx) => ...).
@@ -37,8 +38,11 @@ export function getProjectRole(projectId: string, userId: string | undefined): R
     .from(projects)
     .where(eq(projects.id, projectId))
     .get()
-  if (!project) return undefined
-  if (project.ownerId === userId) return ROLE.ADMIN
+    if (!project) return undefined
+
+    if (isSuperAdmin(userId)) return ROLE.ADMIN
+
+    if (project.ownerId === userId) return ROLE.ADMIN
 
   return db
     .select({ role: projectMembers.role })
@@ -56,6 +60,18 @@ export function getProjectWithRole(projectId: string, userId: string) {
 
 /** Every project the user owns or is a member of, with their role in each. */
 export function listProjectsForUser(userId: string): ProjectWithRole[] {
+    if (isSuperAdmin(userId)) {
+        return db
+            .select()
+            .from(projects)
+            .all()
+            .map((project) => ({
+                ...project,
+                role: ROLE.ADMIN,
+            }))
+            .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    }
+
   const owned = db.select().from(projects).where(eq(projects.ownerId, userId)).all()
   const withRoles: ProjectWithRole[] = owned.map((p) => ({ ...p, role: ROLE.ADMIN }))
 

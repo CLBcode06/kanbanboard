@@ -6,6 +6,7 @@ const alice = {
   lastName: 'Lovelace',
   email: 'ada@example.com',
   createdAt: '2026-11-01 10:00:00',
+  isSuperAdmin: false,
 }
 
 // stores/auth.ts reads localStorage when the module first loads, so each

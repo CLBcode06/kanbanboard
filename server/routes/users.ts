@@ -1,7 +1,9 @@
+
 import { Router } from 'express'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.ts'
 import { users, type NewUser } from '../db/schema/index.ts'
+import { hashPassword } from '../utils/password.ts'
 
 // Mounted at /api/users in server/index.ts, so paths here are relative to that
 export const usersRouter = Router()
@@ -52,10 +54,19 @@ usersRouter.post('/', async (req, res) => {
     const existing = await db.query.users.findFirst({ where: eq(users.email, normalisedEmail) })
     if (existing) return res.status(409).json({ error: 'That email is already in use' })
 
+    // Hash the password before storing it in the database
+    const hashedPassword = await hashPassword(password)
+
     const [user] = await db
-      .insert(users)
-      .values({ firstName, lastName, email: email.trim().toLocaleLowerCase(), password })
-      .returning(publicUser)
+        .insert(users)
+        .values({
+          firstName,
+          lastName,
+          email: email.trim().toLocaleLowerCase(),
+          password: hashedPassword,
+        })
+        .returning(publicUser)
+
     return res.status(201).json(user)
   } catch (e) {
     if ((e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') {
