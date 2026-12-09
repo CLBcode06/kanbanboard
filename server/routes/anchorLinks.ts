@@ -38,6 +38,16 @@ anchorLinksRouter.get('/:projectId', async (req, res) => {
   return res.json(result)
 })
 
+// Returns an error message if the PATCH body is invalid, or null if it's fine.
+function validateAnchorLinkPatch(link: unknown, title: unknown): string | null {
+  if (link === undefined && title === undefined) return 'link or title is required'
+  if (link !== undefined && typeof link !== 'string') return 'link must be a string'
+  if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
+    return 'title must be a non-empty string'
+  }
+  return null
+}
+
 /**
  * PATCH /:anchorLinkId
  *
@@ -56,14 +66,9 @@ anchorLinksRouter.patch('/:anchorLinkId', async (req, res) => {
   const { anchorLinkId } = req.params
   const { link, title } = req.body
 
-  if (link === undefined && title === undefined) {
-    return res.status(400).json({ error: 'link or title is required' })
-  }
-  if (link !== undefined && typeof link !== 'string') {
-    return res.status(400).json({ error: 'link must be a string' })
-  }
-  if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
-    return res.status(400).json({ error: 'title must be a non-empty string' })
+  const error = validateAnchorLinkPatch(link, title)
+  if (error) {
+    return res.status(400).json({ error })
   }
 
   // Find the anchor link so we can identify the project it belongs to.
@@ -87,13 +92,13 @@ anchorLinksRouter.patch('/:anchorLinkId', async (req, res) => {
   }
 
   const [updated] = await db
-      .update(anchorLinks)
-      .set({
-        ...(link !== undefined && { link: link.trim() }),
-        ...(title !== undefined && { title: title.trim() }),
-      })
-      .where(eq(anchorLinks.id, anchorLinkId))
-      .returning()
+    .update(anchorLinks)
+    .set({
+      ...(link !== undefined && { link: link.trim() }),
+      ...(title !== undefined && { title: title.trim() }),
+    })
+    .where(eq(anchorLinks.id, anchorLinkId))
+    .returning()
 
   if (!updated) {
     return res.status(404).json({ error: 'Anchor link not found' })

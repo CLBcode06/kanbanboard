@@ -26,59 +26,54 @@ export function createTeam(ownerId: string, input: { title: string; description:
 /** Every team the user is a member of, with the user's role in each. */
 
 export function getTeamsForUser(userId: string): TeamSummary[] {
-    if (isSuperAdmin(userId)) {
-        return db
-            .select({
-                id: teams.id,
-                title: teams.title,
-                description: teams.description,
-                ownerId: teams.ownerId,
-                createdAt: teams.createdAt,
-            })
-            .from(teams)
-            .orderBy(teams.title)
-            .all()
-            .map((team) => ({
-                ...team,
-                role: ROLE.ADMIN,
-            }))
-    }
-
+  if (isSuperAdmin(userId)) {
     return db
-        .select({
-            id: teams.id,
-            title: teams.title,
-            description: teams.description,
-            ownerId: teams.ownerId,
-            createdAt: teams.createdAt,
-            role: teamMembers.role,
-        })
-        .from(teams)
-        .innerJoin(teamMembers, eq(teamMembers.teamId, teams.id))
-        .where(eq(teamMembers.userId, userId))
-        .orderBy(teams.title)
-        .all()
+      .select({
+        id: teams.id,
+        title: teams.title,
+        description: teams.description,
+        ownerId: teams.ownerId,
+        createdAt: teams.createdAt,
+      })
+      .from(teams)
+      .orderBy(teams.title)
+      .all()
+      .map((team) => ({
+        ...team,
+        role: ROLE.ADMIN,
+      }))
+  }
+
+  return db
+    .select({
+      id: teams.id,
+      title: teams.title,
+      description: teams.description,
+      ownerId: teams.ownerId,
+      createdAt: teams.createdAt,
+      role: teamMembers.role,
+    })
+    .from(teams)
+    .innerJoin(teamMembers, eq(teamMembers.teamId, teams.id))
+    .where(eq(teamMembers.userId, userId))
+    .orderBy(teams.title)
+    .all()
 }
 
 /** The user's role in the team, or undefined if they are not a member (or the team doesn't exist). */
 export function getMemberRole(teamId: string, userId: string): Role | undefined {
-    const team = db
-        .select({ id: teams.id })
-        .from(teams)
-        .where(eq(teams.id, teamId))
-        .get()
+  const team = db.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).get()
 
-    if (!team) return undefined
+  if (!team) return undefined
 
-    if (isSuperAdmin(userId)) return ROLE.ADMIN
+  if (isSuperAdmin(userId)) return ROLE.ADMIN
 
-    return db
-        .select({ role: teamMembers.role })
-        .from(teamMembers)
-        .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
-        .get()?.role
+  return db
+    .select({ role: teamMembers.role })
+    .from(teamMembers)
+    .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
+    .get()?.role
 }
-
 
 export function canManageTeam(role: Role | undefined): boolean {
   return role !== undefined && CAN_MANAGE_MEMBERS.has(role)

@@ -737,9 +737,7 @@ describe('KanbanBoard.vue role permissions', () => {
     expect(assigneeSelect).toBe(true)
     expect(modal.find('button').exists()).toBe(true)
 
-    const columnSelect = modal
-      .findAll('select')
-      .find((s) => s.find('option[value="c1"]').exists())!
+    const columnSelect = modal.findAll('select').find((s) => s.find('option[value="c1"]').exists())!
     await columnSelect.setValue('c1')
     await modal.find('form').trigger('submit.prevent')
     await flushPromises()
@@ -855,9 +853,9 @@ describe('KanbanBoard.vue modal features, assignees, and edge cases', () => {
   })
 
   const mockIssues = (issues: Issue[]) =>
-    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
-      Promise.resolve(columnId === 'c0' ? issues : []),
-    )
+    vi
+      .mocked(api.getIssues)
+      .mockImplementation((columnId: string) => Promise.resolve(columnId === 'c0' ? issues : []))
 
   it('deletes an issue from the edit modal and refreshes the board', async () => {
     mockIssues([existingIssue])
@@ -993,9 +991,7 @@ describe('KanbanBoard.vue modal features, assignees, and edge cases', () => {
     await flushPromises()
 
     const modal = wrapper.findComponent(IssueModal)
-    const copyBtn = modal
-      .findAll('button')
-      .find((b) => b.text().includes('Copy Markdown'))!
+    const copyBtn = modal.findAll('button').find((b) => b.text().includes('Copy Markdown'))!
 
     expect(copyBtn.attributes('disabled')).toBeUndefined()
     await copyBtn.trigger('click')
@@ -1120,7 +1116,6 @@ describe('KanbanBoard.vue modal features, assignees, and edge cases', () => {
   })
 })
 
-
 describe('KanbanBoard.vue moving issues', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -1145,11 +1140,11 @@ describe('KanbanBoard.vue moving issues', () => {
   })
 
   const makeIssue = (
-      id: string,
-      name: string,
-      columnId: string,
-      position: number,
-      extra: Partial<IssueWithAssignee> = {},
+    id: string,
+    name: string,
+    columnId: string,
+    position: number,
+    extra: Partial<IssueWithAssignee> = {},
   ): IssueWithAssignee => ({ ...existingIssue, id, name, columnId, position, ...extra })
 
   /**
@@ -1159,15 +1154,15 @@ describe('KanbanBoard.vue moving issues', () => {
   const useStore = (issues: IssueWithAssignee[]) => {
     const store = new Map(issues.map((i) => [i.id, { ...i }]))
 
-    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(
         [...store.values()].filter((i) => i.columnId === columnId).map((i) => ({ ...i })),
+      ),
     )
-    vi.mocked(api.updateIssue).mockImplementation(async (id, patch) => {
+    vi.mocked(api.updateIssue).mockImplementation((id, patch) => {
       const next = { ...store.get(id)!, ...(patch as Partial<IssueWithAssignee>) }
       store.set(id, next)
-      return { ...next, blockedByIds: [], blocksIds: [] } as Awaited<
-          ReturnType<typeof api.updateIssue>
-      >
+      return Promise.resolve({ ...next, blockedByIds: [], blocksIds: [] })
     })
     return store
   }
@@ -1190,12 +1185,12 @@ describe('KanbanBoard.vue moving issues', () => {
   }
 
   const columnEl = (w: VueWrapper<any>, name: string) =>
-      w.findAll('.columns > div').find((c) => c.find('h2').text() === name)!
+    w.findAll('.columns > div').find((c) => c.find('h2').text() === name)!
 
   const titlesIn = (w: VueWrapper<any>, name: string) =>
-      columnEl(w, name)
-          .findAll('.issue-card h3')
-          .map((h) => h.text())
+    columnEl(w, name)
+      .findAll('.issue-card h3')
+      .map((h) => h.text())
 
   const card = (w: VueWrapper<any>, id: string) => w.get(`[data-issue-id="${id}"]`)
 
@@ -1475,7 +1470,10 @@ describe('KanbanBoard.vue moving issues', () => {
       useStore(defaultIssues())
       let finish!: (value: Awaited<ReturnType<typeof api.updateIssue>>) => void
       vi.mocked(api.updateIssue).mockImplementation(
-        () => new Promise((resolve) => { finish = resolve }),
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          }),
       )
       const w = await mountBoard()
 
@@ -1484,7 +1482,14 @@ describe('KanbanBoard.vue moving issues', () => {
 
       expect(api.updateIssue).toHaveBeenCalledTimes(1)
 
-      finish!({ ...existingIssue, id: 'a', columnId: 'c1', position: 1, blockedByIds: [], blocksIds: [] })
+      finish({
+        ...existingIssue,
+        id: 'a',
+        columnId: 'c1',
+        position: 1,
+        blockedByIds: [],
+        blocksIds: [],
+      })
       await flushPromises()
     })
 
@@ -1521,4 +1526,3 @@ describe('KanbanBoard.vue moving issues', () => {
     })
   })
 })
-

@@ -17,6 +17,22 @@ export type AssigneeOption = {
 
 type ImportanceWeight = Issue['importanceWeight']
 
+const props = defineProps<{
+  isOpen: boolean
+  columns: ColumnWithIssues[]
+  issueTypes: Type[]
+  assignees?: AssigneeOption[]
+  defaultColumnId: string
+  issue?: Issue | null
+  role?: Role
+}>()
+
+const emit = defineEmits<{
+  close: []
+  saved: [issue: Issue]
+  deleted: [issueId: string]
+}>()
+
 const IMPORTANCE_OPTIONS: { value: ImportanceWeight; label: string }[] = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
@@ -34,16 +50,6 @@ const TOOL_OPTIONS = [
   { value: 'Other', label: 'Other' },
 ]
 
-const props = defineProps<{
-  isOpen: boolean
-  columns: ColumnWithIssues[]
-  issueTypes: Type[]
-  assignees?: AssigneeOption[]
-  defaultColumnId: string
-  issue?: Issue | null
-  role?: Role
-}>()
-
 // What this modal may do with the current user's project role. The backend
 // enforces the same rules; these only shape the UI.
 const canEditIssue = computed(() => can(props.role, PROJECT_PERMISSIONS.EDIT_ISSUES))
@@ -53,12 +59,6 @@ const canAssignIssue = computed(() => can(props.role, PROJECT_PERMISSIONS.ASSIGN
 // everything else is locked and the submit payload only contains those fields.
 const isDeveloper = computed(() => props.role === 'developer')
 
-const emit = defineEmits<{
-  close: []
-  saved: [issue: Issue]
-  deleted: [issueId: string]
-}>()
-
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const isSubmitting = ref(false)
 const formError = ref<string | null>(null)
@@ -67,8 +67,7 @@ const isCopied = ref(false)
 
 function formatIssueAsMarkdown(): string {
   const issueType = props.issueTypes?.find((t) => t.id === form.typeId)?.title ?? 'Task'
-  const column =
-    props.columns?.find((c) => c.id === form.columnId)?.name ?? ''
+  const column = props.columns?.find((c) => c.id === form.columnId)?.name ?? ''
 
   const markdown = [
     `# ${form.name.trim() || 'Untitled Issue'}`,
@@ -397,22 +396,20 @@ const handleDelete = async () => {
           :disabled="!!issue && !canEditIssue"
         />
 
+        <!-- eslint-disable vue/no-v-html -- renderedContext is sanitised with DOMPurify -->
         <div
           v-else
           class="markdown-preview min-h-[5.5rem] rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm font-normal text-stone-800"
           v-html="renderedContext"
         />
+        <!-- eslint-enable vue/no-v-html -->
       </div>
 
       <!-- AI Tool Dropdown + Copy Issue Markdown Button on the same row -->
       <div class="flex items-end justify-between gap-3">
         <label class="flex flex-1 flex-col gap-1 text-xs font-medium text-stone-700">
           AI Tool
-          <select
-            v-model="form.tool"
-            class="input"
-            :disabled="!!issue && !canEditIssue"
-          >
+          <select v-model="form.tool" class="input" :disabled="!!issue && !canEditIssue">
             <option v-for="opt in TOOL_OPTIONS" :key="opt.value" :value="opt.value">
               {{ opt.label }}
             </option>

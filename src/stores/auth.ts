@@ -1,4 +1,3 @@
-
 import { ref } from 'vue'
 
 export type CurrentUser = {
@@ -15,7 +14,7 @@ const savedUser = localStorage.getItem('currentUser')
 const savedToken = localStorage.getItem('sessionToken')
 
 export const currentUser = ref<CurrentUser | null>(
-    savedUser ? JSON.parse(savedUser) as CurrentUser : null,
+  savedUser ? (JSON.parse(savedUser) as CurrentUser) : null,
 )
 
 export const sessionToken = ref<string | null>(savedToken)

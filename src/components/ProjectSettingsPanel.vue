@@ -3,15 +3,14 @@ import { ref, computed, onMounted } from 'vue'
 import type { Setting } from '@/types/settings'
 import SettingField from './SettingField.vue'
 import { api } from '@/api.ts'
-import {PROJECT_SETTINGS} from '@/../server/db/schema'
-import {useRouter} from "vue-router";
-import {currentUser} from "@/stores/auth.ts";
-
-const router = useRouter()
+import { PROJECT_SETTINGS } from '@/../server/db/schema'
+import { useRouter } from 'vue-router'
 
 const props = defineProps<{
   projectId: string
 }>()
+
+const router = useRouter()
 
 const error = ref('')
 
@@ -29,14 +28,14 @@ const settings = ref<Setting[]>([
     key: 'projectName',
     type: 'string',
     label: 'Project Name',
-    value: "",
+    value: '',
     placeholder: 'Change your projects name...',
     get: async () => {
       const project = await api.getProject(props.projectId)
       return project.name
     },
     save: async (_name: string) => {
-      await api.renameProject(props.projectId, _name)
+      await api.renameProject(props.projectId, { name: _name })
     },
   },
   {
@@ -72,16 +71,16 @@ const values = computed(() =>
 onMounted(() => {
   if (!props.projectId) return
 
-  run(async () => {
-    if (!await api.getProject(props.projectId)) return
+  void run(async () => {
+    if (!(await api.getProject(props.projectId))) return
     const projectSettings = await api.getProjectSettings(props.projectId)
-    settings.value.forEach(setting => {
-      if(setting.get) {
-        setting.get().then(value => setting.value = value)
+    settings.value.forEach((setting) => {
+      if (setting.get) {
+        void setting.get().then((value) => (setting.value = value))
         return
       }
 
-      if(!projectSettings.hasOwnProperty(setting.key)) return
+      if (!projectSettings.hasOwnProperty(setting.key)) return
 
       setting.value = projectSettings[setting.key]
     })
@@ -97,13 +96,15 @@ function save() {
 <template>
   <div class="settings_panel">
     <SettingField
-      class="settings_field"
       v-for="(s, i) in settings"
       :key="s.key"
       v-model="settings[i]"
+      class="settings_field"
     />
 
-    <button class="back_button" @click="router.push(`/project/${projectId}`)">Back to project</button><br>
+    <button class="back_button" @click="router.push(`/project/${projectId}`)">
+      Back to project</button
+    ><br />
     <button class="save_button" @click="save">Save</button>
 
     <p v-if="error" class="text-red-700">{{ error }}</p>

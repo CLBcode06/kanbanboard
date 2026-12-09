@@ -1,14 +1,13 @@
-
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
-import {ref, nextTick, onMounted, onUnmounted, computed} from 'vue'
+import { ref, nextTick, onMounted, onUnmounted, computed } from 'vue'
 import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'
 import { PROJECT_PERMISSIONS } from '../../server/services/projectPermissions'
 import '../assets/css/board.css'
-import { api } from "../api.ts"
+import { api } from '../api.ts'
 import ProjectPulse from './ProjectPulse.vue'
 import type { IssueWithAssignee } from '../api'
 
@@ -35,10 +34,8 @@ const {
 } = useKanbanBoard(() => props.projectId)
 
 const IssueNames = computed(
-  () => 
-  new Map(
-    sortedColumns.value.flatMap((col) => (col.issues ?? []).map((i) => [i.id, i.name]))
-  ),
+  () =>
+    new Map(sortedColumns.value.flatMap((col) => (col.issues ?? []).map((i) => [i.id, i.name]))),
 )
 
 const isModalOpen = ref(false)
@@ -152,7 +149,7 @@ const reorderIssue = async (issue: Issue, direction: -1 | 1) => {
   const newIdx = idx + direction
   if (idx === -1 || newIdx < 0 || newIdx >= list.length) return
 
-      ;[list[idx], list[newIdx]] = [list[newIdx], list[idx]]
+  ;[list[idx], list[newIdx]] = [list[newIdx], list[idx]]
 
   // Renumber the whole column
   const renumbered = list.map((i, index) => ({ ...i, position: index }))
@@ -216,7 +213,6 @@ const dueColourStyle = computed(() => {
   }
   return style
 })
-
 </script>
 
 <template>
@@ -226,10 +222,10 @@ const dueColourStyle = computed(() => {
       <div v-else-if="error">{{ error }}</div>
 
       <div v-else>
-
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-
-          <router-link :to="`/project-settings/${projectId}`" class="btn-settings">Settings</router-link>
+          <router-link :to="`/project-settings/${projectId}`" class="btn-settings"
+            >Settings</router-link
+          >
 
           <h1 class="board-title text-xl font-bold">
             {{ project?.name ?? 'Untitled Project' }}
@@ -237,18 +233,18 @@ const dueColourStyle = computed(() => {
 
           <div class="flex flex-wrap items-center gap-2">
             <input
-                v-model="searchQuery"
-                type="search"
-                class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
-                placeholder="Search issues or assignees"
-                aria-label="Search issues"
+              v-model="searchQuery"
+              type="search"
+              class="w-56 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm placeholder:text-stone-400 focus:border-stone-400 focus:outline-none"
+              placeholder="Search issues or assignees"
+              aria-label="Search issues"
             />
 
             <button
-                v-if="canDo(PROJECT_PERMISSIONS.CREATE_ISSUES)"
-                class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
-                title="add_issue"
-                @click="openCreateModal('')"
+              v-if="canDo(PROJECT_PERMISSIONS.CREATE_ISSUES)"
+              class="btn-board-primary !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
+              title="add_issue"
+              @click="openCreateModal('')"
             >
               New Issue
             </button>
@@ -260,9 +256,9 @@ const dueColourStyle = computed(() => {
           <AnchorLinks :project-id="projectId" />
 
           <button
-              type="button"
-              class="btn-board-primary !px-3 !py-1.5 text-sm font-semibold"
-              @click="openPulse"
+            type="button"
+            class="btn-board-primary !px-3 !py-1.5 text-sm font-semibold"
+            @click="openPulse"
           >
             Health Overview
           </button>
@@ -270,22 +266,13 @@ const dueColourStyle = computed(() => {
 
         <!-- Project Pulse popup -->
         <Teleport to="body">
-          <div
-              v-if="isPulseOpen"
-              class="pulse-overlay"
-              @click.self="closePulse"
-          >
-            <div
-                class="pulse-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Health Overview"
-            >
+          <div v-if="isPulseOpen" class="pulse-overlay" @click.self="closePulse">
+            <div class="pulse-modal" role="dialog" aria-modal="true" aria-label="Health Overview">
               <button
-                  type="button"
-                  class="pulse-close"
-                  aria-label="Close health overview"
-                  @click="closePulse"
+                type="button"
+                class="pulse-close"
+                aria-label="Close health overview"
+                @click="closePulse"
               >
                 &times;
               </button>
@@ -299,9 +286,9 @@ const dueColourStyle = computed(() => {
         <p v-if="typesError" class="mt-2 text-xs text-red-600" role="alert">
           {{ typesError }}
           <button
-              type="button"
-              class="font-medium underline outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
-              @click="fetchBoard"
+            type="button"
+            class="font-medium underline outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
+            @click="fetchBoard"
           >
             Retry
           </button>
@@ -309,17 +296,19 @@ const dueColourStyle = computed(() => {
 
         <!-- Kanban columns -->
         <div
-            class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
+          class="columns grid grid-flow-col auto-cols-[calc((100%-3rem)/4)] gap-4 overflow-x-auto pb-4"
         >
           <div
-              v-for="column in displayColumns"
-              :key="column.id"
-              class="flex min-h-[75vh] flex-col rounded-xl border p-3.5 transition-colors"
-              :class="dragOverColumnId === column.id
-              ? 'border-stone-400 bg-stone-200/80'
-              : 'border-stone-200 bg-stone-100/80'"
-              @dragover.prevent="dragOverColumnId = column.id"
-              @drop.prevent="onDrop(column.id)"
+            v-for="column in displayColumns"
+            :key="column.id"
+            class="flex min-h-[75vh] flex-col rounded-xl border p-3.5 transition-colors"
+            :class="
+              dragOverColumnId === column.id
+                ? 'border-stone-400 bg-stone-200/80'
+                : 'border-stone-200 bg-stone-100/80'
+            "
+            @dragover.prevent="dragOverColumnId = column.id"
+            @drop.prevent="onDrop(column.id)"
           >
             <header class="column-header mb-3 flex items-center justify-between">
               <h2 class="column-title text-sm font-semibold">
@@ -327,10 +316,10 @@ const dueColourStyle = computed(() => {
               </h2>
 
               <button
-                  v-if="canDo(PROJECT_PERMISSIONS.CREATE_ISSUES)"
-                  class="btn-column-add !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
-                  title="add_issue"
-                  @click="openCreateModal(column.id)"
+                v-if="canDo(PROJECT_PERMISSIONS.CREATE_ISSUES)"
+                class="btn-column-add !px-2.5 !py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200/50"
+                title="add_issue"
+                @click="openCreateModal(column.id)"
               >
                 +
               </button>
@@ -338,35 +327,36 @@ const dueColourStyle = computed(() => {
 
             <div class="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto pr-1">
               <IssueCard
-                  v-for="issue in column.issues ?? []"
-                  :key="issue.id"
-                  :issue="issue"
-                  :data-issue-id="issue.id"
-                  :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
-                  :issue-names="IssueNames"
-                  :assignee-name="getAssigneeName(issue)"
-                  tabindex="0"
-                  aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
-                  class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
-                  :class="[
+                v-for="issue in column.issues ?? []"
+                :key="issue.id"
+                :issue="issue"
+                :data-issue-id="issue.id"
+                :issue-type="types.find((t) => t.id === issue.typeId) ?? null"
+                :issue-names="IssueNames"
+                :assignee-name="getAssigneeName(issue)"
+                tabindex="0"
+                aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                class="issue-card shrink-0 flex flex-col gap-2 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
+                :class="[
                   'issue-card flex-shrink-0',
                   {
-                    'outline outline-2 outline-amber-400': isSearchActive && searchMatchIds.has(issue.id),
+                    'outline outline-2 outline-amber-400':
+                      isSearchActive && searchMatchIds.has(issue.id),
                     'opacity-40 saturate-50': isSearchActive && !searchMatchIds.has(issue.id),
                     'opacity-40': draggedIssue?.id === issue.id,
                   },
                 ]"
-                  draggable="true"
-                  @dragstart="onDragStart($event, issue)"
-                  @dragend="onDragEnd"
-                  @keydown="onCardKeydown($event, issue)"
-                  @edit="openEditModal"
+                draggable="true"
+                @dragstart="onDragStart($event, issue)"
+                @dragend="onDragEnd"
+                @keydown="onCardKeydown($event, issue)"
+                @edit="openEditModal"
               />
 
               <!-- Empty column -->
               <p
-                  v-if="(column.issues ?? []).length === 0"
-                  class="column-empty rounded-md border border-dashed border-stone-300 py-6 text-center text-xs text-stone-400"
+                v-if="(column.issues ?? []).length === 0"
+                class="column-empty rounded-md border border-dashed border-stone-300 py-6 text-center text-xs text-stone-400"
               >
                 No issues
               </p>
@@ -378,15 +368,15 @@ const dueColourStyle = computed(() => {
 
     <!-- Issue modal -->
     <IssueModal
-        :is-open="isModalOpen"
-        :columns="sortedColumns"
-        :issue-types="types"
-        :assignees="projectAssignees"
-        :default-column-id="activeColumnId"
-        :issue="editingIssue"
-        :role="role"
-        @close="isModalOpen = false"
-        @saved="fetchBoard"
+      :is-open="isModalOpen"
+      :columns="sortedColumns"
+      :issue-types="types"
+      :assignees="projectAssignees"
+      :default-column-id="activeColumnId"
+      :issue="editingIssue"
+      :role="role"
+      @close="isModalOpen = false"
+      @saved="fetchBoard"
     />
   </div>
 </template>

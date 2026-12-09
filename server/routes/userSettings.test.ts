@@ -26,7 +26,7 @@ beforeEach(async () => {
 
   const login = await api.post('/api/auth/login', {
     email: 'ada@example.com',
-    password: 'pw-ada'
+    password: 'pw-ada',
   })
   api.setAuthToken(login.json.token as string)
 })
