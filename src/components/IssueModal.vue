@@ -17,6 +17,22 @@ export type AssigneeOption = {
 
 type ImportanceWeight = Issue['importanceWeight']
 
+const props = defineProps<{
+  isOpen: boolean
+  columns: ColumnWithIssues[]
+  issueTypes: Type[]
+  assignees?: AssigneeOption[]
+  defaultColumnId: string
+  issue?: Issue | null
+  role?: Role
+}>()
+
+const emit = defineEmits<{
+  close: []
+  saved: [issue: Issue]
+  deleted: [issueId: string]
+}>()
+
 const IMPORTANCE_OPTIONS: { value: ImportanceWeight; label: string }[] = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
@@ -34,16 +50,6 @@ const TOOL_OPTIONS = [
   { value: 'Other', label: 'Other' },
 ]
 
-const props = defineProps<{
-  isOpen: boolean
-  columns: ColumnWithIssues[]
-  issueTypes: Type[]
-  assignees?: AssigneeOption[]
-  defaultColumnId: string
-  issue?: Issue | null
-  role?: Role
-}>()
-
 // What this modal may do with the current user's project role. The backend
 // enforces the same rules; these only shape the UI.
 const canEditIssue = computed(() => can(props.role, PROJECT_PERMISSIONS.EDIT_ISSUES))
@@ -52,12 +58,6 @@ const canAssignIssue = computed(() => can(props.role, PROJECT_PERMISSIONS.ASSIGN
 // Developers may only move an issue: the column (and position) stay editable,
 // everything else is locked and the submit payload only contains those fields.
 const isDeveloper = computed(() => props.role === 'developer')
-
-const emit = defineEmits<{
-  close: []
-  saved: [issue: Issue]
-  deleted: [issueId: string]
-}>()
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const isSubmitting = ref(false)
@@ -397,11 +397,13 @@ const handleDelete = async () => {
           :disabled="!!issue && !canEditIssue"
         />
 
+        <!-- eslint-disable vue/no-v-html -- renderedContext is sanitised with DOMPurify -->
         <div
           v-else
           class="markdown-preview min-h-[5.5rem] rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm font-normal text-stone-800"
           v-html="renderedContext"
         />
+        <!-- eslint-enable vue/no-v-html -->
       </div>
 
       <!-- AI Tool Dropdown + Copy Issue Markdown Button on the same row -->

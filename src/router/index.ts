@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Login from '../views/Login.vue'
+import Login from '../views/LoginView.vue'
 import { sessionToken } from '../stores/auth'
 // import ProjectBoard from '@/views/ProjectBoard.vue'
 

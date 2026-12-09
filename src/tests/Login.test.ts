@@ -1,9 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import Login from '../views/Login.vue'
+import Login from '../views/LoginView.vue'
 import { api } from '../api'
-import { is } from 'drizzle-orm'
 
 vi.mock('../api', () => ({
   api: {

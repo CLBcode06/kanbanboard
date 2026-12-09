@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import type * as VueRouter from 'vue-router'
 import TeamsView from '../views/TeamsView.vue'
 import TeamView from '../views/TeamView.vue'
 import { api } from '@/api.ts'
@@ -12,7 +13,7 @@ const replaceMock = vi.fn()
 const mockCurrentUser = ref<IssueAssignee | null>(null)
 
 vi.mock('vue-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('vue-router')>()
+  const actual = await importOriginal<typeof VueRouter>()
   return {
     ...actual,
     useRouter: () => ({
@@ -396,14 +397,14 @@ describe('TeamView.vue', () => {
     expect(wrapper.text()).toContain('Cannot remove member')
 
     // Successful removal of Charlie
-    vi.mocked(api.removeTeamMember).mockResolvedValueOnce(undefined as never)
+    vi.mocked(api.removeTeamMember).mockResolvedValueOnce(undefined)
     await wrapper.findAll('button').filter((b) => b.text() === 'Remove')[1].trigger('click')
     await flushPromises()
     expect(api.removeTeamMember).toHaveBeenCalledWith('team-1', 'user-3')
 
     // Removing self redirects to /teams
     await wrapper.findAll('button').filter((b) => b.text() === 'Remove')[0].trigger('click')
-    vi.mocked(api.removeTeamMember).mockResolvedValueOnce(undefined as never)
+    vi.mocked(api.removeTeamMember).mockResolvedValueOnce(undefined)
     await wrapper.findAll('button').filter((b) => b.text() === 'Remove')[0].trigger('click')
     await flushPromises()
     expect(pushMock).toHaveBeenCalledWith('/teams')

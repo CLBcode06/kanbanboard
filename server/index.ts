@@ -34,4 +34,5 @@ async function startServer() {
   }
 }
 
-startServer()
+// startServer handles its own errors, so the promise is deliberately not awaited.
+void startServer()
