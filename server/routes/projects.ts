@@ -95,6 +95,21 @@ function actorRole(projectId: string, actorId: string | undefined): Role | undef
   return getProjectRole(projectId, actorId)
 }
 
+// True if every overridden user is currently a member of the team. Used to
+// reject role overrides that were picked from an out-of-date member list.
+function overridesMatchTeam(teamId: string, overrideUserIds: Iterable<string>): boolean {
+  const teamRows = db
+    .select({ userId: teamMembers.userId })
+    .from(teamMembers)
+    .where(eq(teamMembers.teamId, teamId))
+    .all()
+  const teamUserIds = new Set(teamRows.map((row) => row.userId))
+  for (const id of overrideUserIds) {
+    if (!teamUserIds.has(id)) return false
+  }
+  return true
+}
+
 // ---------------------------------------------------------------------------
 // Listing
 // ---------------------------------------------------------------------------
@@ -538,23 +553,23 @@ projectsRouter.post('/:projectId/teams', (req, res) => {
   }
 
   const team = db
-      .select({ id: teams.id })
-      .from(teams)
-      .where(eq(teams.id, teamId))
-      .get()
+    .select({ id: teams.id })
+    .from(teams)
+    .where(eq(teams.id, teamId))
+    .get()
 
   if (!team) {
     return res.status(404).json({ error: 'Team not found' })
   }
 
-    // Normal users must belong to the team.
-    // Global admins can add any existing team.
+  // Normal users must belong to the team.
+  // Global admins can add any existing team.
   if (!isSuperAdmin(userId)) {
     const actorTeamMembership = db
-        .select({ role: teamMembers.role })
-        .from(teamMembers)
-        .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
-        .get()
+      .select({ role: teamMembers.role })
+      .from(teamMembers)
+      .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
+      .get()
 
     if (!actorTeamMembership) {
       return res.status(403).json({ error: 'You are not a member of this team' })
@@ -563,19 +578,11 @@ projectsRouter.post('/:projectId/teams', (req, res) => {
 
   // Snapshot: only the team's CURRENT members are added. Role overrides may
   // only target users who are actually in the team right now.
-  const teamRows = db
-    .select({ userId: teamMembers.userId })
-    .from(teamMembers)
-    .where(eq(teamMembers.teamId, teamId))
-    .all()
-  const teamUserIds = new Set(teamRows.map((row) => row.userId))
   const overrides = new Map((roleOverrides ?? []).map((m) => [m.userId, m.role]))
-  for (const overrideUserId of overrides.keys()) {
-    if (!teamUserIds.has(overrideUserId)) {
-      return res.status(409).json({
-        error: 'The selected team has changed since it was displayed. Review the updated members and try again.',
-      })
-    }
+  if (!overridesMatchTeam(teamId, overrides.keys())) {
+    return res.status(409).json({
+      error: 'The selected team has changed since it was displayed. Review the updated members and try again.',
+    })
   }
 
   const added = addTeamToProject(db, projectId, project.ownerId, teamId, Object.fromEntries(overrides))

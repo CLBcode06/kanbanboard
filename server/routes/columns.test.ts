@@ -18,7 +18,7 @@ describe('/api/columns', () => {
   })
 
   beforeEach(async () => {
-    await resetDb()
+    resetDb()
 
     // Create a user and a project for testing, to allow for column creation
     const { db } = await import('../db/index.ts')

@@ -42,7 +42,8 @@ describe('users table', () => {
     it.each(['firstName', 'lastName', 'email', 'password'] as const)(
       'rejects a missing %s',
       async (column) => {
-        const { [column]: _removed, ...incomplete } = validUser
+        const incomplete: Partial<typeof validUser> = { ...validUser }
+        delete incomplete[column]
 
         // @ts-expect-error the type requires it, but we want to check the database too
         await expect(db.insert(users).values(incomplete)).rejects.toThrow()
