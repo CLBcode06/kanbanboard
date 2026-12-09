@@ -43,10 +43,7 @@ export function useLogin(onSuccess?: () => void) {
 
     if (!loginIdentifier) {
       errors.value.email = 'Please enter your email address or username.'
-    } else if (
-        loginIdentifier !== 'admin' &&
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginIdentifier)
-    ) {
+    } else if (loginIdentifier !== 'admin' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginIdentifier)) {
       errors.value.email = 'Please enter a valid email address or username.'
     }
 

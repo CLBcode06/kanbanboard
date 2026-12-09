@@ -20,7 +20,12 @@ export async function startTestServer() {
   let authToken: string | undefined
 
   /** fetch() against the test server, sending/receiving JSON */
-  async function call(method: string, url: string, body?: unknown, headers?: Record<string, string>) {
+  async function call(
+    method: string,
+    url: string,
+    body?: unknown,
+    headers?: Record<string, string>,
+  ) {
     const res = await fetch(baseUrl + url, {
       method,
       headers: {

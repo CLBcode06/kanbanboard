@@ -34,20 +34,20 @@ void [emailInput, passwordInput]
     footer-link="/signUp"
     @navigate="router.push($event)"
   >
-    <form class="signup-form" @submit.prevent="login" novalidate>
+    <form class="signup-form" novalidate @submit.prevent="login">
       <!-- Email or username -->
       <div class="form-group">
         <label for="login-email">Email address or username</label>
 
         <input
-            id="login-email"
-            ref="emailInput"
-            v-model="email"
-            type="text"
-            placeholder="Enter your email address or username"
-            autocomplete="username"
-            :aria-invalid="!!errors.email"
-            :aria-describedby="errors.email ? 'login-email-error' : undefined"
+          id="login-email"
+          ref="emailInput"
+          v-model="email"
+          type="text"
+          placeholder="Enter your email address or username"
+          autocomplete="username"
+          :aria-invalid="!!errors.email"
+          :aria-describedby="errors.email ? 'login-email-error' : undefined"
         />
 
         <div class="field-error-container">

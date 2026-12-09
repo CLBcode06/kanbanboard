@@ -137,14 +137,20 @@ describe('IssueModal.vue', () => {
 
       expect(wrapper.find('h2').text()).toBe('Edit Issue')
       expect(wrapper.text()).toContain('Last updated')
-      expect((wrapper.find('input[type="text"]').element as HTMLInputElement).value).toBe('Existing Issue')
-      expect((wrapper.findAll('textarea')[0].element as HTMLTextAreaElement).value).toBe('Existing description')
-      expect((wrapper.findAll('textarea')[1].element as HTMLTextAreaElement).value).toBe('**Bold context**')
+      expect((wrapper.find('input[type="text"]').element as HTMLInputElement).value).toBe(
+        'Existing Issue',
+      )
+      expect((wrapper.findAll('textarea')[0].element as HTMLTextAreaElement).value).toBe(
+        'Existing description',
+      )
+      expect((wrapper.findAll('textarea')[1].element as HTMLTextAreaElement).value).toBe(
+        '**Bold context**',
+      )
       expect((wrapper.findAll('select')[0].element as HTMLSelectElement).value).toBe('Gemini')
       expect((wrapper.findAll('select')[3].element as HTMLSelectElement).value).toBe('high')
-      expect((wrapper.find('input[type="datetime-local"]').element as HTMLInputElement).value).toMatch(
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/,
-      )
+      expect(
+        (wrapper.find('input[type="datetime-local"]').element as HTMLInputElement).value,
+      ).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
       expect((wrapper.findAll('select')[4].element as HTMLSelectElement).value).toBe('user-1')
       expect(wrapper.find('button[type="submit"]').text()).toBe('Save Changes')
     })
@@ -159,7 +165,9 @@ describe('IssueModal.vue', () => {
       await wrapper.setProps({ isOpen: true })
 
       expect(wrapper.text()).toContain('Last updated invalid-timestamp')
-      expect((wrapper.find('input[type="datetime-local"]').element as HTMLInputElement).value).toBe('')
+      expect((wrapper.find('input[type="datetime-local"]').element as HTMLInputElement).value).toBe(
+        '',
+      )
     })
 
     it('syncs default typeId if issueTypes load after modal opens in create mode', async () => {

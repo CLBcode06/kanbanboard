@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Login from '../views/Login.vue'
+import Login from '../views/LoginView.vue'
 import { sessionToken } from '../stores/auth'
 // import ProjectBoard from '@/views/ProjectBoard.vue'
 
@@ -73,9 +73,9 @@ const router = createRouter({
 
 // Protected pages require an active session; anything else can be viewed.
 router.beforeEach((to) => {
-    if (to.meta.requiresAuth && !sessionToken.value) {
-        return { path: '/login' }
-    }
+  if (to.meta.requiresAuth && !sessionToken.value) {
+    return { path: '/login' }
+  }
 })
 
 export default router

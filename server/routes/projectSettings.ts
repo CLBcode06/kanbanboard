@@ -1,7 +1,8 @@
-import { Router, type Request, type Response } from 'express'
+import { Router } from 'express'
 import { eq, sql } from 'drizzle-orm'
-import { db } from '../db'
-import { projectSettings, DEFAULT_PROJECT_SETTINGS } from '../db/schema'
+import { db } from '../db/index.ts'
+import { projectSettings, DEFAULT_PROJECT_SETTINGS } from '../db/schema/index.ts'
+import type { SettingsValues } from '../types/settings.ts'
 import { requireSession } from '../middleware/requireSession.ts'
 import { getProjectRole } from '../services/projectMembers.ts'
 import { can, PROJECT_PERMISSIONS } from '../services/projectPermissions.ts'
@@ -11,7 +12,7 @@ export const projectSettingsRouter = Router()
 // Settings belong to a project, so only authenticated users may read or edit them.
 projectSettingsRouter.use(requireSession)
 
-projectSettingsRouter.get('/:projectId', async (req: Request, res: Response) => {
+projectSettingsRouter.get('/:projectId', async (req, res) => {
   const projectId = req.params.projectId
 
   // Only users who are members of this specific project may read its settings.
@@ -27,8 +28,8 @@ projectSettingsRouter.get('/:projectId', async (req: Request, res: Response) => 
   return res.json({ ...DEFAULT_PROJECT_SETTINGS, ...row?.settings })
 })
 
-projectSettingsRouter.patch('/:projectId', async (req: Request, res: Response) => {
-  const reqSettings = req.body as Record<string, any>
+projectSettingsRouter.patch('/:projectId', async (req, res) => {
+  const reqSettings = req.body as { settings?: SettingsValues }
   const projectId = req.params.projectId
 
   // Only users who are members of this specific project may edit its settings.
@@ -49,12 +50,12 @@ projectSettingsRouter.patch('/:projectId', async (req: Request, res: Response) =
   settings = { ...settings, ...reqSettings.settings }
 
   await db
-      .insert(projectSettings)
-      .values({ projectId, settings })
-      .onConflictDoUpdate({
-        target: projectSettings.projectId,
-        set: { settings: settings, updatedAt: sql`CURRENT_TIMESTAMP` },
-      })
+    .insert(projectSettings)
+    .values({ projectId, settings })
+    .onConflictDoUpdate({
+      target: projectSettings.projectId,
+      set: { settings: settings, updatedAt: sql`CURRENT_TIMESTAMP` },
+    })
 
   return res.json(settings)
 })

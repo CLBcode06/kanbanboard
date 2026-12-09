@@ -1,4 +1,4 @@
-import { db } from '../db/index.ts'
+import type { db } from '../db/index.ts'
 import { anchorLinks } from '../db/schema/anchorLinks.ts'
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]

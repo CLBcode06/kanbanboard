@@ -45,7 +45,9 @@ describe('projectPermissions', () => {
       PROJECT_PERMISSIONS.MANAGE_MEMBERS,
       PROJECT_PERMISSIONS.DELETE_PROJECT,
     ]) {
-      expect(can('senior_developer', permission), `senior should not have ${permission}`).toBe(false)
+      expect(can('senior_developer', permission), `senior should not have ${permission}`).toBe(
+        false,
+      )
     }
   })
 

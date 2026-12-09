@@ -1,9 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import Login from '../views/Login.vue'
+import Login from '../views/LoginView.vue'
 import { api } from '../api'
-import { is } from 'drizzle-orm'
 
 vi.mock('../api', () => ({
   api: {
@@ -170,7 +169,7 @@ describe('Login', () => {
     await wrapper.find('form').trigger('submit.prevent')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Please enter your email address or username.')    
+    expect(wrapper.text()).toContain('Please enter your email address or username.')
     expect(wrapper.text()).toContain('Please enter your password.')
     expect(api.login).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(wrapper.find('#login-email').element)
