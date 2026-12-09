@@ -19,11 +19,16 @@ export const userSettings = sqliteTable('user_settings', {
 export type UserSettings = typeof userSettings.$inferSelect
 
 export const USER_SETTINGS = {
-  darkMode: {
-    label: 'Dark mode',
+  canBeAddedToTeams: {
+    label: 'Can Be Added To Teams',
     type: 'boolean',
-    value: false,
+    value: true
   },
+  canBeAddedToProjects: {
+    label: 'Can Be Added To Projects',
+    type: 'boolean',
+    value: true
+  }
 } as const satisfies Record<string, FieldDef>
 
 export const DEFAULT_USER_SETTINGS: Record<string, any> = Object.fromEntries(

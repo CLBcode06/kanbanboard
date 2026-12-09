@@ -28,25 +28,17 @@ const settings = ref<Setting[]>([
     value: '',
     placeholder: 'Update your email',
     get: async () => currentUser.value?.email ?? '',
-    save: async (_username: string) => {
-      //TODO: save username
+    save: async (email: string) => {
+      await api.updateUser(userId.value, { email: email })
     },
   },
   {
-    key: 'test-colour',
-    label: 'Test colour',
-    type: 'colour',
-    value: '#d0a21c',
+    ...USER_SETTINGS.canBeAddedToTeams,
+    key: 'canBeAddedToTeams',
   },
   {
-    key: 'test-colour',
-    label: 'Test colour',
-    type: 'colour',
-    value: '#d0a21c',
-  },
-  {
-    ...USER_SETTINGS.darkMode,
-    key: 'darkMode',
+    ...USER_SETTINGS.canBeAddedToProjects,
+    key: 'canBeAddedToProjects',
   },
 ])
 
@@ -101,6 +93,8 @@ function save() {
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  margin-top: 10px;
+  margin-bottom: 10px;
 }
 
 .settings_field {
@@ -110,7 +104,7 @@ function save() {
 
 .save_button {
   padding: 3px 15px;
-  background-color: darkred;
+  background-color: var(--color-brand);
   border-radius: 15px;
   cursor: pointer;
 }

@@ -32,6 +32,11 @@ const router = createRouter({
       name: 'settings',
       component: () => import('../views/UserSettingsView.vue'),
     },
+    {
+      path: '/project-settings/:projectId',
+      name: 'projectSettings',
+      component: () => import('../views/ProjectSettingsView.vue'),
+    },
 
     {
       path: '/teams',

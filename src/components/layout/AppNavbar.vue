@@ -10,8 +10,8 @@ type NavLink = { label: string; href?: string; authOnly?: boolean }
 // `authOnly` links are only shown to logged-in users.
 const navLinks: NavLink[] = [
   { label: 'Projects', href: '/projects' },
-  { label: 'Settings', href: '/settings' },
   { label: 'Teams', href: '/teams', authOnly: true },
+  { label: 'Settings', href: '/settings' },
 ]
 
 // Only render links whose destination exists and whose visibility rules pass.

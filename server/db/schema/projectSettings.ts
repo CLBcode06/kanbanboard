@@ -17,11 +17,37 @@ export const projectSettings = sqliteTable('project_settings', {
 export type ProjectSettings = typeof projectSettings.$inferSelect
 
 export const PROJECT_SETTINGS = {
-  exampleSetting: {
-    label: 'exampleSetting',
-    type: 'boolean',
-    value: false,
+  overdueColour: {
+    label: 'Overdue Card Colour',
+    type: 'colour',
+    value: "#ef4444",
   },
+  urgentColour: {
+    label: 'Urgent Due Date Card Colour',
+    type: 'colour',
+    value: "#f97316",
+  },
+  soonColour: {
+    label: 'Soon Due Date Card Colour',
+    type: 'colour',
+    value: "#eab308",
+  },
+  normalColour: {
+    label: 'Normal Due Date Card Colour',
+    type: 'colour',
+    value: "#22c55e",
+  },
+  noneColour: {
+    label: 'No Due Date Card Colour',
+    type: 'colour',
+    value: "#cbd5e1",
+  },
+  columns: {
+    label: 'Columns',
+    type: 'stringList',
+    value: ['To Do', 'In Progress', 'In Review', 'Done'] as string[],
+    placeholder: 'Add a column…',
+  }
 } as const satisfies Record<string, FieldDef>
 
 export const DEFAULT_PROJECT_SETTINGS: Record<string, any> = Object.fromEntries(

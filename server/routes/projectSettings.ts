@@ -46,7 +46,7 @@ projectSettingsRouter.patch('/:projectId', async (req: Request, res: Response) =
     where: eq(projectSettings.projectId, projectId),
   })
   let settings = { ...DEFAULT_PROJECT_SETTINGS, ...existing?.settings }
-  settings = { ...settings, ...reqSettings }
+  settings = { ...settings, ...reqSettings.settings }
 
   await db
       .insert(projectSettings)
