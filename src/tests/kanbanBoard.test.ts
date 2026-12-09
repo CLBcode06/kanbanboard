@@ -1154,15 +1154,15 @@ describe('KanbanBoard.vue moving issues', () => {
   const useStore = (issues: IssueWithAssignee[]) => {
     const store = new Map(issues.map((i) => [i.id, { ...i }]))
 
-    vi.mocked(api.getIssues).mockImplementation(async (columnId: string) =>
-      [...store.values()].filter((i) => i.columnId === columnId).map((i) => ({ ...i })),
+    vi.mocked(api.getIssues).mockImplementation((columnId: string) =>
+      Promise.resolve(
+        [...store.values()].filter((i) => i.columnId === columnId).map((i) => ({ ...i })),
+      ),
     )
-    vi.mocked(api.updateIssue).mockImplementation(async (id, patch) => {
+    vi.mocked(api.updateIssue).mockImplementation((id, patch) => {
       const next = { ...store.get(id)!, ...(patch as Partial<IssueWithAssignee>) }
       store.set(id, next)
-      return { ...next, blockedByIds: [], blocksIds: [] } as Awaited<
-        ReturnType<typeof api.updateIssue>
-      >
+      return Promise.resolve({ ...next, blockedByIds: [], blocksIds: [] })
     })
     return store
   }
@@ -1482,7 +1482,7 @@ describe('KanbanBoard.vue moving issues', () => {
 
       expect(api.updateIssue).toHaveBeenCalledTimes(1)
 
-      finish!({
+      finish({
         ...existingIssue,
         id: 'a',
         columnId: 'c1',

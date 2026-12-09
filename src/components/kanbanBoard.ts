@@ -60,8 +60,9 @@ const DEFAULT_ISSUE_TYPES: Type[] = [
 const getColumnNames = (projectSettings: ProjectSettings | null): string[] | null => {
   if (!projectSettings) return null
   // Accept either the full row ({ settings: {...} }) or just the settings map.
-  const map = (projectSettings as any).settings ?? projectSettings
-  const names = map?.columns
+  const row = projectSettings as { settings?: { columns?: unknown }; columns?: unknown }
+  const map = row.settings ?? row
+  const names = map.columns
   return Array.isArray(names) ? names : null
 }
 
@@ -78,7 +79,7 @@ const getDefaultBoard = (): ColumnWithIssues[] =>
       projectId: '',
       createdAt: '',
       position,
-      issues: DEFAULT_ISSUES.filter((issue) => issue.columnId == id).sort(
+      issues: DEFAULT_ISSUES.filter((issue) => issue.columnId === id).sort(
         (a, b) => a.position - b.position,
       ),
     }
@@ -202,7 +203,7 @@ export function useKanbanBoard(projectId: string | (() => string)) {
         data.columns ? Promise.resolve(data.columns) : api.getColumns(currentProjectId),
       ])
 
-      settings.value = projectSettings ?? ({} as Record<string, unknown>)
+      settings.value = projectSettings ?? {}
 
       const columnNames = getColumnNames(projectSettings)
       const normalise = (s: string) => s.trim().toLocaleLowerCase()

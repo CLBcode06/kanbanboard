@@ -80,9 +80,9 @@ describe('bootstrapAdmin', () => {
     it('should hash the password before inserting the account', async () => {
       const callOrder: string[] = []
 
-      mockHashPassword.mockImplementation(async () => {
+      mockHashPassword.mockImplementation(() => {
         callOrder.push('hash')
-        return 'hashed-password'
+        return Promise.resolve('hashed-password')
       })
 
       mockValues.mockImplementation(() => {
