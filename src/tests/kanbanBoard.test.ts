@@ -1473,9 +1473,9 @@ describe('KanbanBoard.vue moving issues', () => {
 
     it('ignores further key presses while a move is still saving', async () => {
       useStore(defaultIssues())
-      let finish!: (value: unknown) => void
-      vi.mocked(api.updateIssue).mockImplementationOnce(
-          () => new Promise((resolve) => (finish = resolve)) as ReturnType<typeof api.updateIssue>,
+      let finish!: (value: Awaited<ReturnType<typeof api.updateIssue>>) => void
+      vi.mocked(api.updateIssue).mockImplementation(
+        () => new Promise((resolve) => { finish = resolve }),
       )
       const w = await mountBoard()
 
@@ -1484,7 +1484,7 @@ describe('KanbanBoard.vue moving issues', () => {
 
       expect(api.updateIssue).toHaveBeenCalledTimes(1)
 
-      finish({})
+      finish!({ ...existingIssue, id: 'a', columnId: 'c1', position: 1, blockedByIds: [], blocksIds: [] })
       await flushPromises()
     })
 

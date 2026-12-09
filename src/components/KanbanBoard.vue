@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { useKanbanBoard } from '../components/kanbanBoard'
 import IssueModal from '../components/IssueModal.vue'
-import {ref, nextTick, onMounted, onUnmounted, computed, computed} from 'vue'
+import {ref, nextTick, onMounted, onUnmounted, computed} from 'vue'
 import type { Issue } from '../../server/db/schema'
 import IssueCard from './IssueCard.vue'
 import AnchorLinks from './AnchorLinks.vue'

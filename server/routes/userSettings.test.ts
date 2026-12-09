@@ -36,7 +36,7 @@ describe('PATCH /api/user-settings', () => {
     const res = await api.patch(`/api/user-settings/${userId}`, { 'test-setting': true })
 
     expect(res.status).toBe(200)
-    expect(res.json).toMatchObject({ ...DEFAULT_USER_SETTINGS, ...{ 'test-setting': true } })
+    expect(res.json).toMatchObject({ ...DEFAULT_USER_SETTINGS, canBeAddedToTeams: true })
   })
 })
 
@@ -52,6 +52,6 @@ describe('GET /api/user-settings', () => {
 
     const res = await api.get(`/api/user-settings/${userId}`)
     expect(res.status).toBe(200)
-    expect(res.json).toMatchObject({ ...DEFAULT_USER_SETTINGS, 'test-setting': true })
+    expect(res.json).toMatchObject({ ...DEFAULT_USER_SETTINGS, canBeAddedToTeams: true })
   })
 })

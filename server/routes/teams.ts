@@ -13,7 +13,7 @@ import {
 import { addUserToTeam, findCandidateByEmail, removeTeamMember } from '../services/teamMembers.ts'
 import { getSession } from '../utils/session.ts'
 import { isSuperAdmin } from '../services/admin.ts'
-import {getUserSetting} from "./util";
+import {getUserSetting} from "./util.js";
 
 export const teamsRouter = Router()
 

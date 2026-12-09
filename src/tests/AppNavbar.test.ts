@@ -136,10 +136,10 @@ describe('AppNavbar', () => {
       label: a.text(),
       href: a.attributes('href'),
     }))
-    expect(links).toEqual([
+   expect(links).toEqual([
       { label: 'Projects', href: '/projects' },
-      { label: 'Settings', href: '/settings' },
       { label: 'Teams', href: '/teams' },
+      { label: 'Settings', href: '/settings' },
     ])
 
     expect(wrapper.text()).not.toContain('Log In')
@@ -413,8 +413,8 @@ describe('AppNavbar', () => {
     const menu = wrapper.get('#mobile-menu')
     expect(menu.findAll('a').map((a) => a.text())).toEqual([
       'Projects',
-      'Settings',
       'Teams',
+      'Settings',
     ])
     expect(menu.text()).not.toContain('Log In')
 
