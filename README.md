@@ -8,7 +8,7 @@
 
 The Board is a Kanban project-management tool for small teams. Users create teams, invite members, and track work as issues that move across columns on a shared board.
 
-**Current version:** TODO-v1.0.0 · [Releases](https://git.cardiff.ac.uk/REPO_PATH/-/releases) · [Changelog](CHANGELOG.md)
+**Current version:** v1.0.0 · [Releases](https://git.cardiff.ac.uk/REPO_PATH/-/releases) 
 
 ## Quick links
 
@@ -177,7 +177,9 @@ Something is already running on 3001 or 5173. Close the other terminal, or chang
 ## Team
 
 | Name                      | Role         |
-| ------------------------- | ------------ |
+|---------------------------|--------------|
 | Cameron McCreadie Chaplin | Scrum Master |
 | Noah Williams             | Scrum Master |
 | Sen Guan                  | Developer    |
+  | Jack Taylor               | Developer    |
+| Ciaran Bagley             | Developer    | 
