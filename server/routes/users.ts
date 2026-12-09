@@ -23,7 +23,7 @@ usersRouter.get('/', async (_req, res) => {
 })
 
 usersRouter.patch('/:id', async (req, res) => {
-  const data = req.body as Record<string, any>
+  const data = req.body as Partial<NewUser>
   const [user] = await db
     .update(users)
     .set(data)

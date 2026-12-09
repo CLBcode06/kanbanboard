@@ -226,7 +226,7 @@ teamsRouter.post('/:teamId/members', async (req: Request, res, next) => {
       return sendValidationError(res, body.error)
     }
 
-    if (await getUserSetting(body.data.userId, 'canBeAddedToProjects')) {
+    if (getUserSetting(body.data.userId, 'canBeAddedToProjects')) {
       const member = await addUserToTeam(
         actingUserId,
         params.data.teamId,

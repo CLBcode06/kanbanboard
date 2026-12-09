@@ -1,8 +1,10 @@
+import type { SettingValue } from '../../server/types/settings.ts'
+
 interface BaseSetting {
   key: string
   label: string
-  get?: () => Promise<any>
-  save?: (value: any) => void
+  get?: () => Promise<SettingValue>
+  save?(value: SettingValue): void | Promise<void>
 }
 
 export interface StringSetting extends BaseSetting {
@@ -43,9 +45,4 @@ export interface StringListSetting extends BaseSetting {
 }
 
 export type Setting =
-    | StringSetting
-    | EmailSetting
-    | ColourSetting
-    | IntSetting
-    | BooleanSetting
-    | StringListSetting
+  StringSetting | EmailSetting | ColourSetting | IntSetting | BooleanSetting | StringListSetting
