@@ -66,7 +66,7 @@ function moveItem(from: number, to: number) {
   const items = [...list()]
   if (to < 0 || to >= items.length || from === to) return
   const [moved] = items.splice(from, 1)
-  items.splice(to, 0, moved!)
+  items.splice(to, 0, moved)
   update(items)
 }
 
@@ -130,24 +130,39 @@ function onDrop(to: number) {
     <div v-else-if="setting.type === 'stringList'" class="string-list">
       <ul v-if="setting.value.length">
         <li
-            v-for="(item, i) in setting.value"
-            :key="i"
-            :class="{ dragging: dragIndex === i }"
-            @dragover.prevent
-            @drop="onDrop(i)"
+          v-for="(item, i) in setting.value"
+          :key="i"
+          :class="{ dragging: dragIndex === i }"
+          @dragover.prevent
+          @drop="onDrop(i)"
         >
-      <span
-          class="handle"
-          draggable="true"
-          title="Drag to reorder"
-          @dragstart="dragIndex = i"
-          @dragend="dragIndex = null"
-      >⋮⋮</span>
+          <span
+            class="handle"
+            draggable="true"
+            title="Drag to reorder"
+            @dragstart="dragIndex = i"
+            @dragend="dragIndex = null"
+            >⋮⋮</span
+          >
 
           <input type="text" :value="item" @change="editItem(i, $event)" />
 
-          <button type="button" :disabled="i === 0" aria-label="Move up" @click="moveItem(i, i - 1)">↑</button>
-          <button type="button" :disabled="i === setting.value.length - 1" aria-label="Move down" @click="moveItem(i, i + 1)">↓</button>
+          <button
+            type="button"
+            :disabled="i === 0"
+            aria-label="Move up"
+            @click="moveItem(i, i - 1)"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            :disabled="i === setting.value.length - 1"
+            aria-label="Move down"
+            @click="moveItem(i, i + 1)"
+          >
+            ↓
+          </button>
           <button type="button" class="remove" aria-label="Remove" @click="removeItem(i)">✕</button>
         </li>
       </ul>
@@ -155,17 +170,15 @@ function onDrop(to: number) {
 
       <div class="add">
         <input
-            :id="setting.key"
-            v-model="newItem"
-            type="text"
-            :placeholder="setting.placeholder ?? 'Add an item…'"
-            @keydown.enter.prevent="addItem"
+          :id="setting.key"
+          v-model="newItem"
+          type="text"
+          :placeholder="setting.placeholder ?? 'Add an item…'"
+          @keydown.enter.prevent="addItem"
         />
         <button type="button" :disabled="!newItem.trim()" @click="addItem">Add</button>
       </div>
     </div>
-
-
   </div>
 </template>
 

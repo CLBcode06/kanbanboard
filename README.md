@@ -14,7 +14,7 @@ The Board is a Kanban project-management tool for small teams. Users create team
 
 | What                                                        | Where                                                                                                       |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Contributing guide (adding code, code quality, CI, testing) | [Contributing guide](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/Coding-Standards)                                     |
+| Contributing guide (adding code, code quality, CI, testing) | [Contributing guide](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/Coding-Standards)           |
 | Requirements                                                | [Issue board](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/boards#/)                                |
 | Wiki (onboarding, architecture, design decisions)           | [Project Wiki](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/pages)                            |
 | Architecture diagrams (C4)                                  | [Wiki: Architecture](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/Project-Board-Architecture) |
@@ -24,7 +24,7 @@ The Board is a Kanban project-management tool for small teams. Users create team
 
 ## Features
 
-- **Accounts:** sign up, log in, and manage your own user  settings
+- **Accounts:** sign up, log in, and manage your own user settings
 - **Teams:** create teams and invite members
 - **Projects:** create projects, add teams and members, and give each member a role
 - **Kanban board:** issues move between columns by drag-and-drop or the keyboard
@@ -144,7 +144,7 @@ The app has two halves: `server/` is the Express API and database, and `src/` is
 
 ## Contributing
 
-Branching, commit rules, code quality checks, CI and testing are covered in the [Contributing guide](). Run `npm run check` before you push.
+Branching, commit rules, code quality checks, CI and testing are covered in the [Contributing guide](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/wikis/Coding-Standards). Run `npm run check` before you push.
 
 ---
 
