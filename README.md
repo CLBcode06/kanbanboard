@@ -1,4 +1,8 @@
+This is based of a kanban board team project
+
 # The Board
+
+
 
 [![pipeline status](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/badges/main/pipeline.svg)](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/pipelines)
 [![coverage report](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/badges/main/coverage.svg)](https://git.cardiff.ac.uk/c24067465/group_2_cm6311/-/pipelines)
